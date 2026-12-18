@@ -146,10 +146,11 @@ header.top {
 
 /* The navigation pane.
  *
- * Every place in the program, in one pane on the left, grouped by when you
- * need it: before the event, during it, the records after. The group that
- * fits the event's state is marked "now", so at a glance you know where to
- * be. Help, the tutorial, day and night, and settings sit at its foot.
+ * Every place in the program, in one pane on the left, grouped by what it is
+ * for: configuring the event, running it, and the extras -- backups, print,
+ * Discord. The group that fits the event's state is marked "now", so at a
+ * glance you know where to be. The tutorial, help, settings and about sit at
+ * its foot.
  *
  * On a wide screen the pane sits beside the page and pushes it over; closing
  * it is remembered. On a narrow one it slides over the page with a scrim
@@ -193,7 +194,8 @@ nav.tabs button, .navitem {
   padding: 8px 12px; border-radius: 8px; cursor: pointer;
 }
 nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
-nav.tabs button[aria-current="page"], .navitem[aria-current="page"] {
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
+nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
   background: var(--accent); color: var(--accent-text); font-weight: 600;
 }
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
@@ -227,8 +229,6 @@ nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
   margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
   display: flex; flex-direction: column; gap: 2px;
 }
-.navtheme { display: flex; gap: 4px; padding: 0 2px 6px; }
-.navtheme .themeOpt { flex: 1; padding: 5px 4px; font-size: .82rem; }
 
 #navScrim { display: none; }
 
@@ -279,7 +279,8 @@ label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
 label.field > span .hint { font-weight: 400; }
 
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"],
+input[type="password"], select, textarea {
   width: 100%; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px;
 }

@@ -311,6 +311,7 @@ function render() {
   if (state.view === 'standings') renderStandings();
   if (state.view === 'finals') renderFinals();
   if (state.view === 'backups') renderBackups();
+  if (state.view === 'discord') renderDiscord();
   if (state.view === 'help') renderHelp();
 }
 
@@ -2127,41 +2128,7 @@ function renderBackups() {
         </div>
       </div>`);
 
-  const dcfg = discordState.config || {};
-  const isDemo = Boolean(t.config && t.config.demo);
-  const discordCard = `
-  <div class="card">
-    <h2>Post to Discord
-      <button type="button" class="qmark" data-help="discord"
-        aria-label="What is this?">?</button></h2>
-    <p class="small muted">Keeps one pairings post and one standings post in a
-      channel, editing them as the day goes on rather than adding a new message
-      each time.</p>
-    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
-      <b>do</b> go to the channel, coloured and labelled as a test — point the
-      webhook at a channel where made-up players are welcome.</div>` : ''}
-    <div class="grid two">
-      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
-        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
-          placeholder="https://discord.com/api/webhooks/…"
-          value="${esc(dcfg.url || '')}"></label>
-    </div>
-    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
-      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
-      channel and nothing else: it cannot read messages or see your members.</p>
-    <div class="issue warning">Your players' names leave this computer when you
-      post. The webhook URL is a password for that channel, so it is kept out of
-      your backup folder and out of restore points.</div>
-    <div class="btnrow">
-      <button class="primary" id="dcSave">Save</button>
-      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
-      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
-      <span class="small muted">${esc(discordState.last || discordBlockedReason()
-    || 'Saved. Posts update after each draw and each round closes.')}</span>
-    </div>
-  </div>`;
-
-  $('#backupsBody').innerHTML = folderCard + discordCard + `
+  $('#backupsBody').innerHTML = folderCard + `
   <div class="card">
     <h2>Download a single file</h2>
     <div class="btnrow">
@@ -2224,6 +2191,58 @@ function renderBackups() {
       });
     }
   }
+  const dlAll = $('#dlAll');
+  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
+
+  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
+  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
+}
+
+/* -------------------------------------------------------------- discord */
+
+/* The Discord page: one webhook, and the pairings and standings posts it
+ * keeps up to date. */
+function renderDiscord() {
+  const t = state.store.doc;
+  if (!t) return;
+  const dcfg = discordState.config || {};
+  const isDemo = Boolean(t.config && t.config.demo);
+  const discordCard = `
+  <div class="card">
+    <h2>Post to Discord
+      <button type="button" class="qmark" data-help="discord"
+        aria-label="What is this?">?</button></h2>
+    <p class="small muted">Keeps one pairings post and one standings post in a
+      channel, editing them as the day goes on rather than adding a new message
+      each time.</p>
+    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
+      <b>do</b> go to the channel, coloured and labelled as a test — point the
+      webhook at a channel where made-up players are welcome.</div>` : ''}
+    <div class="grid two">
+      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
+        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
+          placeholder="https://discord.com/api/webhooks/…"
+          value="${esc(dcfg.url || '')}"></label>
+    </div>
+    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
+      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
+      channel and nothing else: it cannot read messages or see your members.</p>
+    <div class="issue warning">Your players' names leave this computer when you
+      post. The webhook URL is a password for that channel, so it is kept out of
+      your backup folder and out of restore points.</div>
+    <div class="btnrow">
+      <button class="primary" id="dcSave">Save</button>
+      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
+      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
+      <span class="small muted">${esc(discordState.last || discordBlockedReason()
+    || 'Saved. Posts update after each draw and each round closes.')}</span>
+    </div>
+  </div>`;
+
+  $('#discordBody').innerHTML = discordCard;
+
   $('#dcSave').addEventListener('click', () => guard(async () => {
     const url = $('#dcUrl').value.trim();
     if (!url) { toast('Paste the webhook URL first.', 'warn'); return null; }
@@ -2254,13 +2273,6 @@ function renderBackups() {
     }),
   ));
 
-  const dlAll = $('#dlAll');
-  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
-
-  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
-  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
 }
 
 /* ------------------------------------------------------------ data load */
@@ -2765,7 +2777,6 @@ async function openTournament(id) {
 function applyTheme(next) {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
-  if (typeof markNavTheme === 'function') markNavTheme();
 }
 
 function initTheme() {
@@ -2792,12 +2803,6 @@ function navPicked() {
   if (!isWide()) setNav(false, { remember: false });
 }
 
-/* The current theme, marked among the pane's three choices. */
-function markNavTheme() {
-  const theme = document.documentElement.dataset.theme || '';
-  $$('#sidenav .themeOpt').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
-}
-
 /* The open event at the top of the pane, and which group is "now". */
 function renderNavEvent() {
   const host = $('#navEvent');
@@ -2813,7 +2818,7 @@ function renderNavEvent() {
   host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
     + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
     + '<div><button type="button" id="switchBtn">Switch event</button></div>';
-  const phase = t.status === 'setup' && !open ? 'before' : 'during';
+  const phase = t.status === 'setup' && !open ? 'config' : 'event';
   $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
 }
 
@@ -2841,11 +2846,6 @@ function initNav() {
     }
   });
 
-  $$('#sidenav .themeOpt').forEach((b) => b.addEventListener('click', () => {
-    applyTheme(b.dataset.theme);
-    markNavTheme();
-  }));
-  markNavTheme();
 }
 
 /* -------------------------------------------------------------- discord */
@@ -2899,7 +2899,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
     if (!quiet) {
       discordState.last = blocked;
       toast(blocked, 'warn', 9000);
-      if (state.view === 'backups') render();
+      if (state.view === 'discord') render();
     }
     return;
   }
@@ -2954,7 +2954,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
       discordState.failing = err.message;
     }
   }
-  if (state.view === 'backups') render();
+  if (state.view === 'discord') render();
 }
 
 /* Discord rate limits a webhook, and a round of score entry fires many
@@ -3094,7 +3094,8 @@ async function init() {
     setView('help');
   });
   $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
-  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings(); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('appearance'); });
+  $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
 
   // Rendered with the event, so listened for on the pane.
   $('#navEvent').addEventListener('click', async (e) => {

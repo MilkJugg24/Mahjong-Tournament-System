@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1126  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1354  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2121  Seating and pairing engine.
-    RT:FILE store.js     line   2761  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4358  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5126  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5369  Printable pages.
-    RT:FILE discord.js   line   5689  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6005  The drawings: wind tiles, lanterns, seals, coins and the taiji.
-    RT:FILE display.js   line   6202  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6678  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   6992  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7118  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7585  The browser interface.
+    RT:FILE rational.js  line   1129  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1357  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2124  Seating and pairing engine.
+    RT:FILE store.js     line   2764  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4361  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5129  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5372  Printable pages.
+    RT:FILE discord.js   line   5692  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6008  The drawings: wind tiles, lanterns, seals, coins and the taiji.
+    RT:FILE display.js   line   6205  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6681  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   6995  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7121  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7588  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -191,10 +191,11 @@ header.top {
 
 /* The navigation pane.
  *
- * Every place in the program, in one pane on the left, grouped by when you
- * need it: before the event, during it, the records after. The group that
- * fits the event's state is marked "now", so at a glance you know where to
- * be. Help, the tutorial, day and night, and settings sit at its foot.
+ * Every place in the program, in one pane on the left, grouped by what it is
+ * for: configuring the event, running it, and the extras -- backups, print,
+ * Discord. The group that fits the event's state is marked "now", so at a
+ * glance you know where to be. The tutorial, help, settings and about sit at
+ * its foot.
  *
  * On a wide screen the pane sits beside the page and pushes it over; closing
  * it is remembered. On a narrow one it slides over the page with a scrim
@@ -238,7 +239,8 @@ nav.tabs button, .navitem {
   padding: 8px 12px; border-radius: 8px; cursor: pointer;
 }
 nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
-nav.tabs button[aria-current="page"], .navitem[aria-current="page"] {
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
+nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
   background: var(--accent); color: var(--accent-text); font-weight: 600;
 }
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
@@ -272,8 +274,6 @@ nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
   margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
   display: flex; flex-direction: column; gap: 2px;
 }
-.navtheme { display: flex; gap: 4px; padding: 0 2px 6px; }
-.navtheme .themeOpt { flex: 1; padding: 5px 4px; font-size: .82rem; }
 
 #navScrim { display: none; }
 
@@ -324,7 +324,8 @@ label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
 label.field > span .hint { font-weight: 400; }
 
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"],
+input[type="password"], select, textarea {
   width: 100%; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px;
 }
@@ -977,31 +978,25 @@ table.data tr.mist:hover td { opacity: .85; }
     <button type="button" data-view="home">Events</button>
     <div class="navevent" id="navEvent"></div>
 
-    <p class="navgroup" data-phase="before">Before the event</p>
+    <p class="navgroup" data-phase="config">Configuration</p>
     <button type="button" data-view="setup">Setup</button>
     <button type="button" data-view="players">Players</button>
 
-    <p class="navgroup" data-phase="during">During the event</p>
+    <p class="navgroup" data-phase="event">Event</p>
     <button type="button" data-view="round">Run the round</button>
     <button type="button" data-view="standings">Standings</button>
     <button type="button" data-view="finals">Cut &amp; finals</button>
 
-    <p class="navgroup" data-phase="records">Records</p>
+    <p class="navgroup">Extra</p>
     <button type="button" data-view="backups">Backups &amp; print</button>
+    <button type="button" data-view="discord">Discord</button>
   </nav>
 
   <div class="navapp">
-    <p class="navgroup">Help</p>
     <button type="button" class="navitem" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
     <button type="button" class="navitem" id="helpBtn" title="How everything works">Help</button>
-
-    <p class="navgroup">This app</p>
-    <div class="navtheme" role="group" aria-label="Appearance">
-      <button type="button" class="themeOpt" data-theme="">System</button>
-      <button type="button" class="themeOpt" data-theme="light">Day</button>
-      <button type="button" class="themeOpt" data-theme="dark">Night</button>
-    </div>
-    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings &amp; about</button>
+    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings</button>
+    <button type="button" class="navitem" id="aboutBtn" aria-haspopup="dialog">About</button>
   </div>
 </aside>
 <div id="navScrim" hidden></div>
@@ -1102,6 +1097,14 @@ table.data tr.mist:hover td { opacity: .85; }
   <p class="lede">Your results live in this browser while you work. Point the app at a folder and
     they are written to disk too &mdash; that copy is the one that survives.</p>
   <div id="backupsBody"></div>
+</section>
+
+<!-- ----------------------------------------------------------- discord -->
+<section class="view" id="view-discord">
+  <h1>Discord</h1>
+  <p class="lede">Post the pairings and the standings to a Discord channel, and keep
+    them up to date as the event goes on.</p>
+  <div id="discordBody"></div>
 </section>
 
 <!-- -------------------------------------------------------------- help -->
@@ -7897,6 +7900,7 @@ function render() {
   if (state.view === 'standings') renderStandings();
   if (state.view === 'finals') renderFinals();
   if (state.view === 'backups') renderBackups();
+  if (state.view === 'discord') renderDiscord();
   if (state.view === 'help') renderHelp();
 }
 
@@ -9713,41 +9717,7 @@ function renderBackups() {
         </div>
       </div>`);
 
-  const dcfg = discordState.config || {};
-  const isDemo = Boolean(t.config && t.config.demo);
-  const discordCard = `
-  <div class="card">
-    <h2>Post to Discord
-      <button type="button" class="qmark" data-help="discord"
-        aria-label="What is this?">?</button></h2>
-    <p class="small muted">Keeps one pairings post and one standings post in a
-      channel, editing them as the day goes on rather than adding a new message
-      each time.</p>
-    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
-      <b>do</b> go to the channel, coloured and labelled as a test — point the
-      webhook at a channel where made-up players are welcome.</div>` : ''}
-    <div class="grid two">
-      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
-        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
-          placeholder="https://discord.com/api/webhooks/…"
-          value="${esc(dcfg.url || '')}"></label>
-    </div>
-    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
-      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
-      channel and nothing else: it cannot read messages or see your members.</p>
-    <div class="issue warning">Your players' names leave this computer when you
-      post. The webhook URL is a password for that channel, so it is kept out of
-      your backup folder and out of restore points.</div>
-    <div class="btnrow">
-      <button class="primary" id="dcSave">Save</button>
-      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
-      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
-      <span class="small muted">${esc(discordState.last || discordBlockedReason()
-    || 'Saved. Posts update after each draw and each round closes.')}</span>
-    </div>
-  </div>`;
-
-  $('#backupsBody').innerHTML = folderCard + discordCard + `
+  $('#backupsBody').innerHTML = folderCard + `
   <div class="card">
     <h2>Download a single file</h2>
     <div class="btnrow">
@@ -9810,6 +9780,58 @@ function renderBackups() {
       });
     }
   }
+  const dlAll = $('#dlAll');
+  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
+
+  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
+  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
+}
+
+/* -------------------------------------------------------------- discord */
+
+/* The Discord page: one webhook, and the pairings and standings posts it
+ * keeps up to date. */
+function renderDiscord() {
+  const t = state.store.doc;
+  if (!t) return;
+  const dcfg = discordState.config || {};
+  const isDemo = Boolean(t.config && t.config.demo);
+  const discordCard = `
+  <div class="card">
+    <h2>Post to Discord
+      <button type="button" class="qmark" data-help="discord"
+        aria-label="What is this?">?</button></h2>
+    <p class="small muted">Keeps one pairings post and one standings post in a
+      channel, editing them as the day goes on rather than adding a new message
+      each time.</p>
+    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
+      <b>do</b> go to the channel, coloured and labelled as a test — point the
+      webhook at a channel where made-up players are welcome.</div>` : ''}
+    <div class="grid two">
+      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
+        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
+          placeholder="https://discord.com/api/webhooks/…"
+          value="${esc(dcfg.url || '')}"></label>
+    </div>
+    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
+      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
+      channel and nothing else: it cannot read messages or see your members.</p>
+    <div class="issue warning">Your players' names leave this computer when you
+      post. The webhook URL is a password for that channel, so it is kept out of
+      your backup folder and out of restore points.</div>
+    <div class="btnrow">
+      <button class="primary" id="dcSave">Save</button>
+      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
+      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
+      <span class="small muted">${esc(discordState.last || discordBlockedReason()
+    || 'Saved. Posts update after each draw and each round closes.')}</span>
+    </div>
+  </div>`;
+
+  $('#discordBody').innerHTML = discordCard;
+
   $('#dcSave').addEventListener('click', () => guard(async () => {
     const url = $('#dcUrl').value.trim();
     if (!url) { toast('Paste the webhook URL first.', 'warn'); return null; }
@@ -9840,13 +9862,6 @@ function renderBackups() {
     }),
   ));
 
-  const dlAll = $('#dlAll');
-  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
-
-  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
-  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
 }
 
 /* ------------------------------------------------------------ data load */
@@ -10351,7 +10366,6 @@ async function openTournament(id) {
 function applyTheme(next) {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
-  if (typeof markNavTheme === 'function') markNavTheme();
 }
 
 function initTheme() {
@@ -10378,12 +10392,6 @@ function navPicked() {
   if (!isWide()) setNav(false, { remember: false });
 }
 
-/* The current theme, marked among the pane's three choices. */
-function markNavTheme() {
-  const theme = document.documentElement.dataset.theme || '';
-  $$('#sidenav .themeOpt').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
-}
-
 /* The open event at the top of the pane, and which group is "now". */
 function renderNavEvent() {
   const host = $('#navEvent');
@@ -10399,7 +10407,7 @@ function renderNavEvent() {
   host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
     + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
     + '<div><button type="button" id="switchBtn">Switch event</button></div>';
-  const phase = t.status === 'setup' && !open ? 'before' : 'during';
+  const phase = t.status === 'setup' && !open ? 'config' : 'event';
   $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
 }
 
@@ -10427,11 +10435,6 @@ function initNav() {
     }
   });
 
-  $$('#sidenav .themeOpt').forEach((b) => b.addEventListener('click', () => {
-    applyTheme(b.dataset.theme);
-    markNavTheme();
-  }));
-  markNavTheme();
 }
 
 /* -------------------------------------------------------------- discord */
@@ -10485,7 +10488,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
     if (!quiet) {
       discordState.last = blocked;
       toast(blocked, 'warn', 9000);
-      if (state.view === 'backups') render();
+      if (state.view === 'discord') render();
     }
     return;
   }
@@ -10540,7 +10543,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
       discordState.failing = err.message;
     }
   }
-  if (state.view === 'backups') render();
+  if (state.view === 'discord') render();
 }
 
 /* Discord rate limits a webhook, and a round of score entry fires many
@@ -10680,7 +10683,8 @@ async function init() {
     setView('help');
   });
   $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
-  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings(); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('appearance'); });
+  $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
 
   // Rendered with the event, so listened for on the pane.
   $('#navEvent').addEventListener('click', async (e) => {

@@ -26,31 +26,25 @@
     <button type="button" data-view="home">Events</button>
     <div class="navevent" id="navEvent"></div>
 
-    <p class="navgroup" data-phase="before">Before the event</p>
+    <p class="navgroup" data-phase="config">Configuration</p>
     <button type="button" data-view="setup">Setup</button>
     <button type="button" data-view="players">Players</button>
 
-    <p class="navgroup" data-phase="during">During the event</p>
+    <p class="navgroup" data-phase="event">Event</p>
     <button type="button" data-view="round">Run the round</button>
     <button type="button" data-view="standings">Standings</button>
     <button type="button" data-view="finals">Cut &amp; finals</button>
 
-    <p class="navgroup" data-phase="records">Records</p>
+    <p class="navgroup">Extra</p>
     <button type="button" data-view="backups">Backups &amp; print</button>
+    <button type="button" data-view="discord">Discord</button>
   </nav>
 
   <div class="navapp">
-    <p class="navgroup">Help</p>
     <button type="button" class="navitem" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
     <button type="button" class="navitem" id="helpBtn" title="How everything works">Help</button>
-
-    <p class="navgroup">This app</p>
-    <div class="navtheme" role="group" aria-label="Appearance">
-      <button type="button" class="themeOpt" data-theme="">System</button>
-      <button type="button" class="themeOpt" data-theme="light">Day</button>
-      <button type="button" class="themeOpt" data-theme="dark">Night</button>
-    </div>
-    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings &amp; about</button>
+    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings</button>
+    <button type="button" class="navitem" id="aboutBtn" aria-haspopup="dialog">About</button>
   </div>
 </aside>
 <div id="navScrim" hidden></div>
@@ -151,6 +145,14 @@
   <p class="lede">Your results live in this browser while you work. Point the app at a folder and
     they are written to disk too &mdash; that copy is the one that survives.</p>
   <div id="backupsBody"></div>
+</section>
+
+<!-- ----------------------------------------------------------- discord -->
+<section class="view" id="view-discord">
+  <h1>Discord</h1>
+  <p class="lede">Post the pairings and the standings to a Discord channel, and keep
+    them up to date as the event goes on.</p>
+  <div id="discordBody"></div>
 </section>
 
 <!-- -------------------------------------------------------------- help -->

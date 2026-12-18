@@ -745,7 +745,7 @@ test('Discord posting is set up, used, and rehearsable on a test event',
       await page.fill('#newName', 'Discord Event');
       await page.click('#createBtn');
       await page.waitForSelector('#view-setup.active');
-      await page.click('nav.tabs button[data-view="backups"]');
+      await page.click('nav.tabs button[data-view="discord"]');
       await page.waitForSelector('#dcUrl');
 
       await t.test('a URL that is not a webhook is refused before any request', async () => {
@@ -767,7 +767,7 @@ test('Discord posting is set up, used, and rehearsable on a test event',
       await t.test('posting sends one message and asks for its id back', async () => {
         await page.click('#dcPost');
         await page.waitForFunction(() => /posted/i.test(
-          document.querySelector('#backupsBody').textContent), null, { timeout: 8000 });
+          document.querySelector('#discordBody').textContent), null, { timeout: 8000 });
         assert.ok(posts.length >= 1, 'nothing was posted');
         assert.equal(posts[0].method, 'POST');
       });
@@ -1252,11 +1252,15 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
   try {
     await t.test('the pages sit in groups, and the header holds nothing else', async () => {
       const groups = await page.$$eval('#sidenav .navgroup', (g) => g.map((x) => x.textContent.trim()));
-      assert.deepEqual(groups,
-        ['Before the event', 'During the event', 'Records', 'Help', 'This app']);
+      assert.deepEqual(groups, ['Configuration', 'Event', 'Extra']);
+      const extra = await page.$$eval('nav.tabs button[data-view]', (b) => b.map((x) => x.dataset.view));
+      assert.deepEqual(extra.slice(-2), ['backups', 'discord'], 'backups and Discord are the extras');
+      const foot = await page.$$eval('#sidenav .navapp button', (b) => b.map((x) => x.textContent.trim()));
+      assert.deepEqual(foot, ['Tutorial', 'Help', 'Settings', 'About']);
+      assert.equal(await page.$('#sidenav .themeOpt'), null, 'the theme is chosen in Settings');
       const inHeader = await page.$$eval('header.top button', (b) => b.map((x) => x.id));
       assert.deepEqual(inHeader, ['navToggle'], 'every other button lives in the pane');
-      for (const id of ['tourBtn', 'helpBtn', 'settingsBtn']) {
+      for (const id of ['tourBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) {
         assert.ok(await page.$(`#sidenav #${id}`), `${id} is not in the pane`);
       }
     });
@@ -1264,11 +1268,11 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
     await t.test('the group for where the event stands is marked now', async () => {
       assert.deepEqual(await now(), [], 'no event open, nothing is now');
       await createTournament(page, 'Nav Cup');
-      assert.deepEqual(await now(), ['before']);
+      assert.deepEqual(await now(), ['config']);
       const card = await page.textContent('#navEvent');
       assert.match(card, /Nav Cup/);
       await drawRound(page);
-      assert.deepEqual(await now(), ['during']);
+      assert.deepEqual(await now(), ['event']);
       assert.match(await page.textContent('#navEvent'), /Hanchan 1 in play/);
     });
 
@@ -1277,12 +1281,21 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
       assert.deepEqual(current, ['round']);
     });
 
-    await t.test('day and night are chosen from the pane', async () => {
-      await page.click('#sidenav .themeOpt[data-theme="dark"]');
-      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
-      const on = await page.$$eval('#sidenav .themeOpt.on', (b) => b.map((x) => x.dataset.theme));
-      assert.deepEqual(on, ['dark']);
-      await page.click('#sidenav .themeOpt[data-theme=""]');
+    await t.test('Settings and About each open their own part of the panel', async () => {
+      await page.click('#settingsBtn');
+      await page.waitForSelector('.setpane[data-pane="appearance"].on');
+      await page.click('#closeSettings');
+      await page.click('#aboutBtn');
+      await page.waitForSelector('.setpane[data-pane="about"].on');
+      await page.click('#closeSettings');
+    });
+
+    await t.test('Discord has a page of its own, and Backups no longer carries it', async () => {
+      await go(page, 'discord');
+      assert.ok(await page.$('#discordBody #dcUrl'));
+      await go(page, 'backups');
+      assert.equal(await page.$('#backupsBody #dcUrl'), null);
+      await go(page, 'round');
     });
 
     await t.test('on a wide screen it sits beside the page, and closing it is remembered', async () => {

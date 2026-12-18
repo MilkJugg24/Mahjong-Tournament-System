@@ -29,6 +29,7 @@ web/
 │   ├── persist.js    the IndexedDB working copy
 │   ├── printing.js   printable pages
 │   ├── discord.js    posting pairings and standings to a Discord webhook
+│   ├── look.js       the drawings: wind tiles, lanterns, seals, coins, the taiji
 │   ├── display.js    the round clock, and the room display for a projector
 │   ├── help.js       help topics and the text behind every "?" bubble
 │   ├── testdata.js   made-up rosters and scores for test tournaments

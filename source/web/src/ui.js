@@ -20,7 +20,11 @@ const { Persistence } = window.RT.persist;
 const { printPage, openPrintWindow } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
+  eventFinished,
 } = window.RT.display;
+const {
+  windTile, lantern, seal, coin, lanternRow, TAIJI, hasCjkFont, LOOK_CSS,
+} = window.RT.look;
 
 /* The room display window, if open, and what it is showing. */
 const display = { win: null, mode: 'seating' };
@@ -32,6 +36,53 @@ const { FIELD_HELP, TOPICS } = window.RT.help;
 const tutorialKit = window.RT.tutorial;
 
 const WINDS = SEAT_WINDS;
+
+/* ------------------------------------------------------------ the look */
+
+/* Whether this computer can draw the wind characters; asked once. */
+let cjkOk = null;
+
+/** Mark a page no-cjk when the wind tiles should show letters instead. */
+function markCjk(doc) {
+  if (cjkOk === null) cjkOk = hasCjkFont(document);
+  doc.documentElement.classList.toggle('no-cjk', !cjkOk);
+}
+
+/** The drawings' own styles, from look.js, which the room display shares. */
+function installLook() {
+  const style = document.createElement('style');
+  style.id = 'lookCss';
+  style.textContent = LOOK_CSS;
+  document.head.appendChild(style);
+  markCjk(document);
+}
+
+/* How many hanchan an event has played, by phase. */
+function playedOf(t) {
+  const rounds = t.rounds || [];
+  const n = (phase) => rounds.filter((r) => r.phase === phase && r.status === 'complete').length;
+  return { qualifying: n('qualifying'), final: n('final') };
+}
+
+/** An event's hanchan as lanterns, from a tournament or the events list's summary of one. */
+function eventLanterns({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
+  return lanternRow({
+    done: played.qualifying,
+    planned: num(planned),
+    finalsDone: played.final,
+    finals: num(cut.size) > 0 ? num(cut.rounds) : 0,
+  });
+}
+
+/** A player's places as a stalk of bamboo: firsts to fourths in proportion. */
+function bamboo(r) {
+  const parts = [r.firsts, r.seconds, r.thirds, r.fourths].map((n) => Number(n) || 0);
+  if (!parts.some(Boolean)) return '';
+  const said = `1st ${parts[0]}, 2nd ${parts[1]}, 3rd ${parts[2]}, 4th ${parts[3]}`;
+  return `<span class="bamboo" role="img" aria-label="${said}" title="${said}">`
+    + parts.map((n, i) => (n ? `<i class="p${i + 1}" style="flex-grow:${n}"></i>` : '')).join('')
+    + '</span>';
+}
 
 /* The rulesets live in scoring.js, with the documents they are quoted from. */
 const PRESETS = RULESET_PRESETS;
@@ -317,6 +368,7 @@ function renderHome() {
         + `${esc(t.players)} players &middot; ${esc(t.rounds)} rounds &middot; ${esc(t.status)}`
         + (cut.applied ? ` &middot; cut to top ${esc(cut.size)}` : '') + '</p>'
         + `<p class="small muted">Last change ${esc(when(t.updatedAt))}</p>`
+        + `<div class="evprogress">${eventLanterns({ planned: t.planned, cut, played: t.played })}</div>`
         + '<div class="btnrow">'
         + `<button class="primary" data-open="${esc(t.id)}">Open</button>`
         + `<button class="danger" data-del="${esc(t.id)}">Delete</button>`
@@ -990,7 +1042,8 @@ function renderRound() {
     const nextIsFinal = cut.applied && finalsDone < num(cut.rounds);
     $('#roundTitle').textContent = 'Run the round';
     $('#roundLede').innerHTML =
-      `${done} hanchan complete` + (planned ? ` of ${planned} planned` : '') + '.';
+      `${done} hanchan complete` + (planned ? ` of ${planned} planned` : '') + '.'
+      + eventLanterns({ planned, cut, played: playedOf(t) });
     $('#roundBody').innerHTML = `
     <div class="card">
       <h2>${nextIsFinal ? 'Seat the next final hanchan' : 'Seat the next hanchan'}</h2>
@@ -1063,7 +1116,8 @@ function renderRound() {
       ? ` &middot; ${rnd.freePlayTables} free-play table${rnd.freePlayTables === 1 ? '' : 's'},`
         + ' not scored'
       : '')
-    + (rnd.phase === 'free_play' ? ' &middot; not scored' : '');
+    + (rnd.phase === 'free_play' ? ' &middot; not scored' : '')
+    + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) });
 
   const byes = rnd.byes.length
     ? `<div class="card"><h3>Sitting out this hanchan</h3><p>${rnd.byes
@@ -1290,6 +1344,7 @@ function openDisplay() {
   win.document.open();
   win.document.write(displayShell(state.store.doc ? state.store.doc.name : 'Room display'));
   win.document.close();
+  markCjk(win.document);
   // The text is sized to the screen, so it is sized again when the screen changes:
   // dragged to the projector, made full screen.
   win.addEventListener('resize', () => fitToScreen(win));
@@ -1422,21 +1477,23 @@ function tableCard(table) {
     return `<div class="tcard free" data-table="${table.tableNumber}">
       <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>
         <span class="chip">free play</span></div>
-      <ul>${table.seats.map((s) => `<li><span class="w">${esc(WINDS[s.seatIndex] || '?')}</span>`
+      <ul>${table.seats.map((s) => `<li><span class="w">${windTile(s.seatIndex) || '?'}</span>`
         + `<span class="nm">${esc(s.name || '')}</span></li>`).join('')}</ul>
     </div>`;
   }
+  // An unlit lantern while it is played, lit once its scores are in, and a
+  // seal once they are checked. The word stays beside each.
   const chip = table.status === 'verified'
-    ? '<span class="chip ok">verified</span>'
+    ? `<span class="tstat verified">${seal('done')}verified</span>`
     : table.status === 'entered'
-      ? '<span class="chip warn">entered</span>'
-      : '<span class="chip">to play</span>';
+      ? `<span class="tstat entered">${lantern(true)}entered</span>`
+      : `<span class="tstat">${lantern(false)}to play</span>`;
   const byPlayer = new Map((table.outcome ? table.outcome.seats : []).map((s) => [s.playerId, s]));
 
   const seats = table.seats.map((s) => {
     const o = byPlayer.get(s.playerId);
     return '<li>'
-      + `<span class="w">${esc(WINDS[s.seatIndex] || '?')}</span>`
+      + `<span class="w">${windTile(s.seatIndex) || '?'}</span>`
       + `<span class="nm">${esc(s.name || '—')}</span>`
       + (s.rawScore !== null ? `<span class="sc">${fmtPoints(s.rawScore)}</span>` : '')
       + (o ? `<span class="hs">${fmtScore(o.hanchanScore)}</span>` : '')
@@ -1526,7 +1583,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   const seated = table.seats.filter((s) => s.playerId);
   const rows = seated.map((s) => `
     <div class="entry-row">
-      <div class="wind" title="${esc(SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}">${esc(WINDS[s.seatIndex])}</div>
+      <div class="wind">${windTile(s.seatIndex)}</div>
       <div class="who">
         <div class="nm">${esc(s.name)}</div>
         <div class="meta">${esc(s.club || SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}</div>
@@ -1564,7 +1621,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         ${amend ? `<label class="field" style="grid-column:1/-1"><span>Why is it being corrected?</span>
           <input type="text" id="eReason" placeholder="e.g. South's score was typed as 32,000; the sheet says 23,000"></label>` : ''}
       </div>
-      <div class="checksum" id="eChecksum"><span>Table total</span><span class="v">&mdash;</span></div>
+      <div class="checksum" id="eChecksum">${TAIJI}<span class="lbl">Table total</span><span class="v">&mdash;</span></div>
       <p class="small muted" id="eHint" style="margin:6px 0 0"></p>
       <div id="ePreview"></div>
       <details class="adv">
@@ -1612,12 +1669,16 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
     const diff = sum - tableTotal;
     const allIn = filled.length === inputs.length;
     box.className = 'checksum' + (allIn ? (diff === 0 ? ' good' : ' bad') : '');
-    box.innerHTML =
-      `<span>${allIn
-        ? (diff === 0 ? 'Totals check out' : 'Does not add up')
-        : `${filled.length} of ${inputs.length} entered`}</span>`
-      + `<span class="v">${fmtPoints(sum)} / ${fmtPoints(tableTotal)}`
-      + `${allIn && diff !== 0 ? ` (${diff > 0 ? '+' : ''}${fmtPoints(diff)})` : ''}</span>`;
+    // The taiji is left in place and turned, so it moves rather than jumps:
+    // further round for each score still to come, level when the table
+    // balances, tipped one way when it is over and the other when under.
+    const tilt = !allIn ? (inputs.length - filled.length) * 22 : (diff === 0 ? 0 : Math.sign(diff) * 28);
+    box.querySelector('.taiji').style.setProperty('--tilt', `${tilt}deg`);
+    box.querySelector('.lbl').textContent = allIn
+      ? (diff === 0 ? 'Totals check out' : 'Does not add up')
+      : `${filled.length} of ${inputs.length} entered`;
+    box.querySelector('.v').innerHTML = `${fmtPoints(sum)} / ${fmtPoints(tableTotal)}`
+      + `${allIn && diff !== 0 ? ` (${diff > 0 ? '+' : ''}${fmtPoints(diff)})` : ''}`;
 
     const blanks = inputs.filter((i) => i.value === '');
     $('#eHint').innerHTML = blanks.length === 1
@@ -1781,23 +1842,28 @@ function renderStandings() {
   const anyCarry = rows.some((r) => !r.carryOver.isZero);
   const anyBye = rows.some((r) => r.byes);
   const prec = state.store.rules.scorePrecision;
+  // After the cut the field below it drops into the mist; once the finals are
+  // over, the winner gets a seal.
+  const anyFinal = rows.some((r) => r.stage === 'final');
+  const champion = state.scope === 'overall' && eventFinished(state.store.doc);
 
-  const columns = 12 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
+  const columns = 13 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
   const body = rows.map((r, i) => {
     const p = players.get(r.playerId) || {};
     const cutLine = r.stage === 'qualifying' && i > 0 && rows[i - 1].stage === 'final'
-      ? `<tr><td colspan="${columns}" class="small muted" style="padding-top:14px">`
+      ? `<tr class="cutrow"><td colspan="${columns}" class="small muted" style="padding-top:14px">`
         + 'Did not make the cut &mdash; placed by qualifying score</td></tr>'
       : '';
-    return `${cutLine}<tr>
-    <td class="num ${r.rank === 1 ? 'rank1' : ''}">${r.rank}${r.needsCoinToss ? '*' : ''}</td>
-    <td>${esc(r.name)}${p.status && p.status !== 'active'
+    return `${cutLine}<tr${anyFinal && r.stage === 'qualifying' ? ' class="mist"' : ''}>
+    <td class="num ${r.rank === 1 ? 'rank1' : ''}">${coin(r.rank)}${r.rank}${r.needsCoinToss ? '*' : ''}</td>
+    <td>${esc(r.name)}${champion && i === 0 ? seal('win') : ''}${p.status && p.status !== 'active'
       ? ` <span class="chip bad">${esc(p.status)}</span>` : ''}</td>
     <td class="muted">${esc(p.club || '')}</td>
     <td class="num ${r.rank === 1 ? 'rank1' : ''}"><strong>${fmtScore(r.tournamentScore, prec)}</strong></td>
     <td class="num">${r.hanchanPlayed}</td>
     <td class="num">${r.firsts}</td><td class="num">${r.seconds}</td>
     <td class="num">${r.thirds}</td><td class="num">${r.fourths}</td>
+    <td class="places">${bamboo(r)}</td>
     <td class="num">${r.bestHanchan ? fmtScore(r.bestHanchan.toFixed(prec)) : ''}</td>
     <td class="num">${r.averagePlacement ? esc(r.averagePlacement.truncate(2).toFixed(2)) : ''}</td>
     ${anyBye ? `<td class="num">${r.byes || ''}</td>` : ''}
@@ -1813,6 +1879,7 @@ function renderStandings() {
         <th class="num">#</th><th>Player</th><th>Club</th><th class="num">Score</th>
         <th class="num" title="Hanchan played">HC</th>
         <th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th><th class="num">4th</th>
+        <th>Places</th>
         <th class="num">Best</th><th class="num" title="Average placement">Avg</th>
         ${anyBye ? '<th class="num">Byes</th>' : ''}
         ${anyCarry ? '<th class="num">Carried</th>' : ''}
@@ -2902,6 +2969,7 @@ function openSettings(tab = 'appearance') {
 
 async function init() {
   initTheme();
+  installLook();
 
   const check = await persistence.check();
   state.storageOk = check.ok;

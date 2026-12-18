@@ -25,7 +25,26 @@ const CALLS = [30, 45, 60, 75];
 /* When the clock turns amber: the last call before time, 15 minutes out. */
 const WARN_MS = 15 * 60 * 1000;
 
-const WINDS = ['E', 'S', 'W', 'N'];
+/* The drawings -- wind tiles, coins, seals, lanterns -- and their CSS, shared
+ * with the app. */
+const look = (typeof require === 'function') ? require('./look.js') : window.RT.look;
+
+/**
+ * Whether the event is over: every hanchan played, and the finals too where
+ * there is a cut. The champion is then the top of the overall standings.
+ */
+function eventFinished(t) {
+  if (!t) return false;
+  const rounds = (t.rounds || []).filter((r) => r.phase !== 'free_play');
+  if (!rounds.length || rounds.some((r) => r.status !== 'complete')) return false;
+  const cfg = t.config || {};
+  const cut = cfg.cut || {};
+  if (Number(cut.size) > 0) {
+    if (!cut.applied) return false;
+    return rounds.filter((r) => r.phase === 'final').length >= (Number(cut.rounds) || 1);
+  }
+  return rounds.length >= (Number(cfg.plannedRounds) || Infinity);
+}
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -89,7 +108,29 @@ function pieHtml(reading) {
     + '<circle class="disc" cx="16" cy="16" r="15"/>'
     + `<circle class="left" cx="16" cy="16" r="${r}" stroke-width="15"`
     + ` stroke-dasharray="${left} ${c.toFixed(3)}" stroke-dashoffset="-${gone}"`
-    + ' transform="rotate(-90 16 16)"/></svg>';
+    + ' transform="rotate(-90 16 16)"/>'
+    + callMarks(reading)
+    + '</svg>';
+}
+
+/**
+ * A short gold mark on the pie's rim at each of the ARA's calls -- 30, 45, 60
+ * and 75 minutes into a 90-minute hanchan -- so the room can see the next one
+ * coming. A call already made is dimmed. Marks past the end of a shorter
+ * clock are left off.
+ */
+function callMarks(reading) {
+  if (!(reading.durationMs > 0)) return '';
+  return CALLS.filter((m) => m * 60000 < reading.durationMs).map((m) => {
+    const turn = (m * 60000) / reading.durationMs;
+    const a = turn * 2 * Math.PI - Math.PI / 2;
+    const at = (radius) => [16 + radius * Math.cos(a), 16 + radius * Math.sin(a)]
+      .map((v) => v.toFixed(2));
+    const [x1, y1] = at(12.2);
+    const [x2, y2] = at(15.6);
+    const past = reading.elapsedMs >= m * 60000 ? ' past' : '';
+    return `<line class="call${past}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }).join('');
 }
 
 /**
@@ -142,10 +183,13 @@ function seatingBody(round, sitInsOut) {
   let anySub = false;
   const blocks = round.tables.map((table) => {
     const seats = [...table.seats].sort((a, b) => a.seatIndex - b.seatIndex).map((seat) => {
-      if (!seat.name) return '<li class="empty"><span class="w"></span><span class="nm">&mdash;</span></li>';
+      if (!seat.name) {
+        return `<li class="empty"><span class="w">${look.windTile(seat.seatIndex)}</span>`
+          + '<span class="nm">&mdash;</span></li>';
+      }
       const sub = Boolean(seat.sitIn) || standIns.has(seat.playerId);
       anySub = anySub || sub;
-      return `<li${sub ? ' class="sub"' : ''}><span class="w">${WINDS[seat.seatIndex] || ''}</span>`
+      return `<li${sub ? ' class="sub"' : ''}><span class="w">${look.windTile(seat.seatIndex)}</span>`
         + `<span class="nm">${esc(seat.name)}</span>${sub ? '<span class="tag">sub</span>' : ''}</li>`;
     }).join('');
     return `<section class="tbl${table.freePlay ? ' free' : ''}">`
@@ -161,20 +205,33 @@ function seatingBody(round, sitInsOut) {
   return `<div class="tablegrid">${blocks}</div>${below ? `<div class="below">${below}</div>` : ''}`;
 }
 
-function standingsBody(standings, precision) {
+function standingsBody(standings, precision, { finished = false } = {}) {
   const fmt = (v) => {
     const n = Number(v);
     const s = n.toFixed(precision);
     return n > 0 ? `+${s}` : s;
   };
+  const anyFinal = standings.some((s) => s.stage === 'final');
   const items = standings.map((s, i) => {
     const cut = s.stage === 'qualifying' && i > 0 && standings[i - 1].stage === 'final';
+    const mist = anyFinal && s.stage === 'qualifying';
     return (cut ? '<li class="cutline">did not make the cut</li>' : '')
-      + `<li><span class="rk">${s.rank}${s.needsCoinToss ? '*' : ''}</span>`
+      + `<li${mist ? ' class="mist"' : ''}><span class="rk">${look.coin(s.rank)}${s.rank}`
+      + `${s.needsCoinToss ? '*' : ''}</span>`
       + `<span class="nm">${esc(s.name)}</span>`
       + `<span class="sc">${esc(fmt(s.tournamentScore))}</span></li>`;
   }).join('');
-  return `<ol class="standings">${items}</ol>`;
+  const winner = finished && standings.length
+    ? `<p class="champion">${look.seal('win')}<span class="who">${esc(standings[0].name)}</span>`
+      + '<span class="what">champion</span></p>'
+    : '';
+  return `${winner}<ol class="standings">${items}</ol>`;
+}
+
+/* Lanterns rising behind the standings once there is a champion. Outside
+ * <main>, so fitToScreen() sizes the text without them. */
+function skyHtml() {
+  return `<div class="sky" aria-hidden="true">${Array.from({ length: 9 }, () => look.lantern(true)).join('')}</div>`;
 }
 
 /**
@@ -197,9 +254,10 @@ function displayBody({
       + `${clock || '<p class="idle">No round is open.</p>'}</main>`;
   }
   let content;
+  const finished = mode === 'standings' && standings.length > 0 && eventFinished(tournament);
   if (mode === 'standings') {
     content = standings.length
-      ? standingsBody(standings, precision)
+      ? standingsBody(standings, precision, { finished })
       : '<p class="idle">Standings appear once a table has been scored.</p>';
   } else {
     content = round ? seatingBody(round, sitInsOut) : '<p class="idle">No round is open.</p>';
@@ -207,30 +265,50 @@ function displayBody({
   const heading = mode === 'standings' ? 'Standings' : 'Seating';
   return modeMenu(mode) + `<header><div><h1>${esc(tournament.name)}</h1>`
     + `<h2>${esc(title)} &middot; ${heading}</h2></div>${clock}</header>`
-    + `<main class="${esc(mode)}">${content}</main>`;
+    + `<main class="${esc(mode)}">${content}</main>`
+    + (finished ? skyHtml() : '');
 }
 
 /* Every size is in em, from the one font size fitToScreen() sets on the page,
  * so the whole display grows and shrinks together. The clock-only view sizes
  * itself to the screen instead. */
 const CSS = `
-:root { color-scheme: dark; --muted: #a9bcb2; --line: #24312b; --sub: #7cc4ff; }
+/* The night palette: white on black, as the app's own night is. The shared
+   names match style.css's dark values -- a test holds them together. */
+:root { color-scheme: dark;
+  --bg: #000000; --surface: #0b0b0b; --surface-2: #171717; --text: #f2f2f2; --muted: #a3a3a3;
+  --line: #2a2a2a; --border-strong: #4a4a4a; --sub: #4cc596;
+  --gold: #e3b24c; --gold-text: #e9bd5f; --vermilion: #c23a2e; --seal-text: #fff8ec;
+  --danger: #ff8f8a;
+  --tile-face: #ece5d3; --tile-edge: #b9b09a;
+  --east: #157557; --south: #c23a2e; --west: #586574; --west-back: #aab3bd; --north: #111111;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --cjk: "Hiragino Mincho ProN", "Songti TC", "Songti SC", STSong, SimSun, MingLiU, PMingLiU,
+    "Noto Serif CJK TC", "Noto Serif CJK SC", "Source Han Serif", "Microsoft JhengHei",
+    "Microsoft YaHei", "PingFang TC", "WenQuanYi Zen Hei", serif; }
 * { box-sizing: border-box; }
 /* No scrollbars: nobody scrolls a projector, and one appearing while the text
    is being sized would narrow the page and throw the measurement. Hidden on
    the root only: the body still overflows, so the overflow can be measured. */
 html { font-size: 2vw; overflow: hidden; }
 html, body { margin: 0; height: 100%; }
-body { background: #0f1512; color: #f2f5f3; padding: .9em 1.3em;
+body { background: var(--bg); color: var(--text); padding: .9em 1.3em;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+/* A lattice along the header's foot, inside its own padding: two rails and
+   the rungs between, as in the app. */
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5em;
-  border-bottom: 2px solid var(--line); padding-bottom: .5em; margin-bottom: .8em; }
-h1 { margin: 0; font-size: 1.5em; line-height: 1.15; }
+  border-bottom: 1px solid var(--line); padding-bottom: .65em; margin-bottom: .8em;
+  background:
+    linear-gradient(var(--border-strong), var(--border-strong)) left bottom .06em / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px .5em)
+      left bottom .12em / 100% .16em no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) left bottom .3em / 100% 1px no-repeat; }
+h1 { margin: 0; font-size: 1.5em; line-height: 1.15; font-family: var(--serif); }
 h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted); }
 .clock { text-align: right; }
 .clockline { display: inline-flex; align-items: baseline; gap: .35em; }
-.clockline.warn { color: #f2c35b; }
-.clockline.over { color: #ff8a80; }
+.clockline.warn { color: var(--gold-text); }
+.clockline.over { color: var(--danger); }
 .clock .time { font-size: 3.2em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 /* A digit's cell is the width of a 0, whatever the digit, so the time is the
    same width from one second to the next. */
@@ -246,33 +324,35 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 @supports (top: 1cap) { .pie { top: calc(var(--pie) / 2 - 1.6cap); } }
 .pie .disc { fill: rgba(255,255,255,.07); stroke: currentColor; stroke-opacity: .45; stroke-width: 1; }
 .pie .left { fill: none; stroke: currentColor; }
+.pie .call { stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+.pie .call.past { stroke-opacity: .35; }
 
 .modepick { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
   text-align: center; font-size: .75em; }
 .modepick summary { list-style: none; cursor: pointer; color: var(--muted); opacity: .35;
   padding: .05em 1.1em .2em; border: 1px solid var(--line); border-top: 0;
-  border-radius: 0 0 .5em .5em; background: #131c18; transition: opacity .2s; }
+  border-radius: 0 0 .5em .5em; background: var(--surface); transition: opacity .2s; }
 .modepick summary::-webkit-details-marker { display: none; }
 .modepick:hover summary, .modepick[open] summary, .modepick summary:focus-visible { opacity: 1; }
 .modepick .menu { display: flex; flex-direction: column; gap: .2em; margin-top: .3em; padding: .35em;
-  background: #131c18; border: 1px solid var(--line); border-radius: .5em; }
-.modepick button { font: inherit; color: #f2f5f3; background: transparent; border: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: .5em; }
+.modepick button { font: inherit; color: var(--text); background: transparent; border: 0;
   border-radius: .35em; padding: .35em 1.2em; cursor: pointer; text-align: left; white-space: nowrap; }
-.modepick button:hover { background: #1f2a25; }
-.modepick button.on { background: #1f6f43; }
+.modepick button:hover { background: var(--surface-2); }
+.modepick button.on { background: var(--text); color: var(--bg); }
 
 .tablegrid { display: grid; gap: .7em; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); }
-.tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: #131c18; }
-.tbl h3 { margin: 0 0 .2em; font-size: 1.05em; }
+.tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: var(--surface); }
+.tbl h3 { margin: 0 0 .25em; font-size: 1.05em; font-family: var(--serif); }
 .tbl h3 small { font-weight: 400; font-size: .7em; color: var(--muted); }
 .tbl.free { border-style: dashed; background: transparent; }
 .tbl ol { list-style: none; margin: 0; padding: 0; }
-.tbl li { display: flex; gap: .45em; align-items: baseline; padding: .08em 0; }
-.tbl .w { width: 1.1em; flex: none; font-weight: 700; color: var(--muted); font-size: .85em; }
+.tbl li { display: flex; gap: .45em; align-items: center; padding: .1em 0; }
+.tbl .w { flex: none; display: inline-flex; font-size: .78em; }
 .tbl .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbl li.sub .nm { color: var(--sub); }
 .tag { flex: none; font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: #0f1512; background: var(--sub); border-radius: .3em; padding: .1em .35em; }
+  color: #000; background: var(--sub); border-radius: .3em; padding: .1em .35em; }
 .below { margin-top: .8em; display: grid; gap: .3em; }
 .below p { margin: 0; }
 .below .label { color: var(--muted); font-size: .8em; text-transform: uppercase; letter-spacing: .05em;
@@ -284,7 +364,38 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
 .standings li { display: flex; gap: .6em; align-items: baseline; break-inside: avoid;
   padding: .12em 0; border-bottom: 1px solid var(--line); }
-.standings .rk { width: 2em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.standings .rk { width: 2.7em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.standings li.mist { opacity: .55; }
+.champion { display: flex; align-items: center; gap: .5em; margin: 0 0 .5em; font-size: 1.5em;
+  font-family: var(--serif); }
+.champion .seal.win { margin: 0 .1em 0 0; font-size: 1em; }
+.champion .who { white-space: nowrap; }
+.champion .what { color: var(--gold-text); font-size: .6em; text-transform: uppercase; letter-spacing: .12em; }
+
+/* The sky: lanterns rising behind the standings, slowly, once a champion is
+   crowned. Behind everything, and gone for anyone who asked for no motion. */
+.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
+.sky .lantern { position: absolute; bottom: -3em; width: 1.6em; height: 2em; opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .sky .lantern { animation: rise 14s linear infinite; }
+}
+@media (prefers-reduced-motion: reduce) { .sky { display: none; } }
+@keyframes rise {
+  0% { transform: translate(0, 0); opacity: 0; }
+  10% { opacity: .55; }
+  70% { opacity: .45; }
+  100% { transform: translate(2.5em, -115vh); opacity: 0; }
+}
+.sky .lantern:nth-child(1) { left: 6%; animation-delay: 0s; }
+.sky .lantern:nth-child(2) { left: 17%; animation-delay: 5s; width: 1.2em; height: 1.5em; }
+.sky .lantern:nth-child(3) { left: 29%; animation-delay: 2s; }
+.sky .lantern:nth-child(4) { left: 41%; animation-delay: 8.5s; width: 1.1em; height: 1.4em; }
+.sky .lantern:nth-child(5) { left: 53%; animation-delay: 3.5s; }
+.sky .lantern:nth-child(6) { left: 64%; animation-delay: 10s; width: 1.3em; height: 1.6em; }
+.sky .lantern:nth-child(7) { left: 75%; animation-delay: 6.5s; }
+.sky .lantern:nth-child(8) { left: 86%; animation-delay: 1s; width: 1.2em; height: 1.5em; }
+.sky .lantern:nth-child(9) { left: 94%; animation-delay: 12s; }
 .standings .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standings .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
 .standings li.cutline { color: var(--muted); font-size: .7em; border-bottom: 0; padding-top: .6em; }
@@ -298,7 +409,7 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .only-clock .pie { --pie: 2.25em; }
 .only-clock .clock .note { font-size: 2.6vw; }
 .idle { font-size: 1.2em; color: var(--muted); }
-`;
+${look.LOOK_CSS}`;
 
 /** The tab's document, written once. displayBody() fills its body. */
 function displayShell(title) {
@@ -348,7 +459,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 
 const API = {
   CALLS, MODES, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
-  displayShell, fitToScreen,
+  displayShell, fitToScreen, eventFinished,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

@@ -1138,3 +1138,88 @@ test('a step shows its work: typing, filling and pressing', { skip: SKIP }, asyn
     await browser.close();
   }
 });
+
+/* The look, in a real page: what the drawings do, rather than what they are.
+ *
+ * The node tests hold the colours and the markup. Only a browser can show the
+ * taiji turning as scores go in, a table moving from lantern to seal, and the
+ * tiles falling back to letters on a computer with no font for the winds.
+ */
+test('the drawings follow the scores', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await chromium.launch();
+  const { context, page, errors } = await openApp(browser);
+  const tilt = () => page.$eval('#eChecksum .taiji',
+    (el) => el.style.getPropertyValue('--tilt'));
+
+  try {
+    await createTournament(page, 'Look Cup');
+    await drawRound(page);
+
+    await t.test('every seat is drawn as a tile', async () => {
+      const winds = await page.$$eval('.tcard[data-table="1"] .wt',
+        (els) => els.map((e) => e.getAttribute('aria-label')));
+      assert.deepEqual(winds, ['East', 'South', 'West', 'North']);
+    });
+
+    await t.test('the taiji turns upright as scores go in, and tips when they are wrong', async () => {
+      await page.click('.tcard[data-table="1"]');
+      await page.waitForSelector('.entry-row input');
+      const inputs = await page.$$('.entry-row input');
+      await inputs[0].fill('45000');
+      await page.waitForTimeout(250);
+      assert.equal(await tilt(), '66deg', 'three scores still to come');
+      for (const [i, v] of [[1, 32000], [2, 25000], [3, 19000]]) await inputs[i].fill(String(v));
+      await page.waitForTimeout(350);
+      assert.equal(await tilt(), '28deg', 'over by a thousand: tipped one way');
+      assert.match(await page.textContent('#eChecksum'), /Does not add up/);
+      await inputs[3].fill('17000');
+      await page.waitForTimeout(350);
+      assert.equal(await tilt(), '-28deg', 'under: tipped the other');
+      await inputs[3].fill('18000');
+      await page.waitForTimeout(350);
+      assert.equal(await tilt(), '0deg', 'balanced: level');
+      assert.match(await page.textContent('#eChecksum'), /Totals check out/);
+      await page.click('#closeSheet');
+    });
+
+    await t.test('a table goes from unlit lantern, to lit, to seal', async () => {
+      const state = () => page.$eval('.tcard[data-table="1"] .tstat', (el) => ({
+        word: el.textContent.trim(),
+        lit: Boolean(el.querySelector('.lantern.lit')),
+        sealed: Boolean(el.querySelector('.seal')),
+      }));
+      assert.deepEqual(await state(), { word: 'to play', lit: false, sealed: false });
+      await enterTable(page, 1, [45000, 32000, 25000, 18000]);
+      assert.deepEqual(await state(), { word: 'entered', lit: true, sealed: false });
+      await page.click('.tcard[data-table="1"]');
+      await page.click('#eVerify');
+      await page.fill('.ask input', 'Referee');
+      await page.click('.ask-actions button.primary');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+      const v = await state();
+      assert.equal(v.sealed, true);
+      assert.match(v.word, /verified$/);
+    });
+
+    await t.test('the round shows the event as a row of lanterns', async () => {
+      const label = await page.getAttribute('#roundLede .lanterns', 'aria-label');
+      assert.match(label, /^0 of \d+ hanchan complete$/);
+    });
+
+    await t.test('with no font for the characters, the tiles show letters', async () => {
+      // Forced here, since this machine has such a font: the class is what
+      // markCjk() sets when it finds none.
+      await page.evaluate(() => document.documentElement.classList.add('no-cjk'));
+      const shown = await page.$eval('.tcard[data-table="1"] .wt.e', (el) => el.innerText.trim());
+      assert.equal(shown, 'E');
+      await page.evaluate(() => document.documentElement.classList.remove('no-cjk'));
+      assert.equal(await page.$eval('.tcard[data-table="1"] .wt.e', (el) => el.innerText.trim()), '東');
+    });
+
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});

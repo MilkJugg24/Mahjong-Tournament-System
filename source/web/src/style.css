@@ -144,21 +144,109 @@ header.top {
 .top .event-name { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .spacer { flex: 1 1 auto; }
 
-nav.tabs {
-  display: flex; gap: 2px; overflow-x: auto; padding: 0 8px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  position: sticky; top: 53px; z-index: 29;
-  scrollbar-width: none;
+/* The navigation pane.
+ *
+ * Every place in the program, in one pane on the left, grouped by when you
+ * need it: before the event, during it, the records after. The group that
+ * fits the event's state is marked "now", so at a glance you know where to
+ * be. Help, the tutorial, day and night, and settings sit at its foot.
+ *
+ * On a wide screen the pane sits beside the page and pushes it over; closing
+ * it is remembered. On a narrow one it slides over the page with a scrim
+ * behind it, and closes again once you have picked where to go.
+ *
+ * --head is the header's height, measured in initNav(), so the pane and the
+ * sticky banners start just below it however the header wraps.
+ */
+:root { --head: 54px; --pane: 236px; }
+
+.navtoggle {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 34px; padding: 0; margin-left: -6px;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text);
+  cursor: pointer;
 }
-nav.tabs::-webkit-scrollbar { display: none; }
-nav.tabs button {
-  appearance: none; border: 0; background: none; color: var(--muted);
-  font: inherit; font-size: .94rem; padding: 11px 13px; cursor: pointer;
-  border-bottom: 2px solid transparent; white-space: nowrap;
+.navtoggle:hover { background: var(--surface-2); border-color: var(--border); }
+.navtoggle .bars { display: flex; flex-direction: column; gap: 4px; width: 19px; }
+.navtoggle .bars i { display: block; height: 2px; border-radius: 1px; background: currentColor; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
 }
-nav.tabs button:hover { color: var(--text); }
-nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+#sidenav {
+  position: fixed; top: var(--head); left: 0; bottom: 0; width: var(--pane); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 10px 14px; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  transform: translateX(-100%); visibility: hidden;
+}
+html.nav-open #sidenav { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  #sidenav { transition: transform .2s ease, visibility .2s; }
+}
+
+nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs button, .navitem {
+  appearance: none; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .94rem; color: var(--text);
+  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+}
+nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"] {
+  background: var(--accent); color: var(--accent-text); font-weight: 600;
+}
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
+
+.navgroup {
+  display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted);
+}
+.navgroup.now::after {
+  content: 'now'; padding: 0 7px; border-radius: 999px;
+  font-size: .64rem; letter-spacing: .06em;
+  color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
+}
+
+/* The open event: its name, where it stands, its lanterns, and the way out. */
+.navevent {
+  margin: 6px 2px 0; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2);
+}
+.navevent:empty { display: none; }
+.navevent .nm { font-family: var(--serif); font-weight: 700; overflow-wrap: anywhere; }
+.navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
+.navevent .lanterns { font-size: 1.05rem; color: var(--muted); }
+.navevent #switchBtn {
+  appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
+  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+}
+
+.navapp {
+  margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.navtheme { display: flex; gap: 4px; padding: 0 2px 6px; }
+.navtheme .themeOpt { flex: 1; padding: 5px 4px; font-size: .82rem; }
+
+#navScrim { display: none; }
+
+/* Wide: beside the page. The page keeps its centre while there is room for
+ * it, and moves over only as far as it must. */
+@media (min-width: 1000px) {
+  html.nav-open main {
+    margin-left: max(var(--pane), calc((100vw - 1180px) / 2));
+  }
+  html.nav-open #testBanner, html.nav-open #backupBanner { margin-left: var(--pane); }
+}
+/* Narrow: over the page. */
+@media (max-width: 999px) {
+  html.nav-open #navScrim {
+    display: block; position: fixed; inset: var(--head) 0 0 0; z-index: 39;
+    background: rgba(0, 0, 0, .4);
+  }
+}
 
 main { padding: 16px; max-width: 1180px; margin: 0 auto; }
 section.view { display: none; }
@@ -213,8 +301,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 button.ghost { background: transparent; border-color: var(--border); color: var(--muted); padding: 7px 12px; }
 button.ghost:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
-header.top button.ghost { border-color: transparent; }
-header.top button.ghost:hover { border-color: var(--border); }
 button.big { padding: 13px 22px; font-size: 1.02rem; }
 .btnrow { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 
@@ -386,7 +472,6 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .card { padding: 13px; }
-  nav.tabs { top: 49px; }
   .entry-row { grid-template-columns: 1.8em 1fr 6.5em; gap: 7px; }
 }
 
@@ -704,7 +789,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
  * dismissible: the point is that it cannot be mistaken for a live event. */
 #testBanner { display: none; }
 #testBanner.on {
-  display: block; position: sticky; top: 92px; z-index: 28;
+  display: block; position: sticky; top: var(--head); z-index: 28;
   padding: 7px 16px; font-size: .88rem;
   color: var(--warn); background: var(--warn-soft);
   border-bottom: 1px solid var(--warn);

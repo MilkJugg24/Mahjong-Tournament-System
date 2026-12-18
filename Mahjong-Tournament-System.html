@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1020  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1248  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2015  Seating and pairing engine.
-    RT:FILE store.js     line   2655  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4252  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5020  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5263  Printable pages.
-    RT:FILE discord.js   line   5583  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5899  The drawings: wind tiles, lanterns, seals, coins and the taiji.
-    RT:FILE display.js   line   6096  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6572  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   6886  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7012  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7479  The browser interface.
+    RT:FILE rational.js  line   1126  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1354  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2121  Seating and pairing engine.
+    RT:FILE store.js     line   2761  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4358  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5126  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5369  Printable pages.
+    RT:FILE discord.js   line   5689  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6005  The drawings: wind tiles, lanterns, seals, coins and the taiji.
+    RT:FILE display.js   line   6202  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6678  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   6992  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7118  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7585  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -189,21 +189,109 @@ header.top {
 .top .event-name { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .spacer { flex: 1 1 auto; }
 
-nav.tabs {
-  display: flex; gap: 2px; overflow-x: auto; padding: 0 8px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  position: sticky; top: 53px; z-index: 29;
-  scrollbar-width: none;
+/* The navigation pane.
+ *
+ * Every place in the program, in one pane on the left, grouped by when you
+ * need it: before the event, during it, the records after. The group that
+ * fits the event's state is marked "now", so at a glance you know where to
+ * be. Help, the tutorial, day and night, and settings sit at its foot.
+ *
+ * On a wide screen the pane sits beside the page and pushes it over; closing
+ * it is remembered. On a narrow one it slides over the page with a scrim
+ * behind it, and closes again once you have picked where to go.
+ *
+ * --head is the header's height, measured in initNav(), so the pane and the
+ * sticky banners start just below it however the header wraps.
+ */
+:root { --head: 54px; --pane: 236px; }
+
+.navtoggle {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 34px; padding: 0; margin-left: -6px;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text);
+  cursor: pointer;
 }
-nav.tabs::-webkit-scrollbar { display: none; }
-nav.tabs button {
-  appearance: none; border: 0; background: none; color: var(--muted);
-  font: inherit; font-size: .94rem; padding: 11px 13px; cursor: pointer;
-  border-bottom: 2px solid transparent; white-space: nowrap;
+.navtoggle:hover { background: var(--surface-2); border-color: var(--border); }
+.navtoggle .bars { display: flex; flex-direction: column; gap: 4px; width: 19px; }
+.navtoggle .bars i { display: block; height: 2px; border-radius: 1px; background: currentColor; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
 }
-nav.tabs button:hover { color: var(--text); }
-nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+#sidenav {
+  position: fixed; top: var(--head); left: 0; bottom: 0; width: var(--pane); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 10px 14px; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  transform: translateX(-100%); visibility: hidden;
+}
+html.nav-open #sidenav { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  #sidenav { transition: transform .2s ease, visibility .2s; }
+}
+
+nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs button, .navitem {
+  appearance: none; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .94rem; color: var(--text);
+  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+}
+nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"] {
+  background: var(--accent); color: var(--accent-text); font-weight: 600;
+}
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
+
+.navgroup {
+  display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted);
+}
+.navgroup.now::after {
+  content: 'now'; padding: 0 7px; border-radius: 999px;
+  font-size: .64rem; letter-spacing: .06em;
+  color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
+}
+
+/* The open event: its name, where it stands, its lanterns, and the way out. */
+.navevent {
+  margin: 6px 2px 0; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2);
+}
+.navevent:empty { display: none; }
+.navevent .nm { font-family: var(--serif); font-weight: 700; overflow-wrap: anywhere; }
+.navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
+.navevent .lanterns { font-size: 1.05rem; color: var(--muted); }
+.navevent #switchBtn {
+  appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
+  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+}
+
+.navapp {
+  margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+.navtheme { display: flex; gap: 4px; padding: 0 2px 6px; }
+.navtheme .themeOpt { flex: 1; padding: 5px 4px; font-size: .82rem; }
+
+#navScrim { display: none; }
+
+/* Wide: beside the page. The page keeps its centre while there is room for
+ * it, and moves over only as far as it must. */
+@media (min-width: 1000px) {
+  html.nav-open main {
+    margin-left: max(var(--pane), calc((100vw - 1180px) / 2));
+  }
+  html.nav-open #testBanner, html.nav-open #backupBanner { margin-left: var(--pane); }
+}
+/* Narrow: over the page. */
+@media (max-width: 999px) {
+  html.nav-open #navScrim {
+    display: block; position: fixed; inset: var(--head) 0 0 0; z-index: 39;
+    background: rgba(0, 0, 0, .4);
+  }
+}
 
 main { padding: 16px; max-width: 1180px; margin: 0 auto; }
 section.view { display: none; }
@@ -258,8 +346,6 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 button.ghost { background: transparent; border-color: var(--border); color: var(--muted); padding: 7px 12px; }
 button.ghost:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
-header.top button.ghost { border-color: transparent; }
-header.top button.ghost:hover { border-color: var(--border); }
 button.big { padding: 13px 22px; font-size: 1.02rem; }
 .btnrow { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 
@@ -431,7 +517,6 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .card { padding: 13px; }
-  nav.tabs { top: 49px; }
   .entry-row { grid-template-columns: 1.8em 1fr 6.5em; gap: 7px; }
 }
 
@@ -749,7 +834,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
  * dismissible: the point is that it cannot be mistaken for a live event. */
 #testBanner { display: none; }
 #testBanner.on {
-  display: block; position: sticky; top: 92px; z-index: 28;
+  display: block; position: sticky; top: var(--head); z-index: 28;
   padding: 7px 16px; font-size: .88rem;
   color: var(--warn); background: var(--warn-soft);
   border-bottom: 1px solid var(--warn);
@@ -880,25 +965,46 @@ table.data tr.mist:hover td { opacity: .85; }
 <body>
 
 <header class="top">
+  <button type="button" class="navtoggle" id="navToggle" aria-controls="sidenav"
+    aria-expanded="false" title="Menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span></button>
   <span class="brand"><svg class="mark" viewBox="0 0 20 26" aria-hidden="true"><rect class="back" x="1" y="3.5" width="18" height="21.5" rx="3"/><rect class="face" x="1" y="1" width="18" height="21.5" rx="3"/><path class="ch" d="M5 8.2h10v6.6H5zM10 4.6v14.2"/></svg> Mahjong Tournament System</span>
   <span class="event-name" id="eventName"></span>
-  <span class="spacer"></span>
-  <button class="ghost" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
-  <button class="ghost" id="helpBtn" title="How everything works">Help</button>
-  <button class="ghost" id="settingsBtn" title="Settings and about"
-    aria-haspopup="dialog">&#9881; Settings</button>
-  <button class="ghost" id="switchBtn" title="Open another tournament">Switch event</button>
 </header>
 
-<nav class="tabs" id="tabs" role="tablist">
-  <button role="tab" data-view="home" aria-selected="true">Events</button>
-  <button role="tab" data-view="setup" aria-selected="false">Setup</button>
-  <button role="tab" data-view="players" aria-selected="false">Players</button>
-  <button role="tab" data-view="round" aria-selected="false">Run the round</button>
-  <button role="tab" data-view="standings" aria-selected="false">Standings</button>
-  <button role="tab" data-view="finals" aria-selected="false">Cut &amp; finals</button>
-  <button role="tab" data-view="backups" aria-selected="false">Backups &amp; print</button>
-</nav>
+<!-- Everything you can go to, in one pane, grouped by when you need it. -->
+<aside id="sidenav" aria-label="Navigation">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-view="home">Events</button>
+    <div class="navevent" id="navEvent"></div>
+
+    <p class="navgroup" data-phase="before">Before the event</p>
+    <button type="button" data-view="setup">Setup</button>
+    <button type="button" data-view="players">Players</button>
+
+    <p class="navgroup" data-phase="during">During the event</p>
+    <button type="button" data-view="round">Run the round</button>
+    <button type="button" data-view="standings">Standings</button>
+    <button type="button" data-view="finals">Cut &amp; finals</button>
+
+    <p class="navgroup" data-phase="records">Records</p>
+    <button type="button" data-view="backups">Backups &amp; print</button>
+  </nav>
+
+  <div class="navapp">
+    <p class="navgroup">Help</p>
+    <button type="button" class="navitem" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
+    <button type="button" class="navitem" id="helpBtn" title="How everything works">Help</button>
+
+    <p class="navgroup">This app</p>
+    <div class="navtheme" role="group" aria-label="Appearance">
+      <button type="button" class="themeOpt" data-theme="">System</button>
+      <button type="button" class="themeOpt" data-theme="light">Day</button>
+      <button type="button" class="themeOpt" data-theme="dark">Night</button>
+    </div>
+    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings &amp; about</button>
+  </div>
+</aside>
+<div id="navScrim" hidden></div>
 
 <div id="testBanner" role="status"></div>
 <div id="backupBanner" role="alert"></div>
@@ -7336,7 +7442,7 @@ Player 02, Club B</pre>
         "Tutorial — Demo Riichi Open". Poke at it as much as you like -- re-enter
         scores, undo the cut, print the sheets -- and delete it when you are done.
         None of it was written to your backup folder.</p>
-      <p>The <b>Help</b> button in the top right has all of this written out, plus
+      <p><b>Help</b>, in the menu at the top left, has all of this written out, plus
         what to do when something goes wrong mid-event. The "?" bubbles next to
         fields explain individual settings.</p>
       <p>Press <b>Finish</b> to close the tutorial.</p>`,
@@ -7750,8 +7856,12 @@ function setView(view) {
     state.pendingLabel = '';
   }
   state.view = view;
-  $$('nav.tabs button').forEach((b) =>
-    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  $$('nav.tabs button[data-view]').forEach((b) => {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (view === 'help') $('#helpBtn').setAttribute('aria-current', 'page');
+  else $('#helpBtn').removeAttribute('aria-current');
   $$('section.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + view));
   render();
   window.scrollTo({ top: 0 });
@@ -7759,9 +7869,10 @@ function setView(view) {
 
 function render() {
   const has = hasTournament();
-  $$('nav.tabs button').forEach((b) => {
+  $$('nav.tabs button[data-view]').forEach((b) => {
     if (b.dataset.view !== 'home') b.disabled = !has;
   });
+  renderNavEvent();
   $('#eventName').textContent = has
     ? state.store.doc.name + (state.store.doc.mode === 'online' ? ' · online' : '')
     : '';
@@ -9907,7 +10018,7 @@ const CALLOUT_EDGE = 10; // smallest gap to the window edge
 
 /* The parts of the page the tutorial takes over. The callout is not among
  * them, so its own buttons keep working. */
-const LOCK_PARTS = ['header.top', 'nav.tabs', '#testBanner', 'main'];
+const LOCK_PARTS = ['header.top', '#sidenav', '#testBanner', 'main'];
 
 const clampTo = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
@@ -10240,10 +10351,87 @@ async function openTournament(id) {
 function applyTheme(next) {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
+  if (typeof markNavTheme === 'function') markNavTheme();
 }
 
 function initTheme() {
   document.documentElement.dataset.theme = localStorage.getItem('rt_theme') || '';
+}
+
+/* --------------------------------------------------------- navigation */
+
+const WIDE = '(min-width: 1000px)';
+const isWide = () => window.matchMedia(WIDE).matches;
+const navOpen = () => document.documentElement.classList.contains('nav-open');
+
+/** Open or close the pane. Only a choice made on a wide screen is remembered. */
+function setNav(open, { remember = true } = {}) {
+  document.documentElement.classList.toggle('nav-open', open);
+  $('#navToggle').setAttribute('aria-expanded', String(open));
+  if (remember && isWide()) {
+    try { localStorage.setItem('rt_nav', open ? 'open' : 'closed'); } catch { /* private window */ }
+  }
+}
+
+/** After picking a place: on a narrow screen the pane gets out of the way. */
+function navPicked() {
+  if (!isWide()) setNav(false, { remember: false });
+}
+
+/* The current theme, marked among the pane's three choices. */
+function markNavTheme() {
+  const theme = document.documentElement.dataset.theme || '';
+  $$('#sidenav .themeOpt').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
+}
+
+/* The open event at the top of the pane, and which group is "now". */
+function renderNavEvent() {
+  const host = $('#navEvent');
+  const t = state.store.doc;
+  if (!t) {
+    host.innerHTML = '';
+    $$('.navgroup[data-phase]').forEach((g) => g.classList.remove('now'));
+    return;
+  }
+  const open = state.store.listRounds().find((r) => r.status !== 'complete');
+  const where = open ? `${open.label} in play`
+    : ({ setup: 'Setting up', finals: 'Finals' })[t.status] || 'Between hanchan';
+  host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
+    + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
+    + '<div><button type="button" id="switchBtn">Switch event</button></div>';
+  const phase = t.status === 'setup' && !open ? 'before' : 'during';
+  $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
+}
+
+function initNav() {
+  // The pane and the sticky banners start below the header, however it wraps.
+  const header = $('header.top');
+  const measure = () => document.documentElement.style
+    .setProperty('--head', `${header.offsetHeight}px`);
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header);
+
+  // Open beside the page on a wide screen, unless it was closed there last
+  // time; closed on a narrow one, where it would cover the page.
+  const saved = () => { try { return localStorage.getItem('rt_nav'); } catch { return null; } };
+  setNav(isWide() && saved() !== 'closed', { remember: false });
+  window.matchMedia(WIDE).addEventListener('change', (m) => {
+    setNav(m.matches && saved() !== 'closed', { remember: false });
+  });
+
+  $('#navToggle').addEventListener('click', () => setNav(!navOpen()));
+  $('#navScrim').addEventListener('click', () => setNav(false, { remember: false }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navOpen() && !isWide() && !$('#backdrop')) {
+      setNav(false, { remember: false });
+    }
+  });
+
+  $$('#sidenav .themeOpt').forEach((b) => b.addEventListener('click', () => {
+    applyTheme(b.dataset.theme);
+    markNavTheme();
+  }));
+  markNavTheme();
 }
 
 /* -------------------------------------------------------------- discord */
@@ -10393,7 +10581,7 @@ function openSettings(tab = 'appearance') {
   const on = (a, b) => (a === b ? ' on' : '');
 
   $('#dialog').innerHTML = `
-  <div id="backdrop">
+  <div class="sheet-backdrop" id="backdrop">
     <div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings">
       <header>
         <h2>Settings</h2>
@@ -10409,8 +10597,8 @@ function openSettings(tab = 'appearance') {
           in this browser; it changes nothing about your tournament.</p>
         <div class="btnrow">
           <button class="themeOpt${on(theme, '')}" data-theme="">Follow the system</button>
-          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Light</button>
-          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Dark</button>
+          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Day</button>
+          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Night</button>
         </div>
       </section>
 
@@ -10450,6 +10638,7 @@ function openSettings(tab = 'appearance') {
 async function init() {
   initTheme();
   installLook();
+  initNav();
 
   const check = await persistence.check();
   state.storageOk = check.ok;
@@ -10473,10 +10662,11 @@ async function init() {
     discordState.config = await persistence.loadDiscord();
   } catch { /* no settings store yet */ }
 
-  $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => {
+  $$('nav.tabs button[data-view]').forEach((b) => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (b.dataset.view === 'standings') loadStandings();
     setView(b.dataset.view);
+    navPicked();
   }));
 
   initFieldHelp();
@@ -10485,13 +10675,17 @@ async function init() {
   setInterval(tickClocks, 1000);
 
   $('#helpBtn').addEventListener('click', () => {
+    navPicked();
     if (state.view === 'help') { setView(hasTournament() ? 'round' : 'home'); return; }
     setView('help');
   });
-  $('#tourBtn').addEventListener('click', () => guard(() => startTutorial()));
-  $('#settingsBtn').addEventListener('click', () => openSettings());
+  $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings(); });
 
-  $('#switchBtn').addEventListener('click', async () => {
+  // Rendered with the event, so listened for on the pane.
+  $('#navEvent').addEventListener('click', async (e) => {
+    if (!e.target.closest('#switchBtn')) return;
+    navPicked();
     state.store.doc = null;
     state.round = null;
     await loadTournaments();

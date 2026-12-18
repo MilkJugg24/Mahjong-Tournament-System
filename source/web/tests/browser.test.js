@@ -89,14 +89,27 @@ async function openApp(browser, { track = true } = {}) {
   return { context, page, errors, network };
 }
 
+/* Go to a page through the navigation pane, opening it first where it starts
+ * closed -- on a phone, where it would otherwise cover the page. */
+async function go(page, view) {
+  const item = `nav.tabs button[data-view="${view}"]`;
+  // Asked of the pane's state, not the item's visibility: a pane still
+  // sliding shut reads as visible for a moment.
+  if (!await page.evaluate(() => document.documentElement.classList.contains('nav-open'))) {
+    await page.click('#navToggle');
+    await page.waitForSelector(item, { state: 'visible' });
+  }
+  await page.click(item);
+  await page.waitForSelector(`#view-${view}.active`);
+}
+
 async function createTournament(page, name = 'Browser Cup') {
   await page.fill('#newName', name);
   await page.click('#createBtn');
   // A new tournament lands on the rules page, so the organiser can pick a
   // ruleset before anything is entered. Take the defaults and move on.
   await page.waitForSelector('#view-setup.active');
-  await page.click('nav.tabs button[data-view="players"]');
-  await page.waitForSelector('#view-players.active');
+  await go(page, 'players');
   await page.fill('#bulkText', ROSTER.map(([n, c]) => `${n}, ${c}`).join('\n'));
   await page.click('#bulkBtn');
   await page.waitForFunction(
@@ -105,7 +118,7 @@ async function createTournament(page, name = 'Browser Cup') {
 }
 
 async function drawRound(page) {
-  await page.click('nav.tabs button[data-view="round"]');
+  await go(page, 'round');
   await page.waitForSelector('#genBtn');
   await page.click('#genBtn');
   await page.waitForSelector('.tcard', { timeout: 30000 });
@@ -661,14 +674,14 @@ test('the settings panel opens, switches tabs and sets the theme', { skip: SKIP 
     });
 
     await t.test('the current theme is marked, not just cycled past', async () => {
-      const opts = await page.$$eval('.themeOpt',
+      const opts = await page.$$eval('#backdrop .themeOpt',
         (b) => b.map((x) => ({ label: x.textContent.trim(), on: x.classList.contains('on') })));
       assert.equal(opts.length, 3, 'expected system, light and dark');
       assert.equal(opts.filter((o) => o.on).length, 1, 'exactly one should be marked current');
     });
 
     await t.test('choosing a theme applies and remembers it', async () => {
-      await page.click('.themeOpt[data-theme="dark"]');
+      await page.click('#backdrop .themeOpt[data-theme="dark"]');
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark',
         null, { timeout: 5000 });
       assert.equal(await page.evaluate(() => localStorage.getItem('rt_theme')), 'dark');
@@ -956,7 +969,7 @@ test('the tutorial callout keeps out of its own way', { skip: SKIP }, async (t) 
       const state = await page.evaluate(() => ({
         locked: document.documentElement.classList.contains('rt-locked'),
         main: document.querySelector('main').hasAttribute('inert'),
-        tabs: document.querySelector('nav.tabs').hasAttribute('inert'),
+        tabs: document.querySelector('#sidenav').hasAttribute('inert'),
         header: document.querySelector('header.top').hasAttribute('inert'),
       }));
       assert.deepEqual(state, {
@@ -1220,6 +1233,108 @@ test('the drawings follow the scores', { skip: SKIP }, async (t) => {
     assert.deepEqual(errors, [], errors.join(' | '));
   } finally {
     await context.close();
+    await browser.close();
+  }
+});
+
+/* The navigation pane.
+ *
+ * Everything you can go to is in one pane, grouped by when you need it, with
+ * the group for the event's current state marked "now". Beside the page on a
+ * wide screen, over it on a narrow one.
+ */
+test('one pane holds all the navigation, grouped by when you need it', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await chromium.launch();
+  const { context, page, errors } = await openApp(browser);
+  const now = () => page.$$eval('.navgroup.now', (g) => g.map((x) => x.dataset.phase));
+
+  try {
+    await t.test('the pages sit in groups, and the header holds nothing else', async () => {
+      const groups = await page.$$eval('#sidenav .navgroup', (g) => g.map((x) => x.textContent.trim()));
+      assert.deepEqual(groups,
+        ['Before the event', 'During the event', 'Records', 'Help', 'This app']);
+      const inHeader = await page.$$eval('header.top button', (b) => b.map((x) => x.id));
+      assert.deepEqual(inHeader, ['navToggle'], 'every other button lives in the pane');
+      for (const id of ['tourBtn', 'helpBtn', 'settingsBtn']) {
+        assert.ok(await page.$(`#sidenav #${id}`), `${id} is not in the pane`);
+      }
+    });
+
+    await t.test('the group for where the event stands is marked now', async () => {
+      assert.deepEqual(await now(), [], 'no event open, nothing is now');
+      await createTournament(page, 'Nav Cup');
+      assert.deepEqual(await now(), ['before']);
+      const card = await page.textContent('#navEvent');
+      assert.match(card, /Nav Cup/);
+      await drawRound(page);
+      assert.deepEqual(await now(), ['during']);
+      assert.match(await page.textContent('#navEvent'), /Hanchan 1 in play/);
+    });
+
+    await t.test('the page you are on is marked', async () => {
+      const current = await page.$$eval('[aria-current="page"]', (b) => b.map((x) => x.dataset.view));
+      assert.deepEqual(current, ['round']);
+    });
+
+    await t.test('day and night are chosen from the pane', async () => {
+      await page.click('#sidenav .themeOpt[data-theme="dark"]');
+      assert.equal(await page.evaluate(() => document.documentElement.dataset.theme), 'dark');
+      const on = await page.$$eval('#sidenav .themeOpt.on', (b) => b.map((x) => x.dataset.theme));
+      assert.deepEqual(on, ['dark']);
+      await page.click('#sidenav .themeOpt[data-theme=""]');
+    });
+
+    await t.test('on a wide screen it sits beside the page, and closing it is remembered', async () => {
+      const mainLeft = () => page.$eval('main', (m) => m.getBoundingClientRect().left);
+      const paneRight = await page.$eval('#sidenav', (p) => p.getBoundingClientRect().right);
+      assert.ok(await mainLeft() >= paneRight, 'the pane covers the page');
+      await page.click('#navToggle');
+      await page.waitForTimeout(300);
+      assert.equal(await page.isVisible('#sidenav nav.tabs button[data-view="round"]'), false);
+      assert.equal(await page.evaluate(() => localStorage.getItem('rt_nav')), 'closed');
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('#tournamentList');
+      assert.equal(await page.getAttribute('#navToggle', 'aria-expanded'), 'false');
+      await page.click('#navToggle');
+      assert.equal(await page.evaluate(() => localStorage.getItem('rt_nav')), 'open');
+    });
+
+    await t.test('switching events is in the pane too', async () => {
+      await page.click('#tournamentList [data-open]');
+      await page.waitForSelector('#navEvent #switchBtn');
+      await page.click('#navEvent #switchBtn');
+      await page.waitForSelector('#view-home.active');
+      assert.equal(await page.textContent('#navEvent'), '');
+    });
+
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+  }
+
+  // A phone: the pane starts closed, opens over the page, and gets out of
+  // the way once something is picked.
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const p = await phone.newPage();
+  try {
+    await p.goto(PAGE(), { waitUntil: 'load' });
+    await p.waitForSelector('#tournamentList');
+    await t.test('on a phone it starts closed, and closes again after a pick', async () => {
+      assert.equal(await p.getAttribute('#navToggle', 'aria-expanded'), 'false');
+      await p.click('#navToggle');
+      await p.waitForSelector('#navScrim', { state: 'visible' });
+      await p.click('#helpBtn');
+      await p.waitForSelector('#view-help.active');
+      assert.equal(await p.getAttribute('#navToggle', 'aria-expanded'), 'false');
+      await p.click('#navToggle');
+      await p.click('#navScrim', { position: { x: 360, y: 400 } });
+      assert.equal(await p.getAttribute('#navToggle', 'aria-expanded'), 'false');
+    });
+  } finally {
+    await phone.close();
     await browser.close();
   }
 });

@@ -270,8 +270,12 @@ function setView(view) {
     state.pendingLabel = '';
   }
   state.view = view;
-  $$('nav.tabs button').forEach((b) =>
-    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  $$('nav.tabs button[data-view]').forEach((b) => {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (view === 'help') $('#helpBtn').setAttribute('aria-current', 'page');
+  else $('#helpBtn').removeAttribute('aria-current');
   $$('section.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + view));
   render();
   window.scrollTo({ top: 0 });
@@ -279,9 +283,10 @@ function setView(view) {
 
 function render() {
   const has = hasTournament();
-  $$('nav.tabs button').forEach((b) => {
+  $$('nav.tabs button[data-view]').forEach((b) => {
     if (b.dataset.view !== 'home') b.disabled = !has;
   });
+  renderNavEvent();
   $('#eventName').textContent = has
     ? state.store.doc.name + (state.store.doc.mode === 'online' ? ' · online' : '')
     : '';
@@ -2427,7 +2432,7 @@ const CALLOUT_EDGE = 10; // smallest gap to the window edge
 
 /* The parts of the page the tutorial takes over. The callout is not among
  * them, so its own buttons keep working. */
-const LOCK_PARTS = ['header.top', 'nav.tabs', '#testBanner', 'main'];
+const LOCK_PARTS = ['header.top', '#sidenav', '#testBanner', 'main'];
 
 const clampTo = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
@@ -2760,10 +2765,87 @@ async function openTournament(id) {
 function applyTheme(next) {
   document.documentElement.dataset.theme = next;
   try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
+  if (typeof markNavTheme === 'function') markNavTheme();
 }
 
 function initTheme() {
   document.documentElement.dataset.theme = localStorage.getItem('rt_theme') || '';
+}
+
+/* --------------------------------------------------------- navigation */
+
+const WIDE = '(min-width: 1000px)';
+const isWide = () => window.matchMedia(WIDE).matches;
+const navOpen = () => document.documentElement.classList.contains('nav-open');
+
+/** Open or close the pane. Only a choice made on a wide screen is remembered. */
+function setNav(open, { remember = true } = {}) {
+  document.documentElement.classList.toggle('nav-open', open);
+  $('#navToggle').setAttribute('aria-expanded', String(open));
+  if (remember && isWide()) {
+    try { localStorage.setItem('rt_nav', open ? 'open' : 'closed'); } catch { /* private window */ }
+  }
+}
+
+/** After picking a place: on a narrow screen the pane gets out of the way. */
+function navPicked() {
+  if (!isWide()) setNav(false, { remember: false });
+}
+
+/* The current theme, marked among the pane's three choices. */
+function markNavTheme() {
+  const theme = document.documentElement.dataset.theme || '';
+  $$('#sidenav .themeOpt').forEach((b) => b.classList.toggle('on', b.dataset.theme === theme));
+}
+
+/* The open event at the top of the pane, and which group is "now". */
+function renderNavEvent() {
+  const host = $('#navEvent');
+  const t = state.store.doc;
+  if (!t) {
+    host.innerHTML = '';
+    $$('.navgroup[data-phase]').forEach((g) => g.classList.remove('now'));
+    return;
+  }
+  const open = state.store.listRounds().find((r) => r.status !== 'complete');
+  const where = open ? `${open.label} in play`
+    : ({ setup: 'Setting up', finals: 'Finals' })[t.status] || 'Between hanchan';
+  host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
+    + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
+    + '<div><button type="button" id="switchBtn">Switch event</button></div>';
+  const phase = t.status === 'setup' && !open ? 'before' : 'during';
+  $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
+}
+
+function initNav() {
+  // The pane and the sticky banners start below the header, however it wraps.
+  const header = $('header.top');
+  const measure = () => document.documentElement.style
+    .setProperty('--head', `${header.offsetHeight}px`);
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header);
+
+  // Open beside the page on a wide screen, unless it was closed there last
+  // time; closed on a narrow one, where it would cover the page.
+  const saved = () => { try { return localStorage.getItem('rt_nav'); } catch { return null; } };
+  setNav(isWide() && saved() !== 'closed', { remember: false });
+  window.matchMedia(WIDE).addEventListener('change', (m) => {
+    setNav(m.matches && saved() !== 'closed', { remember: false });
+  });
+
+  $('#navToggle').addEventListener('click', () => setNav(!navOpen()));
+  $('#navScrim').addEventListener('click', () => setNav(false, { remember: false }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navOpen() && !isWide() && !$('#backdrop')) {
+      setNav(false, { remember: false });
+    }
+  });
+
+  $$('#sidenav .themeOpt').forEach((b) => b.addEventListener('click', () => {
+    applyTheme(b.dataset.theme);
+    markNavTheme();
+  }));
+  markNavTheme();
 }
 
 /* -------------------------------------------------------------- discord */
@@ -2913,7 +2995,7 @@ function openSettings(tab = 'appearance') {
   const on = (a, b) => (a === b ? ' on' : '');
 
   $('#dialog').innerHTML = `
-  <div id="backdrop">
+  <div class="sheet-backdrop" id="backdrop">
     <div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings">
       <header>
         <h2>Settings</h2>
@@ -2929,8 +3011,8 @@ function openSettings(tab = 'appearance') {
           in this browser; it changes nothing about your tournament.</p>
         <div class="btnrow">
           <button class="themeOpt${on(theme, '')}" data-theme="">Follow the system</button>
-          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Light</button>
-          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Dark</button>
+          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Day</button>
+          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Night</button>
         </div>
       </section>
 
@@ -2970,6 +3052,7 @@ function openSettings(tab = 'appearance') {
 async function init() {
   initTheme();
   installLook();
+  initNav();
 
   const check = await persistence.check();
   state.storageOk = check.ok;
@@ -2993,10 +3076,11 @@ async function init() {
     discordState.config = await persistence.loadDiscord();
   } catch { /* no settings store yet */ }
 
-  $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => {
+  $$('nav.tabs button[data-view]').forEach((b) => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (b.dataset.view === 'standings') loadStandings();
     setView(b.dataset.view);
+    navPicked();
   }));
 
   initFieldHelp();
@@ -3005,13 +3089,17 @@ async function init() {
   setInterval(tickClocks, 1000);
 
   $('#helpBtn').addEventListener('click', () => {
+    navPicked();
     if (state.view === 'help') { setView(hasTournament() ? 'round' : 'home'); return; }
     setView('help');
   });
-  $('#tourBtn').addEventListener('click', () => guard(() => startTutorial()));
-  $('#settingsBtn').addEventListener('click', () => openSettings());
+  $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings(); });
 
-  $('#switchBtn').addEventListener('click', async () => {
+  // Rendered with the event, so listened for on the pane.
+  $('#navEvent').addEventListener('click', async (e) => {
+    if (!e.target.closest('#switchBtn')) return;
+    navPicked();
     state.store.doc = null;
     state.round = null;
     await loadTournaments();

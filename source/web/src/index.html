@@ -14,25 +14,46 @@
 <body>
 
 <header class="top">
+  <button type="button" class="navtoggle" id="navToggle" aria-controls="sidenav"
+    aria-expanded="false" title="Menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span></button>
   <span class="brand"><svg class="mark" viewBox="0 0 20 26" aria-hidden="true"><rect class="back" x="1" y="3.5" width="18" height="21.5" rx="3"/><rect class="face" x="1" y="1" width="18" height="21.5" rx="3"/><path class="ch" d="M5 8.2h10v6.6H5zM10 4.6v14.2"/></svg> Mahjong Tournament System</span>
   <span class="event-name" id="eventName"></span>
-  <span class="spacer"></span>
-  <button class="ghost" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
-  <button class="ghost" id="helpBtn" title="How everything works">Help</button>
-  <button class="ghost" id="settingsBtn" title="Settings and about"
-    aria-haspopup="dialog">&#9881; Settings</button>
-  <button class="ghost" id="switchBtn" title="Open another tournament">Switch event</button>
 </header>
 
-<nav class="tabs" id="tabs" role="tablist">
-  <button role="tab" data-view="home" aria-selected="true">Events</button>
-  <button role="tab" data-view="setup" aria-selected="false">Setup</button>
-  <button role="tab" data-view="players" aria-selected="false">Players</button>
-  <button role="tab" data-view="round" aria-selected="false">Run the round</button>
-  <button role="tab" data-view="standings" aria-selected="false">Standings</button>
-  <button role="tab" data-view="finals" aria-selected="false">Cut &amp; finals</button>
-  <button role="tab" data-view="backups" aria-selected="false">Backups &amp; print</button>
-</nav>
+<!-- Everything you can go to, in one pane, grouped by when you need it. -->
+<aside id="sidenav" aria-label="Navigation">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-view="home">Events</button>
+    <div class="navevent" id="navEvent"></div>
+
+    <p class="navgroup" data-phase="before">Before the event</p>
+    <button type="button" data-view="setup">Setup</button>
+    <button type="button" data-view="players">Players</button>
+
+    <p class="navgroup" data-phase="during">During the event</p>
+    <button type="button" data-view="round">Run the round</button>
+    <button type="button" data-view="standings">Standings</button>
+    <button type="button" data-view="finals">Cut &amp; finals</button>
+
+    <p class="navgroup" data-phase="records">Records</p>
+    <button type="button" data-view="backups">Backups &amp; print</button>
+  </nav>
+
+  <div class="navapp">
+    <p class="navgroup">Help</p>
+    <button type="button" class="navitem" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
+    <button type="button" class="navitem" id="helpBtn" title="How everything works">Help</button>
+
+    <p class="navgroup">This app</p>
+    <div class="navtheme" role="group" aria-label="Appearance">
+      <button type="button" class="themeOpt" data-theme="">System</button>
+      <button type="button" class="themeOpt" data-theme="light">Day</button>
+      <button type="button" class="themeOpt" data-theme="dark">Night</button>
+    </div>
+    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings &amp; about</button>
+  </div>
+</aside>
+<div id="navScrim" hidden></div>
 
 <div id="testBanner" role="status"></div>
 <div id="backupBanner" role="alert"></div>

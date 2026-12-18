@@ -46,7 +46,7 @@ overdue.
 
 ### Try the tutorial
 
-**Tutorial**, at the top right, builds a demo event of twelve players and plays
+**Tutorial**, in the menu (☰) at the top left, builds a demo event of twelve players and plays
 it through, explaining each step. It includes a table that does not add up being
 refused, so you can watch the check working before your event depends on it.
 

@@ -89,14 +89,27 @@ async function openApp(browser, { track = true } = {}) {
   return { context, page, errors, network };
 }
 
+/* Go to a page through the navigation pane, opening it first where it starts
+ * closed -- on a phone, where it would otherwise cover the page. */
+async function go(page, view) {
+  const item = `nav.tabs button[data-view="${view}"]`;
+  // Asked of the pane's state, not the item's visibility: a pane still
+  // sliding shut reads as visible for a moment.
+  if (!await page.evaluate(() => document.documentElement.classList.contains('nav-open'))) {
+    await page.click('#navToggle');
+    await page.waitForSelector(item, { state: 'visible' });
+  }
+  await page.click(item);
+  await page.waitForSelector(`#view-${view}.active`);
+}
+
 async function createTournament(page, name = 'Browser Cup') {
   await page.fill('#newName', name);
   await page.click('#createBtn');
   // A new tournament lands on the rules page, so the organiser can pick a
   // ruleset before anything is entered. Take the defaults and move on.
   await page.waitForSelector('#view-setup.active');
-  await page.click('nav.tabs button[data-view="players"]');
-  await page.waitForSelector('#view-players.active');
+  await go(page, 'players');
   await page.fill('#bulkText', ROSTER.map(([n, c]) => `${n}, ${c}`).join('\n'));
   await page.click('#bulkBtn');
   await page.waitForFunction(
@@ -105,7 +118,7 @@ async function createTournament(page, name = 'Browser Cup') {
 }
 
 async function drawRound(page) {
-  await page.click('nav.tabs button[data-view="round"]');
+  await go(page, 'round');
   await page.waitForSelector('#genBtn');
   await page.click('#genBtn');
   await page.waitForSelector('.tcard', { timeout: 30000 });
@@ -661,14 +674,14 @@ test('the settings panel opens, switches tabs and sets the theme', { skip: SKIP 
     });
 
     await t.test('the current theme is marked, not just cycled past', async () => {
-      const opts = await page.$$eval('.themeOpt',
+      const opts = await page.$$eval('#backdrop .themeOpt',
         (b) => b.map((x) => ({ label: x.textContent.trim(), on: x.classList.contains('on') })));
       assert.equal(opts.length, 3, 'expected system, light and dark');
       assert.equal(opts.filter((o) => o.on).length, 1, 'exactly one should be marked current');
     });
 
     await t.test('choosing a theme applies and remembers it', async () => {
-      await page.click('.themeOpt[data-theme="dark"]');
+      await page.click('#backdrop .themeOpt[data-theme="dark"]');
       await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark',
         null, { timeout: 5000 });
       assert.equal(await page.evaluate(() => localStorage.getItem('rt_theme')), 'dark');
@@ -732,7 +745,7 @@ test('Discord posting is set up, used, and rehearsable on a test event',
       await page.fill('#newName', 'Discord Event');
       await page.click('#createBtn');
       await page.waitForSelector('#view-setup.active');
-      await page.click('nav.tabs button[data-view="backups"]');
+      await page.click('nav.tabs button[data-view="discord"]');
       await page.waitForSelector('#dcUrl');
 
       await t.test('a URL that is not a webhook is refused before any request', async () => {
@@ -754,7 +767,7 @@ test('Discord posting is set up, used, and rehearsable on a test event',
       await t.test('posting sends one message and asks for its id back', async () => {
         await page.click('#dcPost');
         await page.waitForFunction(() => /posted/i.test(
-          document.querySelector('#backupsBody').textContent), null, { timeout: 8000 });
+          document.querySelector('#discordBody').textContent), null, { timeout: 8000 });
         assert.ok(posts.length >= 1, 'nothing was posted');
         assert.equal(posts[0].method, 'POST');
       });
@@ -956,7 +969,7 @@ test('the tutorial callout keeps out of its own way', { skip: SKIP }, async (t) 
       const state = await page.evaluate(() => ({
         locked: document.documentElement.classList.contains('rt-locked'),
         main: document.querySelector('main').hasAttribute('inert'),
-        tabs: document.querySelector('nav.tabs').hasAttribute('inert'),
+        tabs: document.querySelector('#sidenav').hasAttribute('inert'),
         header: document.querySelector('header.top').hasAttribute('inert'),
       }));
       assert.deepEqual(state, {
@@ -1135,6 +1148,206 @@ test('a step shows its work: typing, filling and pressing', { skip: SKIP }, asyn
       } finally { await context.close(); }
     });
   } finally {
+    await browser.close();
+  }
+});
+
+/* The look, in a real page: what the drawings do, rather than what they are.
+ *
+ * The node tests hold the colours and the markup. Only a browser can show the
+ * taiji turning as scores go in, a table moving from lantern to seal, and the
+ * tiles falling back to letters on a computer with no font for the winds.
+ */
+test('the drawings follow the scores', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await chromium.launch();
+  const { context, page, errors } = await openApp(browser);
+  const tilt = () => page.$eval('#eChecksum .taiji',
+    (el) => el.style.getPropertyValue('--tilt'));
+
+  try {
+    await createTournament(page, 'Look Cup');
+    await drawRound(page);
+
+    await t.test('every seat is drawn as a tile', async () => {
+      const winds = await page.$$eval('.tcard[data-table="1"] .wt',
+        (els) => els.map((e) => e.getAttribute('aria-label')));
+      assert.deepEqual(winds, ['East', 'South', 'West', 'North']);
+    });
+
+    await t.test('the taiji turns upright as scores go in, and tips when they are wrong', async () => {
+      await page.click('.tcard[data-table="1"]');
+      await page.waitForSelector('.entry-row input');
+      const inputs = await page.$$('.entry-row input');
+      await inputs[0].fill('45000');
+      await page.waitForTimeout(250);
+      assert.equal(await tilt(), '66deg', 'three scores still to come');
+      for (const [i, v] of [[1, 32000], [2, 25000], [3, 19000]]) await inputs[i].fill(String(v));
+      await page.waitForTimeout(350);
+      assert.equal(await tilt(), '28deg', 'over by a thousand: tipped one way');
+      assert.match(await page.textContent('#eChecksum'), /Does not add up/);
+      await inputs[3].fill('17000');
+      await page.waitForTimeout(350);
+      assert.equal(await tilt(), '-28deg', 'under: tipped the other');
+      await inputs[3].fill('18000');
+      await page.waitForTimeout(350);
+      assert.equal(await tilt(), '0deg', 'balanced: level');
+      assert.match(await page.textContent('#eChecksum'), /Totals check out/);
+      await page.click('#closeSheet');
+    });
+
+    await t.test('a table goes from unlit lantern, to lit, to seal', async () => {
+      const state = () => page.$eval('.tcard[data-table="1"] .tstat', (el) => ({
+        word: el.textContent.trim(),
+        lit: Boolean(el.querySelector('.lantern.lit')),
+        sealed: Boolean(el.querySelector('.seal')),
+      }));
+      assert.deepEqual(await state(), { word: 'to play', lit: false, sealed: false });
+      await enterTable(page, 1, [45000, 32000, 25000, 18000]);
+      assert.deepEqual(await state(), { word: 'entered', lit: true, sealed: false });
+      await page.click('.tcard[data-table="1"]');
+      await page.click('#eVerify');
+      await page.fill('.ask input', 'Referee');
+      await page.click('.ask-actions button.primary');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+      const v = await state();
+      assert.equal(v.sealed, true);
+      assert.match(v.word, /verified$/);
+    });
+
+    await t.test('the round shows the event as a row of lanterns', async () => {
+      const label = await page.getAttribute('#roundLede .lanterns', 'aria-label');
+      assert.match(label, /^0 of \d+ hanchan complete$/);
+    });
+
+    await t.test('with no font for the characters, the tiles show letters', async () => {
+      // Forced here, since this machine has such a font: the class is what
+      // markCjk() sets when it finds none.
+      await page.evaluate(() => document.documentElement.classList.add('no-cjk'));
+      const shown = await page.$eval('.tcard[data-table="1"] .wt.e', (el) => el.innerText.trim());
+      assert.equal(shown, 'E');
+      await page.evaluate(() => document.documentElement.classList.remove('no-cjk'));
+      assert.equal(await page.$eval('.tcard[data-table="1"] .wt.e', (el) => el.innerText.trim()), '東');
+    });
+
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
+/* The navigation pane.
+ *
+ * Everything you can go to is in one pane, grouped by when you need it, with
+ * the group for the event's current state marked "now". Beside the page on a
+ * wide screen, over it on a narrow one.
+ */
+test('one pane holds all the navigation, grouped by when you need it', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await chromium.launch();
+  const { context, page, errors } = await openApp(browser);
+  const now = () => page.$$eval('.navgroup.now', (g) => g.map((x) => x.dataset.phase));
+
+  try {
+    await t.test('the pages sit in groups, and the header holds nothing else', async () => {
+      const groups = await page.$$eval('#sidenav .navgroup', (g) => g.map((x) => x.textContent.trim()));
+      assert.deepEqual(groups, ['Configuration', 'Event', 'Extra']);
+      const extra = await page.$$eval('nav.tabs button[data-view]', (b) => b.map((x) => x.dataset.view));
+      assert.deepEqual(extra.slice(-2), ['backups', 'discord'], 'backups and Discord are the extras');
+      const foot = await page.$$eval('#sidenav .navapp button', (b) => b.map((x) => x.textContent.trim()));
+      assert.deepEqual(foot, ['Tutorial', 'Help', 'Settings', 'About']);
+      assert.equal(await page.$('#sidenav .themeOpt'), null, 'the theme is chosen in Settings');
+      const inHeader = await page.$$eval('header.top button', (b) => b.map((x) => x.id));
+      assert.deepEqual(inHeader, ['navToggle'], 'every other button lives in the pane');
+      for (const id of ['tourBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) {
+        assert.ok(await page.$(`#sidenav #${id}`), `${id} is not in the pane`);
+      }
+    });
+
+    await t.test('the group for where the event stands is marked now', async () => {
+      assert.deepEqual(await now(), [], 'no event open, nothing is now');
+      await createTournament(page, 'Nav Cup');
+      assert.deepEqual(await now(), ['config']);
+      const card = await page.textContent('#navEvent');
+      assert.match(card, /Nav Cup/);
+      await drawRound(page);
+      assert.deepEqual(await now(), ['event']);
+      assert.match(await page.textContent('#navEvent'), /Hanchan 1 in play/);
+    });
+
+    await t.test('the page you are on is marked', async () => {
+      const current = await page.$$eval('[aria-current="page"]', (b) => b.map((x) => x.dataset.view));
+      assert.deepEqual(current, ['round']);
+    });
+
+    await t.test('Settings and About each open their own part of the panel', async () => {
+      await page.click('#settingsBtn');
+      await page.waitForSelector('.setpane[data-pane="appearance"].on');
+      await page.click('#closeSettings');
+      await page.click('#aboutBtn');
+      await page.waitForSelector('.setpane[data-pane="about"].on');
+      await page.click('#closeSettings');
+    });
+
+    await t.test('Discord has a page of its own, and Backups no longer carries it', async () => {
+      await go(page, 'discord');
+      assert.ok(await page.$('#discordBody #dcUrl'));
+      await go(page, 'backups');
+      assert.equal(await page.$('#backupsBody #dcUrl'), null);
+      await go(page, 'round');
+    });
+
+    await t.test('on a wide screen it sits beside the page, and closing it is remembered', async () => {
+      const mainLeft = () => page.$eval('main', (m) => m.getBoundingClientRect().left);
+      const paneRight = await page.$eval('#sidenav', (p) => p.getBoundingClientRect().right);
+      assert.ok(await mainLeft() >= paneRight, 'the pane covers the page');
+      await page.click('#navToggle');
+      await page.waitForTimeout(300);
+      assert.equal(await page.isVisible('#sidenav nav.tabs button[data-view="round"]'), false);
+      assert.equal(await page.evaluate(() => localStorage.getItem('rt_nav')), 'closed');
+      await page.reload({ waitUntil: 'load' });
+      await page.waitForSelector('#tournamentList');
+      assert.equal(await page.getAttribute('#navToggle', 'aria-expanded'), 'false');
+      await page.click('#navToggle');
+      assert.equal(await page.evaluate(() => localStorage.getItem('rt_nav')), 'open');
+    });
+
+    await t.test('switching events is in the pane too', async () => {
+      await page.click('#tournamentList [data-open]');
+      await page.waitForSelector('#navEvent #switchBtn');
+      await page.click('#navEvent #switchBtn');
+      await page.waitForSelector('#view-home.active');
+      assert.equal(await page.textContent('#navEvent'), '');
+    });
+
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+  }
+
+  // A phone: the pane starts closed, opens over the page, and gets out of
+  // the way once something is picked.
+  const phone = await browser.newContext({
+    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
+  });
+  const p = await phone.newPage();
+  try {
+    await p.goto(PAGE(), { waitUntil: 'load' });
+    await p.waitForSelector('#tournamentList');
+    await t.test('on a phone it starts closed, and closes again after a pick', async () => {
+      assert.equal(await p.getAttribute('#navToggle', 'aria-expanded'), 'false');
+      await p.click('#navToggle');
+      await p.waitForSelector('#navScrim', { state: 'visible' });
+      await p.click('#helpBtn');
+      await p.waitForSelector('#view-help.active');
+      assert.equal(await p.getAttribute('#navToggle', 'aria-expanded'), 'false');
+      await p.click('#navToggle');
+      await p.click('#navScrim', { position: { x: 360, y: 400 } });
+      assert.equal(await p.getAttribute('#navToggle', 'aria-expanded'), 'false');
+    });
+  } finally {
+    await phone.close();
     await browser.close();
   }
 });

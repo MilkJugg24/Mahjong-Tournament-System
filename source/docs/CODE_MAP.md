@@ -85,6 +85,9 @@ RT:FILE scoring.js
 | How much time is left in the round? | `display.js` → `clockReading()` |
 | Where is the round clock kept? | `store.js` → `startClock()`, on the round itself |
 | What does the projector show? | `display.js` → `displayBody()` |
+| Is the event over, so there is a champion? | `display.js` → `eventFinished()` |
+| The wind tiles, lanterns, seals and coins | `look.js` → `windTile()`, `lantern()`, `seal()` |
+| The colours, by day and by night | `style.css`, the tokens at the top; the room display's in `display.js` |
 | Who has signed in, and withdrawing the rest | `store.js` → `withdrawAbsent()` |
 | The printable sheets | `printing.js` |
 | Help topics and the "?" text | `help.js` — plain data, no DOM |

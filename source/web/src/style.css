@@ -1,53 +1,119 @@
-/* Mahjong Tournament System -- interface styles. */
+/* Mahjong Tournament System -- interface styles.
+ *
+ * The look is panda black and white: black on white by day, white on black by
+ * night, and very little colour on top of that. What colour there is means
+ * something:
+ *
+ *   jade        good: a table that adds up, a verified result, a link
+ *   gold        lit: a table entered, a round done, the top of the standings
+ *   vermilion   a seal: a result checked and stamped, the champion
+ *   crimson     wrong: an error, a table that does not add up
+ *
+ * and four seat colours, one for each wind, after the Four Symbols that stand
+ * for the four directions: the Azure Dragon of the east, the Vermilion Bird of
+ * the south, the White Tiger of the west and the Black Tortoise of the north.
+ *
+ * Vermilion and crimson are kept apart on purpose. Red is luck and celebration
+ * in the tradition the seals come from, and error everywhere else on a screen,
+ * so the seal red never marks a problem and an error never relies on red alone:
+ * it always comes with words.
+ */
 
 :root {
   color-scheme: light dark;
-  --bg: #f6f6f4;
+  --bg: #ffffff;
   --surface: #ffffff;
-  --surface-2: #f0f0ee;
-  --border: #d8d8d2;
-  --border-strong: #b8b8b0;
-  --text: #1a1a18;
-  --muted: #6b6b63;
-  --accent: #1f6f43;
+  --surface-2: #f3f3f2;
+  --border: #dcdcdc;
+  --border-strong: #ababab;
+  --text: #111111;
+  --muted: #5b5b5b;
+  /* The ink: primary buttons, the selected tab, focus. Black by day. */
+  --accent: #111111;
   --accent-text: #ffffff;
-  --accent-soft: #e4f0e9;
-  --danger: #a32020;
-  --danger-soft: #fbeaea;
-  --warn: #8a5a00;
-  --warn-soft: #fdf3e0;
-  --ok: #1f6f43;
+  --accent-soft: #ececec;
+
+  --jade: #157557;
+  --jade-soft: #e1f1ea;
+  --jade-ink: #ffffff;
+  --gold: #c99a24;
+  --gold-text: #775600;
+  --gold-soft: #fbf1d6;
+  --vermilion: #c23a2e;
+  --seal-text: #fff8ec;
+
+  --danger: #a01c2c;
+  --danger-soft: #fbe8ea;
+  --warn: #775600;
+  --warn-soft: #fbf1d6;
+  --ok: var(--jade);
+  --ok-soft: var(--jade-soft);
+  /* The tutorial's ring. Gold, because ink would vanish into the dimmed page. */
+  --spot: #d9a520;
+
+  /* A mahjong tile: an ivory face, with the colour of its back showing below. */
+  --tile-face: #fbf7ec;
+  --tile-edge: #c4b897;
+  --east: #157557;
+  --south: #c23a2e;
+  --west: #586574;
+  --west-back: #aab3bd;
+  --north: #111111;
+  /* Fourth places in the standings' bamboo bars. */
+  --p4: #3d3d3d;
+
   --radius: 10px;
   --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
+  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  /* For the wind characters and the seals. Whatever the computer has: no font
+   * is downloaded, because the page has to work offline. */
+  --cjk: "Hiragino Mincho ProN", "Songti TC", "Songti SC", STSong, SimSun, MingLiU, PMingLiU,
+    "Noto Serif CJK TC", "Noto Serif CJK SC", "Source Han Serif", "Microsoft JhengHei",
+    "Microsoft YaHei", "PingFang TC", "WenQuanYi Zen Hei", serif;
 }
+:root[data-theme="light"] { color-scheme: light; }
 
+/* Night: the same ink, reversed. White on black. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #15171a;
-    --surface: #1d2024;
-    --surface-2: #24282d;
-    --border: #32373d;
-    --border-strong: #454b53;
-    --text: #e9eaec;
-    --muted: #9aa1aa;
-    --accent: #4bb97c;
-    --accent-text: #0c1a12;
-    --accent-soft: #1b2e23;
-    --danger: #f08b8b;
-    --danger-soft: #35201f;
-    --warn: #e0b057;
-    --warn-soft: #332a17;
-    --ok: #4bb97c;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+    --bg: #000000;
+    --surface: #0b0b0b;
+    --surface-2: #171717;
+    --border: #2a2a2a;
+    --border-strong: #4a4a4a;
+    --text: #f2f2f2;
+    --muted: #a3a3a3;
+    --accent: #f2f2f2;
+    --accent-text: #000000;
+    --accent-soft: #1f1f1f;
+    --jade: #4cc596;
+    --jade-soft: #0d281e;
+    --jade-ink: #03130c;
+    --gold: #e3b24c;
+    --gold-text: #e9bd5f;
+    --gold-soft: #2a2110;
+    --danger: #ff8f8a;
+    --danger-soft: #34161a;
+    --warn: #e9bd5f;
+    --warn-soft: #2a2110;
+    --spot: #e3b24c;
+    --tile-face: #ece5d3;
+    --tile-edge: #b9b09a;
+    --p4: #646464;
+    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
   }
 }
 :root[data-theme="dark"] {
-  --bg: #15171a; --surface: #1d2024; --surface-2: #24282d; --border: #32373d;
-  --border-strong: #454b53; --text: #e9eaec; --muted: #9aa1aa; --accent: #4bb97c;
-  --accent-text: #0c1a12; --accent-soft: #1b2e23; --danger: #f08b8b;
-  --danger-soft: #35201f; --warn: #e0b057; --warn-soft: #332a17; --ok: #4bb97c;
-  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  color-scheme: dark;
+  --bg: #000000; --surface: #0b0b0b; --surface-2: #171717; --border: #2a2a2a;
+  --border-strong: #4a4a4a; --text: #f2f2f2; --muted: #a3a3a3;
+  --accent: #f2f2f2; --accent-text: #000000; --accent-soft: #1f1f1f;
+  --jade: #4cc596; --jade-soft: #0d281e; --jade-ink: #03130c;
+  --gold: #e3b24c; --gold-text: #e9bd5f; --gold-soft: #2a2110;
+  --danger: #ff8f8a; --danger-soft: #34161a; --warn: #e9bd5f; --warn-soft: #2a2110;
+  --spot: #e3b24c; --tile-face: #ece5d3; --tile-edge: #b9b09a; --p4: #646464;
+  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
 }
 
 * { box-sizing: border-box; }
@@ -71,25 +137,116 @@ header.top {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; white-space: nowrap; }
-.brand .tile { color: var(--accent); }
+.brand .mark { width: 1.05em; height: 1.35em; vertical-align: -.3em; margin-right: .15em; }
+.brand .mark .back { fill: var(--jade); }
+.brand .mark .face { fill: var(--tile-face); stroke: var(--tile-edge); stroke-width: .8; }
+.brand .mark .ch { fill: none; stroke: var(--vermilion); stroke-width: 1.9; stroke-linecap: round; }
 .top .event-name { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .spacer { flex: 1 1 auto; }
 
-nav.tabs {
-  display: flex; gap: 2px; overflow-x: auto; padding: 0 8px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  position: sticky; top: 53px; z-index: 29;
-  scrollbar-width: none;
+/* The navigation pane.
+ *
+ * Every place in the program, in one pane on the left, grouped by what it is
+ * for: configuring the event, running it, and the extras -- backups, print,
+ * Discord. The group that fits the event's state is marked "now", so at a
+ * glance you know where to be. The tutorial, help, settings and about sit at
+ * its foot.
+ *
+ * On a wide screen the pane sits beside the page and pushes it over; closing
+ * it is remembered. On a narrow one it slides over the page with a scrim
+ * behind it, and closes again once you have picked where to go.
+ *
+ * --head is the header's height, measured in initNav(), so the pane and the
+ * sticky banners start just below it however the header wraps.
+ */
+:root { --head: 54px; --pane: 236px; }
+
+.navtoggle {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 34px; padding: 0; margin-left: -6px;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text);
+  cursor: pointer;
 }
-nav.tabs::-webkit-scrollbar { display: none; }
-nav.tabs button {
-  appearance: none; border: 0; background: none; color: var(--muted);
-  font: inherit; font-size: .94rem; padding: 11px 13px; cursor: pointer;
-  border-bottom: 2px solid transparent; white-space: nowrap;
+.navtoggle:hover { background: var(--surface-2); border-color: var(--border); }
+.navtoggle .bars { display: flex; flex-direction: column; gap: 4px; width: 19px; }
+.navtoggle .bars i { display: block; height: 2px; border-radius: 1px; background: currentColor; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
 }
-nav.tabs button:hover { color: var(--text); }
-nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+#sidenav {
+  position: fixed; top: var(--head); left: 0; bottom: 0; width: var(--pane); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 10px 14px; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  transform: translateX(-100%); visibility: hidden;
+}
+html.nav-open #sidenav { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  #sidenav { transition: transform .2s ease, visibility .2s; }
+}
+
+nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs button, .navitem {
+  appearance: none; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .94rem; color: var(--text);
+  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+}
+nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
+nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
+  background: var(--accent); color: var(--accent-text); font-weight: 600;
+}
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
+
+.navgroup {
+  display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted);
+}
+.navgroup.now::after {
+  content: 'now'; padding: 0 7px; border-radius: 999px;
+  font-size: .64rem; letter-spacing: .06em;
+  color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
+}
+
+/* The open event: its name, where it stands, its lanterns, and the way out. */
+.navevent {
+  margin: 6px 2px 0; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2);
+}
+.navevent:empty { display: none; }
+.navevent .nm { font-family: var(--serif); font-weight: 700; overflow-wrap: anywhere; }
+.navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
+.navevent .lanterns { font-size: 1.05rem; color: var(--muted); }
+.navevent #switchBtn {
+  appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
+  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+}
+
+.navapp {
+  margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+
+#navScrim { display: none; }
+
+/* Wide: beside the page. The page keeps its centre while there is room for
+ * it, and moves over only as far as it must. */
+@media (min-width: 1000px) {
+  html.nav-open main {
+    margin-left: max(var(--pane), calc((100vw - 1180px) / 2));
+  }
+  html.nav-open #testBanner, html.nav-open #backupBanner { margin-left: var(--pane); }
+}
+/* Narrow: over the page. */
+@media (max-width: 999px) {
+  html.nav-open #navScrim {
+    display: block; position: fixed; inset: var(--head) 0 0 0; z-index: 39;
+    background: rgba(0, 0, 0, .4);
+  }
+}
 
 main { padding: 16px; max-width: 1180px; margin: 0 auto; }
 section.view { display: none; }
@@ -122,7 +279,8 @@ label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
 label.field > span .hint { font-weight: 400; }
 
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"],
+input[type="password"], select, textarea {
   width: 100%; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px;
 }
@@ -144,12 +302,10 @@ button.primary { background: var(--accent); border-color: var(--accent); color: 
 button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 button.ghost { background: transparent; border-color: var(--border); color: var(--muted); padding: 7px 12px; }
 button.ghost:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
-header.top button.ghost { border-color: transparent; }
-header.top button.ghost:hover { border-color: var(--border); }
 button.big { padding: 13px 22px; font-size: 1.02rem; }
 .btnrow { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 
-a { color: var(--accent); }
+a { color: var(--jade); }
 
 /* -------------------------------------------------------------- tables */
 
@@ -164,7 +320,7 @@ table.data td.num, table.data th.num { text-align: right; font-family: var(--mon
 table.data tbody tr:hover { background: var(--surface-2); }
 table.data tr.me { background: var(--accent-soft); }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.rank1 { font-weight: 700; color: var(--accent); }
+.rank1 { font-weight: 700; color: var(--gold-text); }
 
 /* --------------------------------------------------------------- chips */
 
@@ -174,7 +330,7 @@ table.data tr.me { background: var(--accent-soft); }
   border: 1px solid var(--border-strong); color: var(--muted); background: var(--surface-2);
   text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
 }
-.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--accent-soft); }
+.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
 .chip.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
 .chip.bad { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 
@@ -218,13 +374,13 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .tcard.free { border-style: dashed; cursor: default; color: var(--muted); }
 .tcard.free:hover { border-color: var(--border); box-shadow: none; }
-.tcard.entered { border-left-color: var(--warn); }
-.tcard.verified { border-left-color: var(--ok); }
+.tcard.entered { border-left-color: var(--gold); }
+.tcard.verified { border-left-color: var(--jade); }
 .tcard .thead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
 .tcard .tnum { font-weight: 700; font-size: 1.02rem; }
 .tcard ul { list-style: none; margin: 0; padding: 0; }
-.tcard li { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; font-size: .92rem; }
-.tcard li .w { font-family: var(--mono); font-weight: 700; color: var(--muted); width: 1.2em; flex: none; }
+.tcard li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .92rem; }
+.tcard li .w { flex: none; display: inline-flex; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcard li .sc { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .tcard li .hs { font-family: var(--mono); font-weight: 600; min-width: 3.4em; text-align: right; }
@@ -268,7 +424,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
   display: grid; grid-template-columns: 2.2em 1fr 7.5em; gap: 10px;
   align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border);
 }
-.entry-row .wind { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--accent); text-align: center; }
+.entry-row .wind { text-align: center; font-size: 1.15rem; }
 .entry-row .who { min-width: 0; }
 .entry-row .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-row .who .meta { font-size: .78rem; color: var(--muted); }
@@ -276,10 +432,10 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 .checksum {
   margin: 14px 0; padding: 11px 13px; border-radius: var(--radius);
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px;
   border: 1px solid var(--border-strong); background: var(--surface-2); font-weight: 600;
 }
-.checksum.good { border-color: var(--ok); background: var(--accent-soft); color: var(--ok); }
+.checksum.good { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
 .checksum.bad { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 .checksum .v { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
@@ -306,7 +462,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .empty h3 { color: var(--text); }
 
 details.adv { margin-top: 8px; }
-details.adv > summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 500; padding: 6px 0; }
+details.adv > summary { cursor: pointer; color: var(--jade); font-size: .9rem; font-weight: 500; padding: 6px 0; }
 
 hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
@@ -317,13 +473,12 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .card { padding: 13px; }
-  nav.tabs { top: 49px; }
   .entry-row { grid-template-columns: 1.8em 1fr 6.5em; gap: 7px; }
 }
 
 /* ------------------------------------------------- help, and the tutorial */
 
-.issue.ok { color: var(--ok); background: var(--accent-soft); border-color: var(--ok); }
+.issue.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
 
 table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88rem; }
 
@@ -331,13 +486,15 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .qmark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 17px; height: 17px; padding: 0; margin-left: 2px;
-  border: 1px solid var(--border-strong); border-radius: 50%;
-  background: var(--surface-2); color: var(--muted);
+  border: 0; border-radius: 50%;
+  background: var(--jade); color: var(--jade-ink);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.22);
   font-size: .72rem; font-weight: 700; line-height: 1; cursor: help;
   vertical-align: middle;
 }
 .qmark:hover, .qmark:focus-visible {
-  border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+  background: var(--jade); color: var(--jade-ink); filter: brightness(1.12);
+  box-shadow: inset 0 0 0 2px rgba(255,255,255,.4), 0 0 0 2px var(--jade-soft);
 }
 
 #helpPop { display: none; }
@@ -475,7 +632,7 @@ pre.helpcode {
 .tutorial-preview { margin: 0 0 8px; }
 .tut-foot { display: flex; align-items: center; gap: 7px; }
 .tut-foot button { padding: 4px 10px; font-size: .78rem; }
-.tut-bar { width: 86px; height: 5px; }
+.tut-bar { width: 86px; height: 5px; accent-color: var(--accent); }
 
 @media (max-width: 760px) {
   .tut-bar { display: none; }
@@ -538,8 +695,8 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
   z-index: 60;
   border-radius: 10px;
   box-shadow:
-    0 0 0 3px var(--accent),
-    0 0 0 6px var(--accent-soft),
+    0 0 0 3px var(--spot),
+    0 0 0 6px var(--gold-soft),
     0 0 0 9999px rgba(0, 0, 0, .45);
 }
 
@@ -568,13 +725,13 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
   from {
     box-shadow:
       0 0 0 30px transparent,
-      0 0 0 34px var(--accent),
+      0 0 0 34px var(--spot),
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
   to {
     box-shadow:
-      0 0 0 3px var(--accent),
-      0 0 0 6px var(--accent-soft),
+      0 0 0 3px var(--spot),
+      0 0 0 6px var(--gold-soft),
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
 }
@@ -582,20 +739,20 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
 @keyframes rt-pulse {
   0%, 100% {
     box-shadow:
-      0 0 0 3px var(--accent),
-      0 0 0 6px var(--accent-soft),
+      0 0 0 3px var(--spot),
+      0 0 0 6px var(--gold-soft),
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
   50% {
     box-shadow:
-      0 0 0 3px var(--accent),
+      0 0 0 3px var(--spot),
       0 0 0 14px transparent,
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
 }
 
 /* An input or textarea that is lit should still look like one. */
-textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
+textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
 
 /* ------------------------------------------------------- settings panel */
 
@@ -614,7 +771,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 .setpane { display: none; }
 .setpane.on { display: block; }
 .setpane p { line-height: 1.5; }
-.setpane a { color: var(--accent); word-break: break-all; }
+.setpane a { color: var(--jade); word-break: break-all; }
 
 /* The theme choices, with the current one marked rather than cycled past. */
 .themeOpt {
@@ -633,7 +790,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
  * dismissible: the point is that it cannot be mistaken for a live event. */
 #testBanner { display: none; }
 #testBanner.on {
-  display: block; position: sticky; top: 92px; z-index: 28;
+  display: block; position: sticky; top: var(--head); z-index: 28;
   padding: 7px 16px; font-size: .88rem;
   color: var(--warn); background: var(--warn-soft);
   border-bottom: 1px solid var(--warn);
@@ -664,3 +821,97 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 
 label.field.check > span:first-child { display: flex; align-items: center; gap: 7px; }
 label.field.check input[type="checkbox"] { width: auto; margin: 0; }
+
+/* ------------------------------------------------------- the panda look
+ *
+ * The app's own touches. The drawings it shares with the room display --
+ * wind tiles, lanterns, seals, coins and the taiji -- are drawn by look.js,
+ * which also carries their CSS. Everything is CSS or inline SVG drawn from
+ * scratch: no images, no downloaded fonts. Every movement is behind
+ * prefers-reduced-motion, and none of it reaches the print views, which build
+ * their own plain pages.
+ */
+
+/* Headings in a serif, as if inked. Body text stays in the interface font,
+ * which reads better small. */
+h1, h2, .brand, .tcard .tnum, .sheet header h2 { font-family: var(--serif); }
+h1 { letter-spacing: 0; }
+
+/* A lattice along the foot of the header: two rails and the rungs between
+ * them. Drawn as backgrounds inside the header's own bottom padding, so
+ * nothing below it moves -- the sticky tabs and banners are placed by the
+ * header's height. */
+header.top {
+  background:
+    linear-gradient(var(--border-strong), var(--border-strong)) left bottom 1px / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px 9px)
+      left bottom 2px / 100% 3px no-repeat,
+    linear-gradient(var(--border-strong), var(--border-strong)) left bottom 5px / 100% 1px no-repeat,
+    var(--surface);
+}
+
+/* An empty page gets a moon gate: a round doorway, waiting. */
+.empty::before {
+  content: ''; display: block; width: 56px; height: 56px; margin: 0 auto 12px;
+  border-radius: 50%; border: 2px solid var(--border-strong);
+  box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--border);
+}
+
+/* A table's state, in three steps that can be told apart across a room: an
+ * unlit lantern while it is played, a lit one once its scores are in, and a
+ * vermilion seal once they are checked. The word stays beside each. */
+.tstat {
+  display: inline-flex; align-items: center; gap: .4em; white-space: nowrap;
+  font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted);
+}
+.tstat.entered { color: var(--gold-text); }
+.tstat.verified { color: var(--text); }
+.tstat .seal { font-size: .95em; }
+.lede .lanterns { margin-left: .6em; font-size: 1.4rem; color: var(--muted); vertical-align: -.25em; }
+.evprogress { margin: 0 0 10px; font-size: 1.35rem; line-height: 1; color: var(--muted); }
+.evprogress:empty { display: none; }
+
+/* Score entry's balance: the taiji turns upright as scores go in, settles
+ * level when they make the table total, and tilts when they do not. The
+ * words and numbers beside it are what say so; the taiji is the glance. */
+.checksum .lbl { flex: 1 1 auto; }
+.checksum:not(.good):not(.bad) .taiji { opacity: .5; }
+.checksum.good .taiji .ring { stroke: var(--ok); stroke-width: 2; }
+.checksum.bad .taiji .ring { stroke: var(--danger); stroke-width: 2; }
+
+/* Each player's places as a stalk of bamboo: firsts, seconds, thirds and
+ * fourths in proportion, each segment a node. Gold, silver and bronze as the
+ * coins are; fourths in ink. */
+table.data td.places { width: 7.5em; }
+.bamboo {
+  display: inline-flex; gap: 2px; width: 7em; height: .62em; vertical-align: middle;
+  border-radius: .31em; overflow: hidden; background: var(--surface-2);
+}
+.bamboo i {
+  display: block; min-width: 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(0, 0, 0, .18);
+}
+.bamboo .p1 { background: #d4a72c; }
+.bamboo .p2 { background: #b6bdc5; }
+.bamboo .p3 { background: #b47a42; }
+.bamboo .p4 { background: var(--p4); }
+
+/* Below the cut the field drops back into the mist: still there, still
+ * readable, but plainly not in the running. */
+table.data tr.cutrow td {
+  border-bottom: 1px dashed var(--border-strong);
+  background: linear-gradient(to bottom, transparent, var(--surface-2));
+}
+table.data tr.mist td { opacity: .55; }
+table.data tr.mist:hover td { opacity: .85; }
+
+/* The tutorial callout hangs like a scroll: an ink roller across the top and
+ * the foot, capped in gold at each end, standing a little proud of the paper. */
+.tut-inner::before, .tut-inner::after {
+  content: ''; flex: none; height: 7px; margin-left: -17px; margin-right: -17px;
+  border-radius: 4px; background: var(--accent);
+  box-shadow: inset 5px 0 0 var(--gold), inset -5px 0 0 var(--gold);
+}
+.tut-inner::before { margin-top: -14px; margin-bottom: 7px; }
+.tut-inner::after { margin-top: 7px; margin-bottom: -16px; }

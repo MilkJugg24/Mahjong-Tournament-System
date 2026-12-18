@@ -303,7 +303,7 @@ over the internet.
 
 1. In Discord, open the channel's settings: **Integrations → Webhooks → New
    Webhook**, then **Copy Webhook URL**.
-2. In the app, paste it under **Post to Discord** on the Backups & print tab
+2. In the app, paste it into the **Discord** page, under Extra in the menu
    and press **Save**.
 
 From then on the posts update by themselves: the pairings when a round is drawn

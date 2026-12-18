@@ -131,6 +131,12 @@ class Persistence {
         status: t.status,
         players: (t.players || []).length,
         rounds: (t.rounds || []).length,
+        // For the lanterns on the events list: hanchan planned and played.
+        planned: (t.config || {}).plannedRounds || 0,
+        played: {
+          qualifying: (t.rounds || []).filter((r) => r.phase === 'qualifying' && r.status === 'complete').length,
+          final: (t.rounds || []).filter((r) => r.phase === 'final' && r.status === 'complete').length,
+        },
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
         cut: (t.config || {}).cut || {},

@@ -323,7 +323,7 @@ Player 02, Club B</pre>
         "Tutorial — Demo Riichi Open". Poke at it as much as you like -- re-enter
         scores, undo the cut, print the sheets -- and delete it when you are done.
         None of it was written to your backup folder.</p>
-      <p>The <b>Help</b> button in the top right has all of this written out, plus
+      <p><b>Help</b>, in the menu at the top left, has all of this written out, plus
         what to do when something goes wrong mid-event. The "?" bubbles next to
         fields explain individual settings.</p>
       <p>Press <b>Finish</b> to close the tutorial.</p>`,

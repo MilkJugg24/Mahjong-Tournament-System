@@ -25,7 +25,26 @@ const CALLS = [30, 45, 60, 75];
 /* When the clock turns amber: the last call before time, 15 minutes out. */
 const WARN_MS = 15 * 60 * 1000;
 
-const WINDS = ['E', 'S', 'W', 'N'];
+/* The drawings -- the wind tiles -- and their CSS, shared
+ * with the app. */
+const look = (typeof require === 'function') ? require('./look.js') : window.RT.look;
+
+/**
+ * Whether the event is over: every hanchan played, and the finals too where
+ * there is a cut. The champion is then the top of the overall standings.
+ */
+function eventFinished(t) {
+  if (!t) return false;
+  const rounds = (t.rounds || []).filter((r) => r.phase !== 'free_play');
+  if (!rounds.length || rounds.some((r) => r.status !== 'complete')) return false;
+  const cfg = t.config || {};
+  const cut = cfg.cut || {};
+  if (Number(cut.size) > 0) {
+    if (!cut.applied) return false;
+    return rounds.filter((r) => r.phase === 'final').length >= (Number(cut.rounds) || 1);
+  }
+  return rounds.length >= (Number(cfg.plannedRounds) || Infinity);
+}
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -89,7 +108,29 @@ function pieHtml(reading) {
     + '<circle class="disc" cx="16" cy="16" r="15"/>'
     + `<circle class="left" cx="16" cy="16" r="${r}" stroke-width="15"`
     + ` stroke-dasharray="${left} ${c.toFixed(3)}" stroke-dashoffset="-${gone}"`
-    + ' transform="rotate(-90 16 16)"/></svg>';
+    + ' transform="rotate(-90 16 16)"/>'
+    + callMarks(reading)
+    + '</svg>';
+}
+
+/**
+ * A short gold mark on the pie's rim at each of the ARA's calls -- 30, 45, 60
+ * and 75 minutes into a 90-minute hanchan -- so the room can see the next one
+ * coming. A call already made is dimmed. Marks past the end of a shorter
+ * clock are left off.
+ */
+function callMarks(reading) {
+  if (!(reading.durationMs > 0)) return '';
+  return CALLS.filter((m) => m * 60000 < reading.durationMs).map((m) => {
+    const turn = (m * 60000) / reading.durationMs;
+    const a = turn * 2 * Math.PI - Math.PI / 2;
+    const at = (radius) => [16 + radius * Math.cos(a), 16 + radius * Math.sin(a)]
+      .map((v) => v.toFixed(2));
+    const [x1, y1] = at(12.2);
+    const [x2, y2] = at(15.6);
+    const past = reading.elapsedMs >= m * 60000 ? ' past' : '';
+    return `<line class="call${past}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }).join('');
 }
 
 /**
@@ -142,10 +183,13 @@ function seatingBody(round, sitInsOut) {
   let anySub = false;
   const blocks = round.tables.map((table) => {
     const seats = [...table.seats].sort((a, b) => a.seatIndex - b.seatIndex).map((seat) => {
-      if (!seat.name) return '<li class="empty"><span class="w"></span><span class="nm">&mdash;</span></li>';
+      if (!seat.name) {
+        return `<li class="empty"><span class="w">${look.windTile(seat.seatIndex)}</span>`
+          + '<span class="nm">&mdash;</span></li>';
+      }
       const sub = Boolean(seat.sitIn) || standIns.has(seat.playerId);
       anySub = anySub || sub;
-      return `<li${sub ? ' class="sub"' : ''}><span class="w">${WINDS[seat.seatIndex] || ''}</span>`
+      return `<li${sub ? ' class="sub"' : ''}><span class="w">${look.windTile(seat.seatIndex)}</span>`
         + `<span class="nm">${esc(seat.name)}</span>${sub ? '<span class="tag">sub</span>' : ''}</li>`;
     }).join('');
     return `<section class="tbl${table.freePlay ? ' free' : ''}">`
@@ -161,20 +205,27 @@ function seatingBody(round, sitInsOut) {
   return `<div class="tablegrid">${blocks}</div>${below ? `<div class="below">${below}</div>` : ''}`;
 }
 
-function standingsBody(standings, precision) {
+function standingsBody(standings, precision, { finished = false } = {}) {
   const fmt = (v) => {
     const n = Number(v);
     const s = n.toFixed(precision);
     return n > 0 ? `+${s}` : s;
   };
+  const anyFinal = standings.some((s) => s.stage === 'final');
   const items = standings.map((s, i) => {
     const cut = s.stage === 'qualifying' && i > 0 && standings[i - 1].stage === 'final';
+    const below = anyFinal && s.stage === 'qualifying';
     return (cut ? '<li class="cutline">did not make the cut</li>' : '')
-      + `<li><span class="rk">${s.rank}${s.needsCoinToss ? '*' : ''}</span>`
+      + `<li${below ? ' class="below-cut"' : ''}><span class="rk${s.rank <= 3 ? ` r${s.rank}` : ''}">${s.rank}`
+      + `${s.needsCoinToss ? '*' : ''}</span>`
       + `<span class="nm">${esc(s.name)}</span>`
       + `<span class="sc">${esc(fmt(s.tournamentScore))}</span></li>`;
   }).join('');
-  return `<ol class="standings">${items}</ol>`;
+  const winner = finished && standings.length
+    ? `<p class="champion"><span class="who">${esc(standings[0].name)}</span>`
+      + '<span class="what">champion</span></p>'
+    : '';
+  return `${winner}<ol class="standings">${items}</ol>`;
 }
 
 /**
@@ -197,9 +248,10 @@ function displayBody({
       + `${clock || '<p class="idle">No round is open.</p>'}</main>`;
   }
   let content;
+  const finished = mode === 'standings' && standings.length > 0 && eventFinished(tournament);
   if (mode === 'standings') {
     content = standings.length
-      ? standingsBody(standings, precision)
+      ? standingsBody(standings, precision, { finished })
       : '<p class="idle">Standings appear once a table has been scored.</p>';
   } else {
     content = round ? seatingBody(round, sitInsOut) : '<p class="idle">No round is open.</p>';
@@ -214,23 +266,46 @@ function displayBody({
  * so the whole display grows and shrinks together. The clock-only view sizes
  * itself to the screen instead. */
 const CSS = `
-:root { color-scheme: dark; --muted: #a9bcb2; --line: #24312b; --sub: #7cc4ff; }
+/* The app's own palette; a test holds the two together. */
+:root { color-scheme: dark;
+  --bg: #111614;
+  --surface: #19201d;
+  --surface-2: #222b27;
+  --border: #2e3934;
+  --border-strong: #55645d;
+  --text: #cfcdc1;
+  --muted: #98a39b;
+  --accent: #4fae86;
+  --accent-text: #0a1712;
+  --accent-soft: #1b3329;
+  --jade: #5dbb93;
+  --jade-soft: #1b3329;
+  --jade-deep: #2d7d5f;
+  --gold: #c79a4f;
+  --gold-text: #d6b06c;
+  --gold-soft: #2f2818;
+  --danger: #e3938a;
+  --danger-soft: #371f1e;
+  --tile-face: #d6d3c5;
+  --tile-ink: #1a2723;
+  --tile-red: #a8372f;
+  --line: #2e3934; }
 * { box-sizing: border-box; }
 /* No scrollbars: nobody scrolls a projector, and one appearing while the text
    is being sized would narrow the page and throw the measurement. Hidden on
    the root only: the body still overflows, so the overflow can be measured. */
 html { font-size: 2vw; overflow: hidden; }
 html, body { margin: 0; height: 100%; }
-body { background: #0f1512; color: #f2f5f3; padding: .9em 1.3em;
+body { background: var(--bg); color: var(--text); padding: .9em 1.3em;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5em;
-  border-bottom: 2px solid var(--line); padding-bottom: .5em; margin-bottom: .8em; }
+  border-bottom: .12em solid var(--jade-deep); padding-bottom: .5em; margin-bottom: .8em; }
 h1 { margin: 0; font-size: 1.5em; line-height: 1.15; }
 h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted); }
 .clock { text-align: right; }
 .clockline { display: inline-flex; align-items: baseline; gap: .35em; }
-.clockline.warn { color: #f2c35b; }
-.clockline.over { color: #ff8a80; }
+.clockline.warn { color: var(--gold-text); }
+.clockline.over { color: var(--danger); }
 .clock .time { font-size: 3.2em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 /* A digit's cell is the width of a 0, whatever the digit, so the time is the
    same width from one second to the next. */
@@ -246,45 +321,60 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 @supports (top: 1cap) { .pie { top: calc(var(--pie) / 2 - 1.6cap); } }
 .pie .disc { fill: rgba(255,255,255,.07); stroke: currentColor; stroke-opacity: .45; stroke-width: 1; }
 .pie .left { fill: none; stroke: currentColor; }
+/* A large disc is a lot of light, so it is jade, not the text's off-white. */
+.clockline:not(.warn):not(.over) .pie .left { stroke: var(--jade-deep); }
+.pie .call { stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+.pie .call.past { stroke-opacity: .35; }
 
 .modepick { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
   text-align: center; font-size: .75em; }
 .modepick summary { list-style: none; cursor: pointer; color: var(--muted); opacity: .35;
   padding: .05em 1.1em .2em; border: 1px solid var(--line); border-top: 0;
-  border-radius: 0 0 .5em .5em; background: #131c18; transition: opacity .2s; }
+  border-radius: 0 0 .5em .5em; background: var(--surface); transition: opacity .2s; }
 .modepick summary::-webkit-details-marker { display: none; }
 .modepick:hover summary, .modepick[open] summary, .modepick summary:focus-visible { opacity: 1; }
 .modepick .menu { display: flex; flex-direction: column; gap: .2em; margin-top: .3em; padding: .35em;
-  background: #131c18; border: 1px solid var(--line); border-radius: .5em; }
-.modepick button { font: inherit; color: #f2f5f3; background: transparent; border: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: .5em; }
+.modepick button { font: inherit; color: var(--text); background: transparent; border: 0;
   border-radius: .35em; padding: .35em 1.2em; cursor: pointer; text-align: left; white-space: nowrap; }
-.modepick button:hover { background: #1f2a25; }
-.modepick button.on { background: #1f6f43; }
+.modepick button:hover { background: var(--surface-2); }
+.modepick button.on { background: var(--accent-soft); color: var(--jade); }
 
 .tablegrid { display: grid; gap: .7em; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); }
-.tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: #131c18; }
-.tbl h3 { margin: 0 0 .2em; font-size: 1.05em; }
+.tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: var(--surface); }
+.tbl h3 { margin: 0 0 .25em; font-size: 1.05em; }
 .tbl h3 small { font-weight: 400; font-size: .7em; color: var(--muted); }
 .tbl.free { border-style: dashed; background: transparent; }
 .tbl ol { list-style: none; margin: 0; padding: 0; }
-.tbl li { display: flex; gap: .45em; align-items: baseline; padding: .08em 0; }
-.tbl .w { width: 1.1em; flex: none; font-weight: 700; color: var(--muted); font-size: .85em; }
+.tbl li { display: flex; gap: .45em; align-items: center; padding: .1em 0; }
+.tbl .w { flex: none; display: inline-flex; align-items: center; font-size: .78em; }
 .tbl .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tbl li.sub .nm { color: var(--sub); }
+.tbl li.sub .nm { color: var(--jade); }
 .tag { flex: none; font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: #0f1512; background: var(--sub); border-radius: .3em; padding: .1em .35em; }
+  color: var(--accent-text); background: var(--jade); border-radius: .3em; padding: .1em .35em; }
 .below { margin-top: .8em; display: grid; gap: .3em; }
 .below p { margin: 0; }
 .below .label { color: var(--muted); font-size: .8em; text-transform: uppercase; letter-spacing: .05em;
   margin-right: .5em; }
-.below .subs { color: var(--sub); }
+.below .subs { color: var(--jade); }
 .below .legend { font-size: .75em; color: var(--muted); }
 .below .legend .tag { margin-right: .4em; }
 
-.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
+/* The list, not <main>, which carries the same name for its mode. */
+ol.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
 .standings li { display: flex; gap: .6em; align-items: baseline; break-inside: avoid;
   padding: .12em 0; border-bottom: 1px solid var(--line); }
-.standings .rk { width: 2em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.standings .rk { width: 2em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.standings .r1 { color: var(--gold-text); font-weight: 700; }
+.standings .r2 { color: #b4beb9; font-weight: 700; }
+.standings .r3 { color: #c48f66; font-weight: 700; }
+.standings li.below-cut { color: var(--muted); }
+.champion { display: flex; align-items: center; gap: .5em; margin: 0 0 .5em; font-size: 1.5em;
+  }
+.champion .who { white-space: nowrap; font-weight: 700; }
+.champion .what { color: var(--gold-text); font-size: .6em; text-transform: uppercase; letter-spacing: .12em; }
+
 .standings .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standings .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
 .standings li.cutline { color: var(--muted); font-size: .7em; border-bottom: 0; padding-top: .6em; }
@@ -298,7 +388,7 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .only-clock .pie { --pie: 2.25em; }
 .only-clock .clock .note { font-size: 2.6vw; }
 .idle { font-size: 1.2em; color: var(--muted); }
-`;
+${look.LOOK_CSS}`;
 
 /** The tab's document, written once. displayBody() fills its body. */
 function displayShell(title) {
@@ -348,7 +438,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 
 const API = {
   CALLS, MODES, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
-  displayShell, fitToScreen,
+  displayShell, fitToScreen, eventFinished,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;

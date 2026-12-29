@@ -20,7 +20,11 @@ const { Persistence } = window.RT.persist;
 const { printPage, openPrintWindow } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
+  eventFinished,
 } = window.RT.display;
+const {
+  windTile, stateTile, progressRow, LOOK_CSS,
+} = window.RT.look;
 
 /* The room display window, if open, and what it is showing. */
 const display = { win: null, mode: 'seating' };
@@ -32,6 +36,34 @@ const { FIELD_HELP, TOPICS } = window.RT.help;
 const tutorialKit = window.RT.tutorial;
 
 const WINDS = SEAT_WINDS;
+
+/* ------------------------------------------------------------ the look */
+
+/** The drawings' own styles, from look.js, which the room display shares. */
+function installLook() {
+  const style = document.createElement('style');
+  style.id = 'lookCss';
+  style.textContent = LOOK_CSS;
+  document.head.appendChild(style);
+}
+
+/* How many hanchan an event has played, by phase. */
+function playedOf(t) {
+  const rounds = t.rounds || [];
+  const n = (phase) => rounds.filter((r) => r.phase === phase && r.status === 'complete').length;
+  return { qualifying: n('qualifying'), final: n('final') };
+}
+
+/** An event's hanchan as a row of tiles, and the same thing in words. */
+function eventProgress({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
+  const finals = num(cut.size) > 0 ? num(cut.rounds) : 0;
+  const row = progressRow({
+    done: played.qualifying, planned: num(planned), finalsDone: played.final, finals,
+  });
+  return row && `${row}<span class="lcount">${played.qualifying + played.final} of ${
+    num(planned) + finals} played</span>`;
+}
+
 
 /* The rulesets live in scoring.js, with the documents they are quoted from. */
 const PRESETS = RULESET_PRESETS;
@@ -219,8 +251,12 @@ function setView(view) {
     state.pendingLabel = '';
   }
   state.view = view;
-  $$('nav.tabs button').forEach((b) =>
-    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  $$('nav.tabs button[data-view]').forEach((b) => {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (view === 'help') $('#helpBtn').setAttribute('aria-current', 'page');
+  else $('#helpBtn').removeAttribute('aria-current');
   $$('section.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + view));
   render();
   window.scrollTo({ top: 0 });
@@ -228,9 +264,10 @@ function setView(view) {
 
 function render() {
   const has = hasTournament();
-  $$('nav.tabs button').forEach((b) => {
+  $$('nav.tabs button[data-view]').forEach((b) => {
     if (b.dataset.view !== 'home') b.disabled = !has;
   });
+  renderNavEvent();
   $('#eventName').textContent = has
     ? state.store.doc.name + (state.store.doc.mode === 'online' ? ' · online' : '')
     : '';
@@ -255,6 +292,7 @@ function render() {
   if (state.view === 'standings') renderStandings();
   if (state.view === 'finals') renderFinals();
   if (state.view === 'backups') renderBackups();
+  if (state.view === 'discord') renderDiscord();
   if (state.view === 'help') renderHelp();
 }
 
@@ -317,6 +355,7 @@ function renderHome() {
         + `${esc(t.players)} players &middot; ${esc(t.rounds)} rounds &middot; ${esc(t.status)}`
         + (cut.applied ? ` &middot; cut to top ${esc(cut.size)}` : '') + '</p>'
         + `<p class="small muted">Last change ${esc(when(t.updatedAt))}</p>`
+        + `<div class="evprogress">${eventProgress({ planned: t.planned, cut, played: t.played })}</div>`
         + '<div class="btnrow">'
         + `<button class="primary" data-open="${esc(t.id)}">Open</button>`
         + `<button class="danger" data-del="${esc(t.id)}">Delete</button>`
@@ -1290,6 +1329,7 @@ function openDisplay() {
   win.document.open();
   win.document.write(displayShell(state.store.doc ? state.store.doc.name : 'Room display'));
   win.document.close();
+  win.document.documentElement.dataset.text = document.documentElement.dataset.text;
   // The text is sized to the screen, so it is sized again when the screen changes:
   // dragged to the projector, made full screen.
   win.addEventListener('resize', () => fitToScreen(win));
@@ -1422,21 +1462,23 @@ function tableCard(table) {
     return `<div class="tcard free" data-table="${table.tableNumber}">
       <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>
         <span class="chip">free play</span></div>
-      <ul>${table.seats.map((s) => `<li><span class="w">${esc(WINDS[s.seatIndex] || '?')}</span>`
+      <ul>${table.seats.map((s) => `<li><span class="w">${windTile(s.seatIndex) || '?'}</span>`
         + `<span class="nm">${esc(s.name || '')}</span></li>`).join('')}</ul>
     </div>`;
   }
+  // Face down while it is to be played, face up once its scores are in, and
+  // ticked once they are checked. The word stays beside each.
   const chip = table.status === 'verified'
-    ? '<span class="chip ok">verified</span>'
+    ? `<span class="tstat verified">${stateTile('done')}verified</span>`
     : table.status === 'entered'
-      ? '<span class="chip warn">entered</span>'
-      : '<span class="chip">to play</span>';
+      ? `<span class="tstat entered">${stateTile('up')}entered</span>`
+      : `<span class="tstat">${stateTile('down')}to play</span>`;
   const byPlayer = new Map((table.outcome ? table.outcome.seats : []).map((s) => [s.playerId, s]));
 
   const seats = table.seats.map((s) => {
     const o = byPlayer.get(s.playerId);
     return '<li>'
-      + `<span class="w">${esc(WINDS[s.seatIndex] || '?')}</span>`
+      + `<span class="w">${windTile(s.seatIndex) || '?'}</span>`
       + `<span class="nm">${esc(s.name || '—')}</span>`
       + (s.rawScore !== null ? `<span class="sc">${fmtPoints(s.rawScore)}</span>` : '')
       + (o ? `<span class="hs">${fmtScore(o.hanchanScore)}</span>` : '')
@@ -1526,7 +1568,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   const seated = table.seats.filter((s) => s.playerId);
   const rows = seated.map((s) => `
     <div class="entry-row">
-      <div class="wind" title="${esc(SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}">${esc(WINDS[s.seatIndex])}</div>
+      <div class="wind">${windTile(s.seatIndex)}</div>
       <div class="who">
         <div class="nm">${esc(s.name)}</div>
         <div class="meta">${esc(s.club || SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}</div>
@@ -1564,7 +1606,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         ${amend ? `<label class="field" style="grid-column:1/-1"><span>Why is it being corrected?</span>
           <input type="text" id="eReason" placeholder="e.g. South's score was typed as 32,000; the sheet says 23,000"></label>` : ''}
       </div>
-      <div class="checksum" id="eChecksum"><span>Table total</span><span class="v">&mdash;</span></div>
+      <div class="checksum" id="eChecksum"><span class="lbl">Table total</span><span class="v">&mdash;</span></div>
       <p class="small muted" id="eHint" style="margin:6px 0 0"></p>
       <div id="ePreview"></div>
       <details class="adv">
@@ -1612,12 +1654,11 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
     const diff = sum - tableTotal;
     const allIn = filled.length === inputs.length;
     box.className = 'checksum' + (allIn ? (diff === 0 ? ' good' : ' bad') : '');
-    box.innerHTML =
-      `<span>${allIn
-        ? (diff === 0 ? 'Totals check out' : 'Does not add up')
-        : `${filled.length} of ${inputs.length} entered`}</span>`
-      + `<span class="v">${fmtPoints(sum)} / ${fmtPoints(tableTotal)}`
-      + `${allIn && diff !== 0 ? ` (${diff > 0 ? '+' : ''}${fmtPoints(diff)})` : ''}</span>`;
+    box.querySelector('.lbl').textContent = allIn
+      ? (diff === 0 ? 'Totals check out' : 'Does not add up')
+      : `${filled.length} of ${inputs.length} entered`;
+    box.querySelector('.v').innerHTML = `${fmtPoints(sum)} / ${fmtPoints(tableTotal)}`
+      + `${allIn && diff !== 0 ? ` (${diff > 0 ? '+' : ''}${fmtPoints(diff)})` : ''}`;
 
     const blanks = inputs.filter((i) => i.value === '');
     $('#eHint').innerHTML = blanks.length === 1
@@ -1781,17 +1822,21 @@ function renderStandings() {
   const anyCarry = rows.some((r) => !r.carryOver.isZero);
   const anyBye = rows.some((r) => r.byes);
   const prec = state.store.rules.scorePrecision;
+  // After the cut the field below it is quieter; once the finals are
+  // over, the winner is marked champion.
+  const anyFinal = rows.some((r) => r.stage === 'final');
+  const champion = state.scope === 'overall' && eventFinished(state.store.doc);
 
   const columns = 12 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
   const body = rows.map((r, i) => {
     const p = players.get(r.playerId) || {};
     const cutLine = r.stage === 'qualifying' && i > 0 && rows[i - 1].stage === 'final'
-      ? `<tr><td colspan="${columns}" class="small muted" style="padding-top:14px">`
+      ? `<tr class="cutrow"><td colspan="${columns}" class="small muted" style="padding-top:14px">`
         + 'Did not make the cut &mdash; placed by qualifying score</td></tr>'
       : '';
-    return `${cutLine}<tr>
-    <td class="num ${r.rank === 1 ? 'rank1' : ''}">${r.rank}${r.needsCoinToss ? '*' : ''}</td>
-    <td>${esc(r.name)}${p.status && p.status !== 'active'
+    return `${cutLine}<tr${anyFinal && r.stage === 'qualifying' ? ' class="below-cut"' : ''}>
+    <td class="num ${r.rank <= 3 ? `rank${r.rank}` : ''}">${r.rank}${r.needsCoinToss ? '*' : ''}</td>
+    <td>${esc(r.name)}${champion && i === 0 ? '<span class="chip champ">champion</span>' : ''}${p.status && p.status !== 'active'
       ? ` <span class="chip bad">${esc(p.status)}</span>` : ''}</td>
     <td class="muted">${esc(p.club || '')}</td>
     <td class="num ${r.rank === 1 ? 'rank1' : ''}"><strong>${fmtScore(r.tournamentScore, prec)}</strong></td>
@@ -2055,41 +2100,7 @@ function renderBackups() {
         </div>
       </div>`);
 
-  const dcfg = discordState.config || {};
-  const isDemo = Boolean(t.config && t.config.demo);
-  const discordCard = `
-  <div class="card">
-    <h2>Post to Discord
-      <button type="button" class="qmark" data-help="discord"
-        aria-label="What is this?">?</button></h2>
-    <p class="small muted">Keeps one pairings post and one standings post in a
-      channel, editing them as the day goes on rather than adding a new message
-      each time.</p>
-    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
-      <b>do</b> go to the channel, coloured and labelled as a test — point the
-      webhook at a channel where made-up players are welcome.</div>` : ''}
-    <div class="grid two">
-      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
-        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
-          placeholder="https://discord.com/api/webhooks/…"
-          value="${esc(dcfg.url || '')}"></label>
-    </div>
-    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
-      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
-      channel and nothing else: it cannot read messages or see your members.</p>
-    <div class="issue warning">Your players' names leave this computer when you
-      post. The webhook URL is a password for that channel, so it is kept out of
-      your backup folder and out of restore points.</div>
-    <div class="btnrow">
-      <button class="primary" id="dcSave">Save</button>
-      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
-      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
-      <span class="small muted">${esc(discordState.last || discordBlockedReason()
-    || 'Saved. Posts update after each draw and each round closes.')}</span>
-    </div>
-  </div>`;
-
-  $('#backupsBody').innerHTML = folderCard + discordCard + `
+  $('#backupsBody').innerHTML = folderCard + `
   <div class="card">
     <h2>Download a single file</h2>
     <div class="btnrow">
@@ -2152,6 +2163,58 @@ function renderBackups() {
       });
     }
   }
+  const dlAll = $('#dlAll');
+  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
+
+  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
+  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
+}
+
+/* -------------------------------------------------------------- discord */
+
+/* The Discord page: one webhook, and the pairings and standings posts it
+ * keeps up to date. */
+function renderDiscord() {
+  const t = state.store.doc;
+  if (!t) return;
+  const dcfg = discordState.config || {};
+  const isDemo = Boolean(t.config && t.config.demo);
+  const discordCard = `
+  <div class="card">
+    <h2>Post to Discord
+      <button type="button" class="qmark" data-help="discord"
+        aria-label="What is this?">?</button></h2>
+    <p class="small muted">Keeps one pairings post and one standings post in a
+      channel, editing them as the day goes on rather than adding a new message
+      each time.</p>
+    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
+      <b>do</b> go to the channel, coloured and labelled as a test — point the
+      webhook at a channel where made-up players are welcome.</div>` : ''}
+    <div class="grid two">
+      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
+        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
+          placeholder="https://discord.com/api/webhooks/…"
+          value="${esc(dcfg.url || '')}"></label>
+    </div>
+    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
+      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
+      channel and nothing else: it cannot read messages or see your members.</p>
+    <div class="issue warning">Your players' names leave this computer when you
+      post. The webhook URL is a password for that channel, so it is kept out of
+      your backup folder and out of restore points.</div>
+    <div class="btnrow">
+      <button class="primary" id="dcSave">Save</button>
+      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
+      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
+      <span class="small muted">${esc(discordState.last || discordBlockedReason()
+    || 'Saved. Posts update after each draw and each round closes.')}</span>
+    </div>
+  </div>`;
+
+  $('#discordBody').innerHTML = discordCard;
+
   $('#dcSave').addEventListener('click', () => guard(async () => {
     const url = $('#dcUrl').value.trim();
     if (!url) { toast('Paste the webhook URL first.', 'warn'); return null; }
@@ -2182,13 +2245,6 @@ function renderBackups() {
     }),
   ));
 
-  const dlAll = $('#dlAll');
-  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
-
-  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
-  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
 }
 
 /* ------------------------------------------------------------ data load */
@@ -2360,7 +2416,7 @@ const CALLOUT_EDGE = 10; // smallest gap to the window edge
 
 /* The parts of the page the tutorial takes over. The callout is not among
  * them, so its own buttons keep working. */
-const LOCK_PARTS = ['header.top', 'nav.tabs', '#testBanner', 'main'];
+const LOCK_PARTS = ['header.top', '#sidenav', '#testBanner', 'main'];
 
 const clampTo = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
@@ -2690,13 +2746,83 @@ async function openTournament(id) {
 
 /* ---------------------------------------------------------------- init */
 
-function applyTheme(next) {
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
+/* How strong the text is: '' is the standard. Kept off the tournament: it is
+ * about this screen and these eyes. The room display follows it. */
+function applyText(next) {
+  document.documentElement.dataset.text = next;
+  if (display.win && !display.win.closed) display.win.document.documentElement.dataset.text = next;
+  try { localStorage.setItem('rt_text', next); } catch { /* private window */ }
 }
 
-function initTheme() {
-  document.documentElement.dataset.theme = localStorage.getItem('rt_theme') || '';
+function initText() {
+  let saved = '';
+  try { saved = localStorage.getItem('rt_text') || ''; } catch { /* private window */ }
+  document.documentElement.dataset.text = saved;
+}
+
+/* --------------------------------------------------------- navigation */
+
+const WIDE = '(min-width: 1000px)';
+const isWide = () => window.matchMedia(WIDE).matches;
+const navOpen = () => document.documentElement.classList.contains('nav-open');
+
+/** Open or close the pane. Only a choice made on a wide screen is remembered. */
+function setNav(open, { remember = true } = {}) {
+  document.documentElement.classList.toggle('nav-open', open);
+  $('#navToggle').setAttribute('aria-expanded', String(open));
+  if (remember && isWide()) {
+    try { localStorage.setItem('rt_nav', open ? 'open' : 'closed'); } catch { /* private window */ }
+  }
+}
+
+/** After picking a place: on a narrow screen the pane gets out of the way. */
+function navPicked() {
+  if (!isWide()) setNav(false, { remember: false });
+}
+
+/* The open event at the top of the pane, and which group is "now". */
+function renderNavEvent() {
+  const host = $('#navEvent');
+  const t = state.store.doc;
+  if (!t) {
+    host.innerHTML = '';
+    $$('.navgroup[data-phase]').forEach((g) => g.classList.remove('now'));
+    return;
+  }
+  const open = state.store.listRounds().find((r) => r.status !== 'complete');
+  const where = open ? `${open.label} in play`
+    : ({ setup: 'Setting up', finals: 'Finals' })[t.status] || 'Between hanchan';
+  host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
+    + eventProgress({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
+    + '<div><button type="button" id="switchBtn">Switch event</button></div>';
+  const phase = t.status === 'setup' && !open ? 'config' : 'event';
+  $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
+}
+
+function initNav() {
+  // The pane and the sticky banners start below the header, however it wraps.
+  const header = $('header.top');
+  const measure = () => document.documentElement.style
+    .setProperty('--head', `${header.offsetHeight}px`);
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header);
+
+  // Open beside the page on a wide screen, unless it was closed there last
+  // time; closed on a narrow one, where it would cover the page.
+  const saved = () => { try { return localStorage.getItem('rt_nav'); } catch { return null; } };
+  setNav(isWide() && saved() !== 'closed', { remember: false });
+  window.matchMedia(WIDE).addEventListener('change', (m) => {
+    setNav(m.matches && saved() !== 'closed', { remember: false });
+  });
+
+  $('#navToggle').addEventListener('click', () => setNav(!navOpen()));
+  $('#navScrim').addEventListener('click', () => setNav(false, { remember: false }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navOpen() && !isWide() && !$('#backdrop')) {
+      setNav(false, { remember: false });
+    }
+  });
+
 }
 
 /* -------------------------------------------------------------- discord */
@@ -2750,7 +2876,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
     if (!quiet) {
       discordState.last = blocked;
       toast(blocked, 'warn', 9000);
-      if (state.view === 'backups') render();
+      if (state.view === 'discord') render();
     }
     return;
   }
@@ -2805,7 +2931,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
       discordState.failing = err.message;
     }
   }
-  if (state.view === 'backups') render();
+  if (state.view === 'discord') render();
 }
 
 /* Discord rate limits a webhook, and a round of score entry fires many
@@ -2834,37 +2960,36 @@ function discordOnChange(kind) {
 
 const REPO = 'https://github.com/MilkJugg24/Mahjong-Tournament-System';
 
-/* The settings panel. Two tabs: how it looks, and what it is.
- *
- * Theme used to be a button in the header that cycled through three states
- * with only a toast to say which one you had landed on. Here the three are
- * laid out and the current one is marked, so it can be chosen rather than
- * cycled past. */
-function openSettings(tab = 'appearance') {
-  const theme = document.documentElement.dataset.theme || '';
+/* Settings and About share one panel. */
+function openSettings(tab = 'display') {
+  const strength = document.documentElement.dataset.text || '';
   const version = (typeof window !== 'undefined' && window.RT_VERSION) || 'dev';
   const on = (a, b) => (a === b ? ' on' : '');
 
   $('#dialog').innerHTML = `
-  <div id="backdrop">
+  <div class="sheet-backdrop" id="backdrop">
     <div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings">
       <header>
         <h2>Settings</h2>
         <button class="ghost" id="closeSettings" aria-label="Close">&times;</button>
       </header>
       <nav class="settabs" role="tablist">
-        <button role="tab" data-tab="appearance"${on(tab, 'appearance')}>Appearance</button>
+        <button role="tab" data-tab="display"${on(tab, 'display')}>Display</button>
         <button role="tab" data-tab="about"${on(tab, 'about')}>About</button>
       </nav>
 
-      <section class="setpane${on(tab, 'appearance')}" data-pane="appearance">
-        <p class="small muted">How the program looks on this computer. Remembered
-          in this browser; it changes nothing about your tournament.</p>
+      <section class="setpane${on(tab, 'display')}" data-pane="display">
+        <h3>Text strength</h3>
+        <p class="small muted">Softer text glows less and is easier on an OLED
+          screen left open all day. Stronger text is easier to read in a bright
+          room. The room display follows this too.</p>
         <div class="btnrow">
-          <button class="themeOpt${on(theme, '')}" data-theme="">Follow the system</button>
-          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Light</button>
-          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Dark</button>
+          <button class="textOpt${on(strength, 'soft')}" data-text="soft">Softer</button>
+          <button class="textOpt${on(strength, '')}" data-text="">Standard</button>
+          <button class="textOpt${on(strength, 'strong')}" data-text="strong">Stronger</button>
         </div>
+        <p class="small muted" style="margin-top:12px">Remembered in this browser.
+          It changes nothing about your tournament.</p>
       </section>
 
       <section class="setpane${on(tab, 'about')}" data-pane="about">
@@ -2877,7 +3002,8 @@ function openSettings(tab = 'appearance') {
           the document it came from are all there. MIT licensed.</p>
         <p class="small muted">Rules and worked examples from the World Riichi
           Championship 2025 rules. Format and paperwork from the American Riichi
-          Association's Tournament-in-a-Box guide.</p>
+          Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
+          riichi-mahjong-tiles, in the public domain.</p>
       </section>
     </div>
   </div>`;
@@ -2894,14 +3020,16 @@ function openSettings(tab = 'appearance') {
     openSettings(b.dataset.tab);
   }));
 
-  $$('#dialog .themeOpt').forEach((b) => b.addEventListener('click', () => {
-    applyTheme(b.dataset.theme);
-    openSettings('appearance');
+  $$('#dialog .textOpt').forEach((b) => b.addEventListener('click', () => {
+    applyText(b.dataset.text);
+    openSettings('display');
   }));
 }
 
 async function init() {
-  initTheme();
+  initText();
+  installLook();
+  initNav();
 
   const check = await persistence.check();
   state.storageOk = check.ok;
@@ -2925,10 +3053,11 @@ async function init() {
     discordState.config = await persistence.loadDiscord();
   } catch { /* no settings store yet */ }
 
-  $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => {
+  $$('nav.tabs button[data-view]').forEach((b) => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (b.dataset.view === 'standings') loadStandings();
     setView(b.dataset.view);
+    navPicked();
   }));
 
   initFieldHelp();
@@ -2937,13 +3066,18 @@ async function init() {
   setInterval(tickClocks, 1000);
 
   $('#helpBtn').addEventListener('click', () => {
+    navPicked();
     if (state.view === 'help') { setView(hasTournament() ? 'round' : 'home'); return; }
     setView('help');
   });
-  $('#tourBtn').addEventListener('click', () => guard(() => startTutorial()));
-  $('#settingsBtn').addEventListener('click', () => openSettings());
+  $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('display'); });
+  $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
 
-  $('#switchBtn').addEventListener('click', async () => {
+  // Rendered with the event, so listened for on the pane.
+  $('#navEvent').addEventListener('click', async (e) => {
+    if (!e.target.closest('#switchBtn')) return;
+    navPicked();
     state.store.doc = null;
     state.round = null;
     await loadTournaments();

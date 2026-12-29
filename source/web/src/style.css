@@ -1,53 +1,61 @@
-/* Mahjong Tournament System -- interface styles. */
+/* Mahjong Tournament System -- interface styles.
+ *
+ * Jade on a dark table. There is one look, and it is dark. Mahjong tiles are
+ * the one motif, drawn by look.js, and they always stand beside plain words.
+ *
+ * Text is off-white on a dark green-grey, never white on black. White on black
+ * is the pairing that glows and smears at the edges of letters, worst for
+ * readers with astigmatism, and it is hardest on an OLED screen, where every
+ * lit pixel wears a little and a page like this one stands still all day. So:
+ *
+ *   - body text is held near 11:1: well over the 7:1 of WCAG AAA, and well
+ *     under the 21:1 of white on black
+ *   - nothing is pure black, and nothing is brighter than the tile faces
+ *   - what is large is dim, and what is bright is small
+ *
+ * A test holds these. Settings offers softer and stronger text for eyes and
+ * screens that want it; those are in look.js, so the room display follows.
+ */
 
 :root {
-  color-scheme: light dark;
-  --bg: #f6f6f4;
-  --surface: #ffffff;
-  --surface-2: #f0f0ee;
-  --border: #d8d8d2;
-  --border-strong: #b8b8b0;
-  --text: #1a1a18;
-  --muted: #6b6b63;
-  --accent: #1f6f43;
-  --accent-text: #ffffff;
-  --accent-soft: #e4f0e9;
-  --danger: #a32020;
-  --danger-soft: #fbeaea;
-  --warn: #8a5a00;
-  --warn-soft: #fdf3e0;
-  --ok: #1f6f43;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-}
+  color-scheme: dark;
+  --bg: #111614;
+  --surface: #19201d;
+  --surface-2: #222b27;
+  --border: #2e3934;
+  --border-strong: #55645d;
+  --text: #cfcdc1;
+  --muted: #98a39b;
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #15171a;
-    --surface: #1d2024;
-    --surface-2: #24282d;
-    --border: #32373d;
-    --border-strong: #454b53;
-    --text: #e9eaec;
-    --muted: #9aa1aa;
-    --accent: #4bb97c;
-    --accent-text: #0c1a12;
-    --accent-soft: #1b2e23;
-    --danger: #f08b8b;
-    --danger-soft: #35201f;
-    --warn: #e0b057;
-    --warn-soft: #332a17;
-    --ok: #4bb97c;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #15171a; --surface: #1d2024; --surface-2: #24282d; --border: #32373d;
-  --border-strong: #454b53; --text: #e9eaec; --muted: #9aa1aa; --accent: #4bb97c;
-  --accent-text: #0c1a12; --accent-soft: #1b2e23; --danger: #f08b8b;
-  --danger-soft: #35201f; --warn: #e0b057; --warn-soft: #332a17; --ok: #4bb97c;
-  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  /* Jade: what you press, what is chosen, and what is right. */
+  --accent: #4fae86;
+  --accent-text: #0a1712;
+  --accent-soft: #1b3329;
+  --jade: #5dbb93;
+  --jade-soft: #1b3329;
+  --jade-deep: #2d7d5f;
+
+  /* Amber: waiting on you, and first place. */
+  --gold: #c79a4f;
+  --gold-text: #d6b06c;
+  --gold-soft: #2f2818;
+
+  --danger: #e3938a;
+  --danger-soft: #371f1e;
+
+  /* A tile: an off-white face, ink, and a jade back showing along its foot. */
+  --tile-face: #d6d3c5;
+  --tile-ink: #1a2723;
+  --tile-red: #a8372f;
+
+  --warn: var(--gold-text);
+  --warn-soft: var(--gold-soft);
+  --ok: var(--jade);
+  --ok-soft: var(--jade-soft);
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -71,25 +79,117 @@ header.top {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; white-space: nowrap; }
-.brand .tile { color: var(--accent); }
+.brand .mark { width: 1.05em; height: 1.35em; vertical-align: -.3em; margin-right: .15em; }
+.brand .mark .back { fill: var(--jade-deep); }
+.brand .mark .face { fill: var(--tile-face); }
+.brand .mark .ch { fill: var(--tile-red); }
 .top .event-name { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .spacer { flex: 1 1 auto; }
 
-nav.tabs {
-  display: flex; gap: 2px; overflow-x: auto; padding: 0 8px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  position: sticky; top: 53px; z-index: 29;
-  scrollbar-width: none;
+/* The navigation pane.
+ *
+ * Every place in the program, in one pane on the left, grouped by what it is
+ * for: configuring the event, running it, and the extras -- backups, print,
+ * Discord. The group that fits the event's state is marked "now", so at a
+ * glance you know where to be. The tutorial, help, settings and about sit at
+ * its foot.
+ *
+ * On a wide screen the pane sits beside the page and pushes it over; closing
+ * it is remembered. On a narrow one it slides over the page with a scrim
+ * behind it, and closes again once you have picked where to go.
+ *
+ * --head is the header's height, measured in initNav(), so the pane and the
+ * sticky banners start just below it however the header wraps.
+ */
+:root { --head: 54px; --pane: 236px; }
+
+.navtoggle {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 34px; padding: 0; margin-left: -6px;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text);
+  cursor: pointer;
 }
-nav.tabs::-webkit-scrollbar { display: none; }
-nav.tabs button {
-  appearance: none; border: 0; background: none; color: var(--muted);
-  font: inherit; font-size: .94rem; padding: 11px 13px; cursor: pointer;
-  border-bottom: 2px solid transparent; white-space: nowrap;
+.navtoggle:hover { background: var(--surface-2); border-color: var(--border); }
+.navtoggle .bars { display: flex; flex-direction: column; gap: 4px; width: 19px; }
+.navtoggle .bars i { display: block; height: 2px; border-radius: 1px; background: currentColor; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
 }
-nav.tabs button:hover { color: var(--text); }
-nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+#sidenav {
+  position: fixed; top: var(--head); left: 0; bottom: 0; width: var(--pane); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 10px 14px; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  transform: translateX(-100%); visibility: hidden;
+}
+html.nav-open #sidenav { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  #sidenav { transition: transform .2s ease, visibility .2s; }
+}
+
+nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs button, .navitem {
+  appearance: none; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .94rem; color: var(--text);
+  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+}
+nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
+nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
+  background: var(--accent-soft); color: var(--jade); font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
+
+.navgroup {
+  display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted);
+}
+.navgroup.now::after {
+  content: 'now'; padding: 0 7px; border-radius: 999px;
+  font-size: .64rem; letter-spacing: .06em;
+  color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
+}
+
+/* The open event: its name, where it stands, its hanchan, and the way out. */
+.navevent {
+  margin: 6px 2px 0; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2);
+}
+.navevent:empty { display: none; }
+.navevent .nm { font-weight: 700; overflow-wrap: anywhere; }
+.navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
+.navevent .prow { font-size: 1.05rem; }
+.navevent #switchBtn {
+  appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
+  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+}
+
+.navapp {
+  margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+
+#navScrim { display: none; }
+
+/* Wide: beside the page. The page keeps its centre while there is room for
+ * it, and moves over only as far as it must. */
+@media (min-width: 1000px) {
+  html.nav-open main {
+    margin-left: max(var(--pane), calc((100vw - 1180px) / 2));
+  }
+  html.nav-open #testBanner, html.nav-open #backupBanner { margin-left: var(--pane); }
+}
+/* Narrow: over the page. */
+@media (max-width: 999px) {
+  html.nav-open #navScrim {
+    display: block; position: fixed; inset: var(--head) 0 0 0; z-index: 39;
+    background: rgba(0, 0, 0, .4);
+  }
+}
 
 main { padding: 16px; max-width: 1180px; margin: 0 auto; }
 section.view { display: none; }
@@ -122,7 +222,8 @@ label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
 label.field > span .hint { font-weight: 400; }
 
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"],
+input[type="password"], select, textarea {
   width: 100%; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px;
 }
@@ -140,16 +241,15 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--border-strong); filter: brightness(1.04); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--jade-deep); }
 button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 button.ghost { background: transparent; border-color: var(--border); color: var(--muted); padding: 7px 12px; }
 button.ghost:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
-header.top button.ghost { border-color: transparent; }
-header.top button.ghost:hover { border-color: var(--border); }
 button.big { padding: 13px 22px; font-size: 1.02rem; }
 .btnrow { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 
-a { color: var(--accent); }
+a { color: var(--jade); }
 
 /* -------------------------------------------------------------- tables */
 
@@ -164,7 +264,7 @@ table.data td.num, table.data th.num { text-align: right; font-family: var(--mon
 table.data tbody tr:hover { background: var(--surface-2); }
 table.data tr.me { background: var(--accent-soft); }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.rank1 { font-weight: 700; color: var(--accent); }
+.rank1 { font-weight: 700; color: var(--gold-text); }
 
 /* --------------------------------------------------------------- chips */
 
@@ -174,7 +274,7 @@ table.data tr.me { background: var(--accent-soft); }
   border: 1px solid var(--border-strong); color: var(--muted); background: var(--surface-2);
   text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
 }
-.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--accent-soft); }
+.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
 .chip.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
 .chip.bad { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 
@@ -211,20 +311,22 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 .tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .tcard {
-  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border-strong);
+  background: var(--surface); border: 1px solid var(--border);
+  /* Standing like a tile, on a foot whose colour says how the table stands. */
+  border-bottom: 4px solid var(--border-strong);
   border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left;
   display: block; width: 100%; font: inherit; color: var(--text);
 }
 .tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .tcard.free { border-style: dashed; cursor: default; color: var(--muted); }
 .tcard.free:hover { border-color: var(--border); box-shadow: none; }
-.tcard.entered { border-left-color: var(--warn); }
-.tcard.verified { border-left-color: var(--ok); }
+.tcard.entered { border-bottom-color: var(--gold); }
+.tcard.verified { border-bottom-color: var(--accent); }
 .tcard .thead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
 .tcard .tnum { font-weight: 700; font-size: 1.02rem; }
 .tcard ul { list-style: none; margin: 0; padding: 0; }
-.tcard li { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; font-size: .92rem; }
-.tcard li .w { font-family: var(--mono); font-weight: 700; color: var(--muted); width: 1.2em; flex: none; }
+.tcard li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .92rem; }
+.tcard li .w { flex: none; display: inline-flex; align-items: center; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcard li .sc { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .tcard li .hs { font-family: var(--mono); font-weight: 600; min-width: 3.4em; text-align: right; }
@@ -257,18 +359,20 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 @media (min-width: 700px) { .sheet { border-radius: 14px; } }
 .sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .sheet-actions {
-  position: sticky; bottom: 0; background: var(--surface); padding: 11px 0 2px;
-  margin-top: 4px; border-top: 1px solid var(--border); z-index: 2;
+  /* Down over the sheet's own bottom padding, or a strip of what is
+   * scrolling behind shows beneath the buttons. */
+  position: sticky; bottom: -18px; background: var(--surface); padding: 11px 0 18px;
+  margin: 4px 0 -18px; border-top: 1px solid var(--border); z-index: 2;
 }
 .sheet header h2 { margin: 0; }
 
 /* -------------------------------------------------- score entry layout */
 
 .entry-row {
-  display: grid; grid-template-columns: 2.2em 1fr 7.5em; gap: 10px;
+  display: grid; grid-template-columns: 3.3em 1fr 7.5em; gap: 10px;
   align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border);
 }
-.entry-row .wind { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--accent); text-align: center; }
+.entry-row .wind { display: flex; align-items: center; font-size: 1.15rem; }
 .entry-row .who { min-width: 0; }
 .entry-row .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-row .who .meta { font-size: .78rem; color: var(--muted); }
@@ -276,10 +380,10 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 .checksum {
   margin: 14px 0; padding: 11px 13px; border-radius: var(--radius);
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px;
   border: 1px solid var(--border-strong); background: var(--surface-2); font-weight: 600;
 }
-.checksum.good { border-color: var(--ok); background: var(--accent-soft); color: var(--ok); }
+.checksum.good { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
 .checksum.bad { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 .checksum .v { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
@@ -306,7 +410,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .empty h3 { color: var(--text); }
 
 details.adv { margin-top: 8px; }
-details.adv > summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 500; padding: 6px 0; }
+details.adv > summary { cursor: pointer; color: var(--jade); font-size: .9rem; font-weight: 500; padding: 6px 0; }
 
 hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
@@ -317,13 +421,12 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .card { padding: 13px; }
-  nav.tabs { top: 49px; }
-  .entry-row { grid-template-columns: 1.8em 1fr 6.5em; gap: 7px; }
+  .entry-row { grid-template-columns: 3.3em 1fr 6.5em; gap: 7px; }
 }
 
 /* ------------------------------------------------- help, and the tutorial */
 
-.issue.ok { color: var(--ok); background: var(--accent-soft); border-color: var(--ok); }
+.issue.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
 
 table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88rem; }
 
@@ -332,12 +435,12 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
   display: inline-flex; align-items: center; justify-content: center;
   width: 17px; height: 17px; padding: 0; margin-left: 2px;
   border: 1px solid var(--border-strong); border-radius: 50%;
-  background: var(--surface-2); color: var(--muted);
+  background: transparent; color: var(--jade);
   font-size: .72rem; font-weight: 700; line-height: 1; cursor: help;
   vertical-align: middle;
 }
 .qmark:hover, .qmark:focus-visible {
-  border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+  border-color: var(--accent); background: var(--accent-soft);
 }
 
 #helpPop { display: none; }
@@ -475,7 +578,7 @@ pre.helpcode {
 .tutorial-preview { margin: 0 0 8px; }
 .tut-foot { display: flex; align-items: center; gap: 7px; }
 .tut-foot button { padding: 4px 10px; font-size: .78rem; }
-.tut-bar { width: 86px; height: 5px; }
+.tut-bar { width: 86px; height: 5px; accent-color: var(--accent); }
 
 @media (max-width: 760px) {
   .tut-bar { display: none; }
@@ -614,15 +717,15 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 .setpane { display: none; }
 .setpane.on { display: block; }
 .setpane p { line-height: 1.5; }
-.setpane a { color: var(--accent); word-break: break-all; }
+.setpane a { color: var(--jade); word-break: break-all; }
 
-/* The theme choices, with the current one marked rather than cycled past. */
-.themeOpt {
+/* The text strengths, with the current one marked. */
+.textOpt {
   padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px;
   background: var(--surface); color: var(--text); cursor: pointer; font-size: .9rem;
 }
-.themeOpt:hover { border-color: var(--accent); }
-.themeOpt.on {
+.textOpt:hover { border-color: var(--accent); }
+.textOpt.on {
   border-color: var(--accent); background: var(--accent-soft);
   color: var(--accent); font-weight: 600;
 }
@@ -633,7 +736,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
  * dismissible: the point is that it cannot be mistaken for a live event. */
 #testBanner { display: none; }
 #testBanner.on {
-  display: block; position: sticky; top: 92px; z-index: 28;
+  display: block; position: sticky; top: var(--head); z-index: 28;
   padding: 7px 16px; font-size: .88rem;
   color: var(--warn); background: var(--warn-soft);
   border-bottom: 1px solid var(--warn);
@@ -664,3 +767,36 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 
 label.field.check > span:first-child { display: flex; align-items: center; gap: 7px; }
 label.field.check input[type="checkbox"] { width: auto; margin: 0; }
+
+/* ------------------------------------------------------------- the look */
+
+/* The header stands on a jade foot, as the table cards and tiles do. */
+header.top { border-bottom: 2px solid var(--jade-deep); }
+
+/* Where a table stands: a tile face down while it is to be played, face up
+ * once its scores are in, ticked once they are checked. The word is beside it. */
+.tstat {
+  display: inline-flex; align-items: center; gap: .45em; white-space: nowrap;
+  font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted);
+}
+.tstat .st { width: 1.2em; height: 1.5em; }
+.tstat.entered { color: var(--gold-text); }
+.tstat.verified { color: var(--jade); }
+
+/* The event's hanchan as tiles, and the count in words. */
+.evprogress { margin: 0 0 10px; font-size: 1.3rem; line-height: 1; }
+.evprogress:empty { display: none; }
+.lcount { margin-left: .6em; font-size: .8rem; color: var(--muted); }
+.navevent .lcount { display: block; margin: 3px 0 0; }
+
+.checksum .lbl { flex: 1 1 auto; }
+
+/* The top three, by the colour of the number. */
+.rank2 { font-weight: 700; color: #b4beb9; }
+.rank3 { font-weight: 700; color: #c48f66; }
+.chip.champ { color: var(--accent-text); background: var(--gold-text); border-color: var(--gold-text); margin-left: .5em; }
+
+/* Below the cut: still readable, but plainly not in the running. */
+table.data tr.cutrow td { border-bottom: 1px dashed var(--border-strong); background: var(--surface-2); }
+table.data tr.below-cut td { color: var(--muted); }

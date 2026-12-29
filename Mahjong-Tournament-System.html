@@ -10,88 +10,97 @@
 
   WHAT IS IN HERE
 
-    This page is the whole program: 13 source files inlined in the order
+    This page is the whole program: 14 source files inlined in the order
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line    854  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1082  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   1849  Seating and pairing engine.
-    RT:FILE store.js     line   2489  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4086  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   4854  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5091  Printable pages.
-    RT:FILE discord.js   line   5411  Posting pairings and standings to a Discord channel.
-    RT:FILE display.js   line   5727  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6092  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   6406  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   6532  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   6999  The browser interface.
+    RT:FILE rational.js  line   1014  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1242  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2009  Seating and pairing engine.
+    RT:FILE store.js     line   2649  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4246  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5014  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5257  Printable pages.
+    RT:FILE discord.js   line   5577  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   5893  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6096  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6551  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   6865  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   6991  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7458  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
     it stands on.
 -->
 
-<html lang="en" data-theme="">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mahjong Tournament System</title>
 <meta name="description" content="Run a Riichi Mahjong tournament: players, seating, scores, standings and CSV backups. Works offline.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%231f6f43'/%3E%3Crect x='7' y='5' width='18' height='22' rx='3' fill='%23fff'/%3E%3Ccircle cx='16' cy='12' r='3' fill='%231f6f43'/%3E%3Crect x='12' y='18' width='8' height='2.5' rx='1.2' fill='%231f6f43'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='28' rx='4' fill='%232d7d5f'/%3E%3Crect x='4' y='0' width='24' height='28' rx='4' fill='%23d6d3c5'/%3E%3Cg fill='%23a8372f' fill-rule='evenodd' transform='translate(5 1.4) scale(.22 .185)'%3E%3Cpath d='M79.3 28.8C57.2 34.7 48.6 36.6 20.2 44C18.3 44 14.3 43.7 12.5 40.7C10.8 38.6 9.1 40.9 9.1 43.1C9.3 46 9.4 48.5 10.7 49.9C18.4 57 21.1 64.6 22.2 73.3C22.1 75.1 20.6 76.8 23.3 76.7C26.1 76.5 53.3 74.3 73.3 76.1C74.9 76.3 75.2 74.8 75.1 74.2C74.2 69 83.8 52.4 87 45.6C87.6 44.2 91.2 44 91.9 43.8C91.9 43.8 92.9 43.2 92.3 42.4C88.5 37.7 80.6 28.4 79.3 28.8ZM71.7 41.2C75 41.2 76.5 42.1 75.2 44.2C71.3 52.1 66.6 67.6 65.2 67.4C43.4 67.2 33.9 68.8 31.8 68.1C31 67.8 29.8 59.3 24.9 53.1C24.1 52.2 24.4 51.5 25.7 51.1C33 49.5 61.2 41.1 71.7 41.2Z'/%3E%3Cpath d='M36.6 10.1C36.7 11.2 36.5 13.4 38.3 14.1C39.8 14.2 43.6 17.2 42.9 21.8C42.9 72.9 43.8 76.2 43 115.7C41.4 130 44.8 137.6 45.9 139.3C46.7 141.1 47.6 140.8 48 139.7C51.5 130 53 136.3 52 111.8C51.8 71 51.2 26 57.1 22.7C59.5 20.8 62.6 14.9 61.9 13.5C62.7 12.2 48.1 -1.2 46.9 0.1C44.9 2.3 36.9 6 36.6 10.1Z'/%3E%3C/g%3E%3C/svg%3E">
 <script>/* RT:VERSION */window.RT_VERSION = '0.3.1';</script>
 <style>
-/* Mahjong Tournament System -- interface styles. */
+/* Mahjong Tournament System -- interface styles.
+ *
+ * Jade on a dark table. There is one look, and it is dark. Mahjong tiles are
+ * the one motif, drawn by look.js, and they always stand beside plain words.
+ *
+ * Text is off-white on a dark green-grey, never white on black. White on black
+ * is the pairing that glows and smears at the edges of letters, worst for
+ * readers with astigmatism, and it is hardest on an OLED screen, where every
+ * lit pixel wears a little and a page like this one stands still all day. So:
+ *
+ *   - body text is held near 11:1: well over the 7:1 of WCAG AAA, and well
+ *     under the 21:1 of white on black
+ *   - nothing is pure black, and nothing is brighter than the tile faces
+ *   - what is large is dim, and what is bright is small
+ *
+ * A test holds these. Settings offers softer and stronger text for eyes and
+ * screens that want it; those are in look.js, so the room display follows.
+ */
 
 :root {
-  color-scheme: light dark;
-  --bg: #f6f6f4;
-  --surface: #ffffff;
-  --surface-2: #f0f0ee;
-  --border: #d8d8d2;
-  --border-strong: #b8b8b0;
-  --text: #1a1a18;
-  --muted: #6b6b63;
-  --accent: #1f6f43;
-  --accent-text: #ffffff;
-  --accent-soft: #e4f0e9;
-  --danger: #a32020;
-  --danger-soft: #fbeaea;
-  --warn: #8a5a00;
-  --warn-soft: #fdf3e0;
-  --ok: #1f6f43;
-  --radius: 10px;
-  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
-  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-}
+  color-scheme: dark;
+  --bg: #111614;
+  --surface: #19201d;
+  --surface-2: #222b27;
+  --border: #2e3934;
+  --border-strong: #55645d;
+  --text: #cfcdc1;
+  --muted: #98a39b;
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #15171a;
-    --surface: #1d2024;
-    --surface-2: #24282d;
-    --border: #32373d;
-    --border-strong: #454b53;
-    --text: #e9eaec;
-    --muted: #9aa1aa;
-    --accent: #4bb97c;
-    --accent-text: #0c1a12;
-    --accent-soft: #1b2e23;
-    --danger: #f08b8b;
-    --danger-soft: #35201f;
-    --warn: #e0b057;
-    --warn-soft: #332a17;
-    --ok: #4bb97c;
-    --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #15171a; --surface: #1d2024; --surface-2: #24282d; --border: #32373d;
-  --border-strong: #454b53; --text: #e9eaec; --muted: #9aa1aa; --accent: #4bb97c;
-  --accent-text: #0c1a12; --accent-soft: #1b2e23; --danger: #f08b8b;
-  --danger-soft: #35201f; --warn: #e0b057; --warn-soft: #332a17; --ok: #4bb97c;
-  --shadow: 0 1px 2px rgba(0,0,0,.4), 0 6px 20px rgba(0,0,0,.35);
+  /* Jade: what you press, what is chosen, and what is right. */
+  --accent: #4fae86;
+  --accent-text: #0a1712;
+  --accent-soft: #1b3329;
+  --jade: #5dbb93;
+  --jade-soft: #1b3329;
+  --jade-deep: #2d7d5f;
+
+  /* Amber: waiting on you, and first place. */
+  --gold: #c79a4f;
+  --gold-text: #d6b06c;
+  --gold-soft: #2f2818;
+
+  --danger: #e3938a;
+  --danger-soft: #371f1e;
+
+  /* A tile: an off-white face, ink, and a jade back showing along its foot. */
+  --tile-face: #d6d3c5;
+  --tile-ink: #1a2723;
+  --tile-red: #a8372f;
+
+  --warn: var(--gold-text);
+  --warn-soft: var(--gold-soft);
+  --ok: var(--jade);
+  --ok-soft: var(--jade-soft);
+
+  --radius: 10px;
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
+  --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 }
 
 * { box-sizing: border-box; }
@@ -115,25 +124,117 @@ header.top {
   display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
 }
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; white-space: nowrap; }
-.brand .tile { color: var(--accent); }
+.brand .mark { width: 1.05em; height: 1.35em; vertical-align: -.3em; margin-right: .15em; }
+.brand .mark .back { fill: var(--jade-deep); }
+.brand .mark .face { fill: var(--tile-face); }
+.brand .mark .ch { fill: var(--tile-red); }
 .top .event-name { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .spacer { flex: 1 1 auto; }
 
-nav.tabs {
-  display: flex; gap: 2px; overflow-x: auto; padding: 0 8px;
-  background: var(--surface); border-bottom: 1px solid var(--border);
-  position: sticky; top: 53px; z-index: 29;
-  scrollbar-width: none;
+/* The navigation pane.
+ *
+ * Every place in the program, in one pane on the left, grouped by what it is
+ * for: configuring the event, running it, and the extras -- backups, print,
+ * Discord. The group that fits the event's state is marked "now", so at a
+ * glance you know where to be. The tutorial, help, settings and about sit at
+ * its foot.
+ *
+ * On a wide screen the pane sits beside the page and pushes it over; closing
+ * it is remembered. On a narrow one it slides over the page with a scrim
+ * behind it, and closes again once you have picked where to go.
+ *
+ * --head is the header's height, measured in initNav(), so the pane and the
+ * sticky banners start just below it however the header wraps.
+ */
+:root { --head: 54px; --pane: 236px; }
+
+.navtoggle {
+  appearance: none; display: inline-flex; align-items: center; justify-content: center;
+  width: 38px; height: 34px; padding: 0; margin-left: -6px;
+  border: 1px solid transparent; border-radius: 8px; background: none; color: var(--text);
+  cursor: pointer;
 }
-nav.tabs::-webkit-scrollbar { display: none; }
-nav.tabs button {
-  appearance: none; border: 0; background: none; color: var(--muted);
-  font: inherit; font-size: .94rem; padding: 11px 13px; cursor: pointer;
-  border-bottom: 2px solid transparent; white-space: nowrap;
+.navtoggle:hover { background: var(--surface-2); border-color: var(--border); }
+.navtoggle .bars { display: flex; flex-direction: column; gap: 4px; width: 19px; }
+.navtoggle .bars i { display: block; height: 2px; border-radius: 1px; background: currentColor; }
+.sr {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
 }
-nav.tabs button:hover { color: var(--text); }
-nav.tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
+
+#sidenav {
+  position: fixed; top: var(--head); left: 0; bottom: 0; width: var(--pane); z-index: 40;
+  display: flex; flex-direction: column; gap: 2px;
+  padding: 10px 10px 14px; overflow-y: auto;
+  background: var(--surface); border-right: 1px solid var(--border);
+  transform: translateX(-100%); visibility: hidden;
+}
+html.nav-open #sidenav { transform: none; visibility: visible; }
+@media (prefers-reduced-motion: no-preference) {
+  #sidenav { transition: transform .2s ease, visibility .2s; }
+}
+
+nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs button, .navitem {
+  appearance: none; border: 0; background: none; text-align: left;
+  font: inherit; font-size: .94rem; color: var(--text);
+  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+}
+nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
+nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
+  background: var(--accent-soft); color: var(--jade); font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
+}
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
+
+.navgroup {
+  display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
+  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  color: var(--muted);
+}
+.navgroup.now::after {
+  content: 'now'; padding: 0 7px; border-radius: 999px;
+  font-size: .64rem; letter-spacing: .06em;
+  color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
+}
+
+/* The open event: its name, where it stands, its hanchan, and the way out. */
+.navevent {
+  margin: 6px 2px 0; padding: 9px 11px;
+  border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2);
+}
+.navevent:empty { display: none; }
+.navevent .nm { font-weight: 700; overflow-wrap: anywhere; }
+.navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
+.navevent .prow { font-size: 1.05rem; }
+.navevent #switchBtn {
+  appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
+  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+}
+
+.navapp {
+  margin-top: auto; padding-top: 4px; border-top: 1px solid var(--border);
+  display: flex; flex-direction: column; gap: 2px;
+}
+
+#navScrim { display: none; }
+
+/* Wide: beside the page. The page keeps its centre while there is room for
+ * it, and moves over only as far as it must. */
+@media (min-width: 1000px) {
+  html.nav-open main {
+    margin-left: max(var(--pane), calc((100vw - 1180px) / 2));
+  }
+  html.nav-open #testBanner, html.nav-open #backupBanner { margin-left: var(--pane); }
+}
+/* Narrow: over the page. */
+@media (max-width: 999px) {
+  html.nav-open #navScrim {
+    display: block; position: fixed; inset: var(--head) 0 0 0; z-index: 39;
+    background: rgba(0, 0, 0, .4);
+  }
+}
 
 main { padding: 16px; max-width: 1180px; margin: 0 auto; }
 section.view { display: none; }
@@ -166,7 +267,8 @@ label.field { display: block; margin-bottom: 12px; }
 label.field > span { display: block; font-size: .85rem; color: var(--muted); margin-bottom: 4px; font-weight: 500; }
 label.field > span .hint { font-weight: 400; }
 
-input[type="text"], input[type="search"], input[type="number"], input[type="email"], select, textarea {
+input[type="text"], input[type="search"], input[type="number"], input[type="email"],
+input[type="password"], select, textarea {
   width: 100%; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-strong); border-radius: 8px; padding: 9px 11px;
 }
@@ -184,16 +286,15 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--border-strong); filter: brightness(1.04); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--jade-deep); }
 button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 button.ghost { background: transparent; border-color: var(--border); color: var(--muted); padding: 7px 12px; }
 button.ghost:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
-header.top button.ghost { border-color: transparent; }
-header.top button.ghost:hover { border-color: var(--border); }
 button.big { padding: 13px 22px; font-size: 1.02rem; }
 .btnrow { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
 
-a { color: var(--accent); }
+a { color: var(--jade); }
 
 /* -------------------------------------------------------------- tables */
 
@@ -208,7 +309,7 @@ table.data td.num, table.data th.num { text-align: right; font-family: var(--mon
 table.data tbody tr:hover { background: var(--surface-2); }
 table.data tr.me { background: var(--accent-soft); }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
-.rank1 { font-weight: 700; color: var(--accent); }
+.rank1 { font-weight: 700; color: var(--gold-text); }
 
 /* --------------------------------------------------------------- chips */
 
@@ -218,7 +319,7 @@ table.data tr.me { background: var(--accent-soft); }
   border: 1px solid var(--border-strong); color: var(--muted); background: var(--surface-2);
   text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
 }
-.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--accent-soft); }
+.chip.ok { color: var(--ok); border-color: var(--ok); background: var(--ok-soft); }
 .chip.warn { color: var(--warn); border-color: var(--warn); background: var(--warn-soft); }
 .chip.bad { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 
@@ -255,20 +356,22 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 .tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .tcard {
-  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border-strong);
+  background: var(--surface); border: 1px solid var(--border);
+  /* Standing like a tile, on a foot whose colour says how the table stands. */
+  border-bottom: 4px solid var(--border-strong);
   border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left;
   display: block; width: 100%; font: inherit; color: var(--text);
 }
 .tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .tcard.free { border-style: dashed; cursor: default; color: var(--muted); }
 .tcard.free:hover { border-color: var(--border); box-shadow: none; }
-.tcard.entered { border-left-color: var(--warn); }
-.tcard.verified { border-left-color: var(--ok); }
+.tcard.entered { border-bottom-color: var(--gold); }
+.tcard.verified { border-bottom-color: var(--accent); }
 .tcard .thead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
 .tcard .tnum { font-weight: 700; font-size: 1.02rem; }
 .tcard ul { list-style: none; margin: 0; padding: 0; }
-.tcard li { display: flex; gap: 8px; align-items: baseline; padding: 2px 0; font-size: .92rem; }
-.tcard li .w { font-family: var(--mono); font-weight: 700; color: var(--muted); width: 1.2em; flex: none; }
+.tcard li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .92rem; }
+.tcard li .w { flex: none; display: inline-flex; align-items: center; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcard li .sc { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .tcard li .hs { font-family: var(--mono); font-weight: 600; min-width: 3.4em; text-align: right; }
@@ -301,18 +404,20 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 @media (min-width: 700px) { .sheet { border-radius: 14px; } }
 .sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .sheet-actions {
-  position: sticky; bottom: 0; background: var(--surface); padding: 11px 0 2px;
-  margin-top: 4px; border-top: 1px solid var(--border); z-index: 2;
+  /* Down over the sheet's own bottom padding, or a strip of what is
+   * scrolling behind shows beneath the buttons. */
+  position: sticky; bottom: -18px; background: var(--surface); padding: 11px 0 18px;
+  margin: 4px 0 -18px; border-top: 1px solid var(--border); z-index: 2;
 }
 .sheet header h2 { margin: 0; }
 
 /* -------------------------------------------------- score entry layout */
 
 .entry-row {
-  display: grid; grid-template-columns: 2.2em 1fr 7.5em; gap: 10px;
+  display: grid; grid-template-columns: 3.3em 1fr 7.5em; gap: 10px;
   align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border);
 }
-.entry-row .wind { font-family: var(--mono); font-weight: 700; font-size: 1.1rem; color: var(--accent); text-align: center; }
+.entry-row .wind { display: flex; align-items: center; font-size: 1.15rem; }
 .entry-row .who { min-width: 0; }
 .entry-row .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-row .who .meta { font-size: .78rem; color: var(--muted); }
@@ -320,10 +425,10 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 .checksum {
   margin: 14px 0; padding: 11px 13px; border-radius: var(--radius);
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
+  display: flex; align-items: center; gap: 10px;
   border: 1px solid var(--border-strong); background: var(--surface-2); font-weight: 600;
 }
-.checksum.good { border-color: var(--ok); background: var(--accent-soft); color: var(--ok); }
+.checksum.good { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
 .checksum.bad { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
 .checksum .v { font-family: var(--mono); font-variant-numeric: tabular-nums; }
 
@@ -350,7 +455,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .empty h3 { color: var(--text); }
 
 details.adv { margin-top: 8px; }
-details.adv > summary { cursor: pointer; color: var(--accent); font-size: .9rem; font-weight: 500; padding: 6px 0; }
+details.adv > summary { cursor: pointer; color: var(--jade); font-size: .9rem; font-weight: 500; padding: 6px 0; }
 
 hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 
@@ -361,13 +466,12 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .card { padding: 13px; }
-  nav.tabs { top: 49px; }
-  .entry-row { grid-template-columns: 1.8em 1fr 6.5em; gap: 7px; }
+  .entry-row { grid-template-columns: 3.3em 1fr 6.5em; gap: 7px; }
 }
 
 /* ------------------------------------------------- help, and the tutorial */
 
-.issue.ok { color: var(--ok); background: var(--accent-soft); border-color: var(--ok); }
+.issue.ok { color: var(--ok); background: var(--ok-soft); border-color: var(--ok); }
 
 table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88rem; }
 
@@ -376,12 +480,12 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
   display: inline-flex; align-items: center; justify-content: center;
   width: 17px; height: 17px; padding: 0; margin-left: 2px;
   border: 1px solid var(--border-strong); border-radius: 50%;
-  background: var(--surface-2); color: var(--muted);
+  background: transparent; color: var(--jade);
   font-size: .72rem; font-weight: 700; line-height: 1; cursor: help;
   vertical-align: middle;
 }
 .qmark:hover, .qmark:focus-visible {
-  border-color: var(--accent); color: var(--accent); background: var(--accent-soft);
+  border-color: var(--accent); background: var(--accent-soft);
 }
 
 #helpPop { display: none; }
@@ -519,7 +623,7 @@ pre.helpcode {
 .tutorial-preview { margin: 0 0 8px; }
 .tut-foot { display: flex; align-items: center; gap: 7px; }
 .tut-foot button { padding: 4px 10px; font-size: .78rem; }
-.tut-bar { width: 86px; height: 5px; }
+.tut-bar { width: 86px; height: 5px; accent-color: var(--accent); }
 
 @media (max-width: 760px) {
   .tut-bar { display: none; }
@@ -658,15 +762,15 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 .setpane { display: none; }
 .setpane.on { display: block; }
 .setpane p { line-height: 1.5; }
-.setpane a { color: var(--accent); word-break: break-all; }
+.setpane a { color: var(--jade); word-break: break-all; }
 
-/* The theme choices, with the current one marked rather than cycled past. */
-.themeOpt {
+/* The text strengths, with the current one marked. */
+.textOpt {
   padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px;
   background: var(--surface); color: var(--text); cursor: pointer; font-size: .9rem;
 }
-.themeOpt:hover { border-color: var(--accent); }
-.themeOpt.on {
+.textOpt:hover { border-color: var(--accent); }
+.textOpt.on {
   border-color: var(--accent); background: var(--accent-soft);
   color: var(--accent); font-weight: 600;
 }
@@ -677,7 +781,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
  * dismissible: the point is that it cannot be mistaken for a live event. */
 #testBanner { display: none; }
 #testBanner.on {
-  display: block; position: sticky; top: 92px; z-index: 28;
+  display: block; position: sticky; top: var(--head); z-index: 28;
   padding: 7px 16px; font-size: .88rem;
   color: var(--warn); background: var(--warn-soft);
   border-bottom: 1px solid var(--warn);
@@ -709,30 +813,78 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 label.field.check > span:first-child { display: flex; align-items: center; gap: 7px; }
 label.field.check input[type="checkbox"] { width: auto; margin: 0; }
 
+/* ------------------------------------------------------------- the look */
+
+/* The header stands on a jade foot, as the table cards and tiles do. */
+header.top { border-bottom: 2px solid var(--jade-deep); }
+
+/* Where a table stands: a tile face down while it is to be played, face up
+ * once its scores are in, ticked once they are checked. The word is beside it. */
+.tstat {
+  display: inline-flex; align-items: center; gap: .45em; white-space: nowrap;
+  font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  color: var(--muted);
+}
+.tstat .st { width: 1.2em; height: 1.5em; }
+.tstat.entered { color: var(--gold-text); }
+.tstat.verified { color: var(--jade); }
+
+/* The event's hanchan as tiles, and the count in words. */
+.evprogress { margin: 0 0 10px; font-size: 1.3rem; line-height: 1; }
+.evprogress:empty { display: none; }
+.lcount { margin-left: .6em; font-size: .8rem; color: var(--muted); }
+.navevent .lcount { display: block; margin: 3px 0 0; }
+
+.checksum .lbl { flex: 1 1 auto; }
+
+/* The top three, by the colour of the number. */
+.rank2 { font-weight: 700; color: #b4beb9; }
+.rank3 { font-weight: 700; color: #c48f66; }
+.chip.champ { color: var(--accent-text); background: var(--gold-text); border-color: var(--gold-text); margin-left: .5em; }
+
+/* Below the cut: still readable, but plainly not in the running. */
+table.data tr.cutrow td { border-bottom: 1px dashed var(--border-strong); background: var(--surface-2); }
+table.data tr.below-cut td { color: var(--muted); }
+
 </style>
 </head>
 <body>
 
 <header class="top">
-  <span class="brand"><span class="tile">&#x1F004;</span> Mahjong Tournament System</span>
+  <button type="button" class="navtoggle" id="navToggle" aria-controls="sidenav"
+    aria-expanded="false" title="Menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span></button>
+  <span class="brand"><svg class="mark" viewBox="0 0 20 26" aria-hidden="true"><rect class="back" x="1" y="3.5" width="18" height="21.5" rx="3"/><rect class="face" x="1" y="1" width="18" height="21.5" rx="3"/><g class="ch" transform="translate(2.2 2.4) scale(.156)"><path fill-rule="evenodd" d="M79.3 28.8C57.2 34.7 48.6 36.6 20.2 44C18.3 44 14.3 43.7 12.5 40.7C10.8 38.6 9.1 40.9 9.1 43.1C9.3 46 9.4 48.5 10.7 49.9C18.4 57 21.1 64.6 22.2 73.3C22.1 75.1 20.6 76.8 23.3 76.7C26.1 76.5 53.3 74.3 73.3 76.1C74.9 76.3 75.2 74.8 75.1 74.2C74.2 69 83.8 52.4 87 45.6C87.6 44.2 91.2 44 91.9 43.8C91.9 43.8 92.9 43.2 92.3 42.4C88.5 37.7 80.6 28.4 79.3 28.8ZM71.7 41.2C75 41.2 76.5 42.1 75.2 44.2C71.3 52.1 66.6 67.6 65.2 67.4C43.4 67.2 33.9 68.8 31.8 68.1C31 67.8 29.8 59.3 24.9 53.1C24.1 52.2 24.4 51.5 25.7 51.1C33 49.5 61.2 41.1 71.7 41.2Z"/><path fill-rule="evenodd" d="M36.6 10.1C36.7 11.2 36.5 13.4 38.3 14.1C39.8 14.2 43.6 17.2 42.9 21.8C42.9 72.9 43.8 76.2 43 115.7C41.4 130 44.8 137.6 45.9 139.3C46.7 141.1 47.6 140.8 48 139.7C51.5 130 53 136.3 52 111.8C51.8 71 51.2 26 57.1 22.7C59.5 20.8 62.6 14.9 61.9 13.5C62.7 12.2 48.1 -1.2 46.9 0.1C44.9 2.3 36.9 6 36.6 10.1Z"/></g></svg> Mahjong Tournament System</span>
   <span class="event-name" id="eventName"></span>
-  <span class="spacer"></span>
-  <button class="ghost" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
-  <button class="ghost" id="helpBtn" title="How everything works">Help</button>
-  <button class="ghost" id="settingsBtn" title="Settings and about"
-    aria-haspopup="dialog">&#9881; Settings</button>
-  <button class="ghost" id="switchBtn" title="Open another tournament">Switch event</button>
 </header>
 
-<nav class="tabs" id="tabs" role="tablist">
-  <button role="tab" data-view="home" aria-selected="true">Events</button>
-  <button role="tab" data-view="setup" aria-selected="false">Setup</button>
-  <button role="tab" data-view="players" aria-selected="false">Players</button>
-  <button role="tab" data-view="round" aria-selected="false">Run the round</button>
-  <button role="tab" data-view="standings" aria-selected="false">Standings</button>
-  <button role="tab" data-view="finals" aria-selected="false">Cut &amp; finals</button>
-  <button role="tab" data-view="backups" aria-selected="false">Backups &amp; print</button>
-</nav>
+<!-- Everything you can go to, in one pane, grouped by when you need it. -->
+<aside id="sidenav" aria-label="Navigation">
+  <nav class="tabs" id="tabs">
+    <button type="button" data-view="home">Events</button>
+    <div class="navevent" id="navEvent"></div>
+
+    <p class="navgroup" data-phase="config">Configuration</p>
+    <button type="button" data-view="setup">Setup</button>
+    <button type="button" data-view="players">Players</button>
+
+    <p class="navgroup" data-phase="event">Event</p>
+    <button type="button" data-view="round">Run the round</button>
+    <button type="button" data-view="standings">Standings</button>
+    <button type="button" data-view="finals">Cut &amp; finals</button>
+
+    <p class="navgroup">Extra</p>
+    <button type="button" data-view="backups">Backups &amp; print</button>
+    <button type="button" data-view="discord">Discord</button>
+  </nav>
+
+  <div class="navapp">
+    <button type="button" class="navitem" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
+    <button type="button" class="navitem" id="helpBtn" title="How everything works">Help</button>
+    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings</button>
+    <button type="button" class="navitem" id="aboutBtn" aria-haspopup="dialog">About</button>
+  </div>
+</aside>
+<div id="navScrim" hidden></div>
 
 <div id="testBanner" role="status"></div>
 <div id="backupBanner" role="alert"></div>
@@ -830,6 +982,14 @@ label.field.check input[type="checkbox"] { width: auto; margin: 0; }
   <p class="lede">Your results live in this browser while you work. Point the app at a folder and
     they are written to disk too &mdash; that copy is the one that survives.</p>
   <div id="backupsBody"></div>
+</section>
+
+<!-- ----------------------------------------------------------- discord -->
+<section class="view" id="view-discord">
+  <h1>Discord</h1>
+  <p class="lede">Post the pairings and the standings to a Discord channel, and keep
+    them up to date as the event goes on.</p>
+  <div id="discordBody"></div>
 </section>
 
 <!-- -------------------------------------------------------------- help -->
@@ -4986,6 +5146,12 @@ class Persistence {
         status: t.status,
         players: (t.players || []).length,
         rounds: (t.rounds || []).length,
+        // For the row of tiles on the events list: hanchan planned and played.
+        planned: (t.config || {}).plannedRounds || 0,
+        played: {
+          qualifying: (t.rounds || []).filter((r) => r.phase === 'qualifying' && r.status === 'complete').length,
+          final: (t.rounds || []).filter((r) => r.phase === 'final' && r.status === 'complete').length,
+        },
         createdAt: t.createdAt,
         updatedAt: t.updatedAt,
         cut: (t.config || {}).cut || {},
@@ -5724,6 +5890,209 @@ if (typeof window !== 'undefined') {
 </script>
 <script>
 /* ======================================================================
+ * RT:FILE look.js
+ * ====================================================================== */
+/* The drawings: mahjong tiles.
+ *
+ * One motif for the whole program. A seat's wind is a tile with its character.
+ * A table, or a hanchan, is a tile that turns over: face down while it is still
+ * to be played, face up once its scores are in, and ticked once they have been
+ * checked. The words always stand beside it, so nobody has to know the code.
+ *
+ * Shared by the app (ui.js) and the room display (display.js), with the CSS
+ * that draws them. The CSS lives here rather than in style.css because the
+ * room display is a window of its own with its own styles: ui.js puts LOOK_CSS
+ * into the page when it starts, and display.js puts it into the display's.
+ * Colours come from custom properties each page defines.
+ *
+ * The characters come from FluffyStuff's riichi-mahjong-tiles, which is in the
+ * public domain (CC0): https://github.com/FluffyStuff/riichi-mahjong-tiles
+ * tools/tile-artwork.py pulls them out. As outlines they need no font, and look
+ * the same on every computer.
+ */
+(function () {
+'use strict';
+
+const WIND_KEYS = ['E', 'S', 'W', 'N'];
+const WIND_NAMES = { E: 'East', S: 'South', W: 'West', N: 'North' };
+
+/* Each a list of strokes, in a box 100 wide and 141 tall. */
+const GLYPHS = {
+  // 東
+  E: [
+    'M79.4 36.6C61.6 40.6 25.2 48.9 23.4 47.2C18.2 43.4 12.8 45.7 16 50.8C21.2 60.3 29.2 69.1 33 79'
+      + '.5C33.8 81 34.5 81.2 35.2 81.2C46.4 81.4 54.3 78.7 65 77.7C66.7 77.6 68.9 79.6 70.2 79C71.3 78'
+      + '.3 71.7 76 72 74.5C74.2 65.7 81 58 84.8 49.3C85.3 48.3 87.9 48.1 87.9 47.1C87.5 43.3 82.4 36.4'
+      + ' 79.4 36.6ZM72 48.2C76 48.1 71.9 56.9 70.2 57.3C68.4 57.6 68.1 54.8 65.9 54.7C64.2 54.9 64.6 5'
+      + '6.1 62.9 56.6C52.3 58.9 44.6 59.7 33.6 60.9C32.2 60.9 28.8 54.9 30.7 54.4C43.8 50.9 65.9 48.3 '
+      + '72 48.2ZM66.7 65.6C68 68 65.8 70.4 64.2 70.6C54.6 72.2 39.2 74.9 38 73.5C37.1 72.5 35.4 69.7 3'
+      + '5.7 67.8C39.2 66.5 65.2 62.8 66.7 65.6Z',
+    'M44 2.2C38.1 -0.4 37.5 4.2 38.3 7.2C40.3 14.2 42.9 17.1 46.1 22C46.7 22.8 47.3 24.4 47.3 25.2L'
+      + '46.4 97.2C46.4 99.5 46 106.6 44.6 105.5C39.4 101.2 37.9 98.8 29.5 87.6C25.9 82.4 23.1 85.2 27.'
+      + '5 91.9C41.1 110.9 42.2 112.7 42.4 131.9C43 142 52.6 140.4 53.5 134C54.6 127.1 53 116 52.9 108.'
+      + '4C52.7 79.3 52.6 53.5 57 25.3C57.9 20.9 64.4 17.3 67.9 16.1C69.5 15.5 71.2 11.2 68.2 11.1C60.1'
+      + ' 10.1 51.5 5.7 44 2.2Z',
+    'M33.4 34.8C24.3 34.3 31 40.2 33.1 40.1C44.5 39 63.2 36 74.8 33.2C75.6 33.2 74.7 27.2 69.2 26.6'
+      + 'C67.5 26.5 67.8 27.5 65.9 28.3C57 30.4 41.5 35.3 33.4 34.8Z',
+    'M36.9 73.1C30.5 86.5 24.6 91.3 5.2 100.4C-2.3 103.7 -1.8 108.6 7.3 105.2C32.1 94.8 37.2 88.3 4'
+      + '1.3 75.7L36.9 73.1Z',
+    'M52.3 73.3C60.2 83.4 71.1 110.4 77.1 106.4C81.9 103.1 88 102.7 90.6 103.5C94 104.5 94.2 106.2 '
+      + '96.1 107.3C101.1 109.6 100 106.6 98.3 104C93.8 96.5 72.5 91.9 59.1 71.9L52.3 73.3Z',
+  ],
+  // 南
+  S: [
+    'M57.1 7.2C54.8 7 46.5 16.2 44.4 19.5C42.4 21.9 46 23.4 47.5 25.5C49.2 28.4 47.9 57.7 44.6 73.8'
+      + 'L49.9 73C53.4 59.7 56 35.2 58.7 33C61.2 30.9 66.9 31.1 66.2 28.2C64.7 21.5 59.1 7.3 57.1 7.2Z',
+    'M37 45.6C30.4 45.9 27 49.4 36.6 50.8C47.9 51.3 71.6 48.6 71.6 45.3C71.8 40.9 68.2 34.5 66.1 34'
+      + '.5C64.5 34.6 61.1 36.7 60.8 39.3C60.5 42.4 43.1 45.2 37 45.6Z',
+    'M47.9 64.1C56.8 60.4 63.8 56.8 72.2 52.1C75.2 50.5 77.9 53.7 77.3 55.8C76.9 57.2 72.5 65.4 76.'
+      + '4 65.7C72.8 68.6 63.2 77.1 57.7 89.9L49.1 89.2C52.8 79.6 66.9 63.7 65.9 62.7C64.3 60.9 51.3 67'
+      + '.5 48.5 66.7L47.9 64.1Z',
+    'M14.9 80C28.8 72.3 59.6 65.3 84.4 64.9C87.5 64.7 95.1 83.6 95 86.9C94.8 96.2 79.3 118.5 69.6 1'
+      + '32C67.6 134.3 63.1 133.7 60 131.7L43.6 120.5C41.9 119 42.5 116 45.3 117.7C49 120 56.6 123 60.7'
+      + ' 123.6C64.6 124.1 77.4 92.8 78.2 87.5C78.6 85.1 75.6 73.5 70.1 73.1C32.9 74.6 20.5 85.9 15.5 8'
+      + '6.4L14.9 80Z',
+    'M6.9 66.7C4 67.6 5 71.3 5.4 73.6C8.8 89 21.4 118.4 24 120.1C31.8 124.6 34.8 121.6 34.7 118.2C3'
+      + '4.3 115 24.2 88.1 17.8 73.9C15.7 69.3 10.2 65.9 6.9 66.7Z',
+    'M18.7 59.5C13.9 57.2 15.5 53 21.9 55.5C36.5 61.1 42.1 70.5 46.8 89L41.5 90.5C36.9 73 31.4 66.5'
+      + ' 18.7 59.5Z',
+    'M36.7 97.9C31.2 100 32.2 91.5 35.9 90.4C61.6 82.1 62.8 82.8 67.1 84.6C71.2 86.3 72.7 92.4 67.2'
+      + ' 92.1C56.4 91.4 48 93 36.7 97.9Z',
+    'M37.8 103.6C34.2 104.5 35.3 110.1 38.9 109.3C48.2 107.3 54.7 106 64.2 104.6C67.1 104.1 67 96.6'
+      + ' 64.4 95.4C60.9 94.3 60.5 96.7 59 97.6C54.7 99.8 46.1 101.3 37.8 103.6Z',
+    'M45.6 91.5C46.3 100.7 47.3 111 46.2 120.3L52.2 123.7C53.3 113.1 54.5 101.1 53.7 90.5L45.6 91.5'
+      + 'Z',
+  ],
+  // 西
+  W: [
+    'M9.1 39.1C6.2 39.5 2.7 35.4 6.8 34.3C20 31.4 64.8 23.6 69.9 21.3C74.4 19.8 84.7 27.8 91 31.5C9'
+      + '5 34.1 93.2 37 90.1 38.3C87.7 39.1 73.2 40.5 65.5 39.5C64 39.3 64.5 35.4 61.2 34.8C46.1 31.8 2'
+      + '4.5 37 9.1 39.1Z',
+    'M64.7 38.7C64.3 39.9 64.1 41.7 63.3 42.1C61.7 42.7 60 42.3 59.1 43.7C57.8 46 50.1 52.3 44.7 57'
+      + 'C43.2 58.3 40.6 57.4 40.5 54.9L40.4 64L44.3 63.8C47.6 61 56.7 51.4 60.8 51.3C64.1 51 67.9 49.9'
+      + ' 68.8 47.5C69.5 45.4 67.3 43.9 67.5 42.7C67.8 41.3 70.5 39.9 71.4 39.9C72.9 39.8 65.1 37.3 64.'
+      + '7 38.7Z',
+    'M17 68.8C32.7 64.6 69.9 51.8 75.4 54.2C82.2 57.8 94.6 66.4 94.8 69.9C94.8 73.4 94.8 73.7 92.1 '
+      + '76.6C88.2 80.9 75.4 102.2 73.5 110.5C73.1 112.5 73.4 116.6 72 118.2C70 120.7 45.4 117.9 29.3 1'
+      + '17.2C23.9 117 21.4 110.9 29.5 110.7C39.8 110.5 57.4 110 59.5 107.2C61.4 104.5 74.4 74.8 74.4 7'
+      + '1.6C74.5 69.5 71.2 64.8 69.2 63.5C66.9 61.6 33.4 72.8 18.6 75.1L17 68.8Z',
+    'M10.4 73.2C14.6 82.1 23.7 98.7 27.3 114.6L37 113.9C34.6 101.9 28.8 81.5 23.1 71.5C12.8 53.7 1.'
+      + '9 56 10.4 73.2Z',
+    'M40.2 48.2C39.2 43 35.5 43.9 36 49.4L41.6 113.7L45.9 113.5L40.2 48.2Z',
+    'M60.9 48.6H56.8L49.2 112.4H53.1L60.9 48.6Z',
+  ],
+  // 北
+  N: [
+    'M8.4 56.2C6.3 58.9 15.5 66 22.3 68.1C24.4 68.9 31.2 61.9 28.5 60.3C21.3 56.5 9.8 54.2 8.4 56.2'
+      + 'Z',
+    'M20.8 57.4C12.4 88.7 14.9 85.4 0.6 104.6C-1.8 110.5 5.8 115.5 9.6 113.3C14.7 109.8 20.5 105.9 '
+      + '24.1 101.4C30.7 93.3 61 70.8 81.4 64.4C85.5 63.2 89.4 63.4 93.1 62.5C95.9 61.7 93.1 57.5 91.6 '
+      + '56C86.3 50.4 77.1 47.2 74.1 49.4C72.8 50 74.7 59.2 73.1 60C57.6 67.6 28.8 87.2 15.8 97.3C15.3 '
+      + '97.5 16.2 95.5 16.5 94.9C19.4 89.1 22.5 73 24.1 56.5C24.3 52.9 21.3 54.1 20.8 57.4Z',
+    'M36.4 36.6C33.1 36.3 31.2 39.5 31.6 42.8C32 45.5 32 49 34.9 51.9C36.8 54.3 35.4 71.9 35.4 86.9'
+      + 'C35.4 87.9 34.5 88.2 34.6 89.2C34.6 91.8 35.9 98.5 37.7 98.5C39.3 98.4 41.6 96 41.7 92.5C42.6 '
+      + '75.8 44.1 53.9 45.4 51.1C47.1 47.6 50 48.5 50.2 45.2C50.7 40.5 43.9 37.6 36.4 36.6H36.4Z',
+    'M60.1 20C56.5 20 49.3 30.1 49.3 32.2C49.3 35 56.2 37.5 56.1 41.5C55.9 64.7 49.8 101.8 54.5 107'
+      + '.9C61.3 116.1 94.1 108.5 96.1 106.9C99.3 104.2 100.7 101.6 99.6 98.9C98.4 95.9 74.1 102.6 63.4'
+      + ' 98.6C58.9 97 62 65.1 62.1 46.4C62.3 42.2 70.7 37.4 70.7 35.5C70.9 31.9 64.6 20.4 60.1 20Z',
+  ],
+};
+
+/**
+ * A seat's wind as a tile, with its letter beside it for anyone who does not
+ * read the character. Screen readers get the wind's name.
+ */
+function windTile(seatIndex) {
+  const k = WIND_KEYS[seatIndex];
+  if (!k) return '';
+  return `<span class="wt" role="img" aria-label="${WIND_NAMES[k]}" title="${WIND_NAMES[k]}">`
+    + `<svg viewBox="0 0 100 141" aria-hidden="true">`
+    + GLYPHS[k].map((d) => `<path fill-rule="evenodd" d="${d}"/>`).join('') + '</svg></span>'
+    + `<span class="wl" aria-hidden="true">${k}</span>`;
+}
+
+/**
+ * Where a table or a hanchan stands, as a tile: 'down' while it is to be
+ * played, 'up' (a one of pins) once played, 'done' once checked. Always beside words that say
+ * the same.
+ */
+function stateTile(state = 'down') {
+  const up = '<rect class="back" x="1" y="3" width="14" height="16" rx="2.6"/>'
+    + '<rect class="face" x="1" y="1" width="14" height="15.6" rx="2.6"/>';
+  const inside = {
+    down: '<rect class="hid" x="1.6" y="1.6" width="12.8" height="16.8" rx="2.4"/>',
+    up: `${up}<circle class="pin" cx="8" cy="8.8" r="3.9"/><circle class="dot" cx="8" cy="8.8" r="1.5"/>`,
+    done: `${up}<path class="tick" d="M4.4 9l2.6 2.9 4.8-6"/>`,
+  };
+  return `<svg class="st ${state}" viewBox="0 0 16 20" aria-hidden="true">${inside[state]}</svg>`;
+}
+
+/**
+ * The event's hanchan as a row of tiles, turned up as each is completed, with
+ * the finals after a small gap.
+ *
+ * Qualifying and finals are counted apart, so an event that plays a hanchan
+ * more than it planned turns up an extra qualifying tile rather than one of
+ * the finals'. Empty when there is nothing sensible to draw.
+ */
+function progressRow({
+  done = 0, planned = 0, finalsDone = 0, finals = 0,
+} = {}) {
+  const q = Math.max(planned, done);
+  const f = Math.max(finals, finalsDone);
+  if (q + f === 0 || q + f > 30) return '';
+  const row = (n, of) => Array.from({ length: of },
+    (_, i) => stateTile(i < n ? 'up' : 'down')).join('');
+  return `<span class="prow" role="img" aria-label="${done + finalsDone} of ${planned + finals}`
+    + ` hanchan complete">${row(done, q)}${f ? `<span class="gap"></span>${row(finalsDone, f)}` : ''}`
+    + '</span>';
+}
+
+/* The drawings' own rules. Sizes are in em, so each scales with the text it
+ * sits in: a tile in a table card and a tile on a projector are the same tile.
+ *
+ * The three text strengths are here too, so the choice made in Settings
+ * reaches the room display. Standard is the palette itself. */
+const LOOK_CSS = `
+:root[data-text="soft"] { --text: #b6b5ab; --muted: #8f9a92; --tile-face: #c2bfb1; --jade-deep: #256a50; }
+:root[data-text="strong"] { --text: #eae8dd; --muted: #b9c3bc; --tile-face: #e6e2d3; }
+
+.wt { display: inline-flex; align-items: center; justify-content: center; flex: none;
+  width: 1.32em; height: 1.74em; margin-bottom: .16em;
+  background: var(--tile-face); border-radius: .24em;
+  box-shadow: 0 .17em 0 -.01em var(--jade-deep); }
+.wt svg { width: 1.14em; height: 1.61em; fill: var(--tile-ink); }
+.wl { flex: none; width: 1em; margin-left: .4em; text-align: center; font-weight: 600; font-size: .85em;
+  color: var(--muted); }
+
+.st { width: .96em; height: 1.2em; flex: none; vertical-align: -.22em; }
+.st .hid { fill: var(--jade-soft); stroke: var(--border-strong); stroke-width: 1.1; }
+.st .back { fill: var(--jade-deep); }
+.st .face { fill: var(--tile-face); }
+.st .pin { fill: none; stroke: var(--tile-ink); stroke-width: 1.7; }
+.st .dot { fill: var(--tile-red); }
+.st .tick { fill: none; stroke: var(--jade-deep); stroke-width: 2.2;
+  stroke-linecap: round; stroke-linejoin: round; }
+
+.prow { display: inline-flex; align-items: center; gap: .2em; vertical-align: middle; }
+.prow .st { width: .8em; height: 1em; }
+.prow .gap { width: .45em; }
+`;
+
+const API = {
+  windTile, stateTile, progressRow, LOOK_CSS,
+};
+
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+if (typeof window !== 'undefined') {
+  window.RT = window.RT || {};
+  window.RT.look = API;
+}
+}());
+
+</script>
+<script>
+/* ======================================================================
  * RT:FILE display.js
  * ====================================================================== */
 /* The room display: the round clock, and the seating or standings, for a projector.
@@ -5753,7 +6122,26 @@ const CALLS = [30, 45, 60, 75];
 /* When the clock turns amber: the last call before time, 15 minutes out. */
 const WARN_MS = 15 * 60 * 1000;
 
-const WINDS = ['E', 'S', 'W', 'N'];
+/* The drawings -- the wind tiles -- and their CSS, shared
+ * with the app. */
+const look = (typeof require === 'function') ? require('./look.js') : window.RT.look;
+
+/**
+ * Whether the event is over: every hanchan played, and the finals too where
+ * there is a cut. The champion is then the top of the overall standings.
+ */
+function eventFinished(t) {
+  if (!t) return false;
+  const rounds = (t.rounds || []).filter((r) => r.phase !== 'free_play');
+  if (!rounds.length || rounds.some((r) => r.status !== 'complete')) return false;
+  const cfg = t.config || {};
+  const cut = cfg.cut || {};
+  if (Number(cut.size) > 0) {
+    if (!cut.applied) return false;
+    return rounds.filter((r) => r.phase === 'final').length >= (Number(cut.rounds) || 1);
+  }
+  return rounds.length >= (Number(cfg.plannedRounds) || Infinity);
+}
 
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, (c) => ({
@@ -5817,7 +6205,29 @@ function pieHtml(reading) {
     + '<circle class="disc" cx="16" cy="16" r="15"/>'
     + `<circle class="left" cx="16" cy="16" r="${r}" stroke-width="15"`
     + ` stroke-dasharray="${left} ${c.toFixed(3)}" stroke-dashoffset="-${gone}"`
-    + ' transform="rotate(-90 16 16)"/></svg>';
+    + ' transform="rotate(-90 16 16)"/>'
+    + callMarks(reading)
+    + '</svg>';
+}
+
+/**
+ * A short gold mark on the pie's rim at each of the ARA's calls -- 30, 45, 60
+ * and 75 minutes into a 90-minute hanchan -- so the room can see the next one
+ * coming. A call already made is dimmed. Marks past the end of a shorter
+ * clock are left off.
+ */
+function callMarks(reading) {
+  if (!(reading.durationMs > 0)) return '';
+  return CALLS.filter((m) => m * 60000 < reading.durationMs).map((m) => {
+    const turn = (m * 60000) / reading.durationMs;
+    const a = turn * 2 * Math.PI - Math.PI / 2;
+    const at = (radius) => [16 + radius * Math.cos(a), 16 + radius * Math.sin(a)]
+      .map((v) => v.toFixed(2));
+    const [x1, y1] = at(12.2);
+    const [x2, y2] = at(15.6);
+    const past = reading.elapsedMs >= m * 60000 ? ' past' : '';
+    return `<line class="call${past}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
+  }).join('');
 }
 
 /**
@@ -5870,10 +6280,13 @@ function seatingBody(round, sitInsOut) {
   let anySub = false;
   const blocks = round.tables.map((table) => {
     const seats = [...table.seats].sort((a, b) => a.seatIndex - b.seatIndex).map((seat) => {
-      if (!seat.name) return '<li class="empty"><span class="w"></span><span class="nm">&mdash;</span></li>';
+      if (!seat.name) {
+        return `<li class="empty"><span class="w">${look.windTile(seat.seatIndex)}</span>`
+          + '<span class="nm">&mdash;</span></li>';
+      }
       const sub = Boolean(seat.sitIn) || standIns.has(seat.playerId);
       anySub = anySub || sub;
-      return `<li${sub ? ' class="sub"' : ''}><span class="w">${WINDS[seat.seatIndex] || ''}</span>`
+      return `<li${sub ? ' class="sub"' : ''}><span class="w">${look.windTile(seat.seatIndex)}</span>`
         + `<span class="nm">${esc(seat.name)}</span>${sub ? '<span class="tag">sub</span>' : ''}</li>`;
     }).join('');
     return `<section class="tbl${table.freePlay ? ' free' : ''}">`
@@ -5889,20 +6302,27 @@ function seatingBody(round, sitInsOut) {
   return `<div class="tablegrid">${blocks}</div>${below ? `<div class="below">${below}</div>` : ''}`;
 }
 
-function standingsBody(standings, precision) {
+function standingsBody(standings, precision, { finished = false } = {}) {
   const fmt = (v) => {
     const n = Number(v);
     const s = n.toFixed(precision);
     return n > 0 ? `+${s}` : s;
   };
+  const anyFinal = standings.some((s) => s.stage === 'final');
   const items = standings.map((s, i) => {
     const cut = s.stage === 'qualifying' && i > 0 && standings[i - 1].stage === 'final';
+    const below = anyFinal && s.stage === 'qualifying';
     return (cut ? '<li class="cutline">did not make the cut</li>' : '')
-      + `<li><span class="rk">${s.rank}${s.needsCoinToss ? '*' : ''}</span>`
+      + `<li${below ? ' class="below-cut"' : ''}><span class="rk${s.rank <= 3 ? ` r${s.rank}` : ''}">${s.rank}`
+      + `${s.needsCoinToss ? '*' : ''}</span>`
       + `<span class="nm">${esc(s.name)}</span>`
       + `<span class="sc">${esc(fmt(s.tournamentScore))}</span></li>`;
   }).join('');
-  return `<ol class="standings">${items}</ol>`;
+  const winner = finished && standings.length
+    ? `<p class="champion"><span class="who">${esc(standings[0].name)}</span>`
+      + '<span class="what">champion</span></p>'
+    : '';
+  return `${winner}<ol class="standings">${items}</ol>`;
 }
 
 /**
@@ -5925,9 +6345,10 @@ function displayBody({
       + `${clock || '<p class="idle">No round is open.</p>'}</main>`;
   }
   let content;
+  const finished = mode === 'standings' && standings.length > 0 && eventFinished(tournament);
   if (mode === 'standings') {
     content = standings.length
-      ? standingsBody(standings, precision)
+      ? standingsBody(standings, precision, { finished })
       : '<p class="idle">Standings appear once a table has been scored.</p>';
   } else {
     content = round ? seatingBody(round, sitInsOut) : '<p class="idle">No round is open.</p>';
@@ -5942,23 +6363,46 @@ function displayBody({
  * so the whole display grows and shrinks together. The clock-only view sizes
  * itself to the screen instead. */
 const CSS = `
-:root { color-scheme: dark; --muted: #a9bcb2; --line: #24312b; --sub: #7cc4ff; }
+/* The app's own palette; a test holds the two together. */
+:root { color-scheme: dark;
+  --bg: #111614;
+  --surface: #19201d;
+  --surface-2: #222b27;
+  --border: #2e3934;
+  --border-strong: #55645d;
+  --text: #cfcdc1;
+  --muted: #98a39b;
+  --accent: #4fae86;
+  --accent-text: #0a1712;
+  --accent-soft: #1b3329;
+  --jade: #5dbb93;
+  --jade-soft: #1b3329;
+  --jade-deep: #2d7d5f;
+  --gold: #c79a4f;
+  --gold-text: #d6b06c;
+  --gold-soft: #2f2818;
+  --danger: #e3938a;
+  --danger-soft: #371f1e;
+  --tile-face: #d6d3c5;
+  --tile-ink: #1a2723;
+  --tile-red: #a8372f;
+  --line: #2e3934; }
 * { box-sizing: border-box; }
 /* No scrollbars: nobody scrolls a projector, and one appearing while the text
    is being sized would narrow the page and throw the measurement. Hidden on
    the root only: the body still overflows, so the overflow can be measured. */
 html { font-size: 2vw; overflow: hidden; }
 html, body { margin: 0; height: 100%; }
-body { background: #0f1512; color: #f2f5f3; padding: .9em 1.3em;
+body { background: var(--bg); color: var(--text); padding: .9em 1.3em;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5em;
-  border-bottom: 2px solid var(--line); padding-bottom: .5em; margin-bottom: .8em; }
+  border-bottom: .12em solid var(--jade-deep); padding-bottom: .5em; margin-bottom: .8em; }
 h1 { margin: 0; font-size: 1.5em; line-height: 1.15; }
 h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted); }
 .clock { text-align: right; }
 .clockline { display: inline-flex; align-items: baseline; gap: .35em; }
-.clockline.warn { color: #f2c35b; }
-.clockline.over { color: #ff8a80; }
+.clockline.warn { color: var(--gold-text); }
+.clockline.over { color: var(--danger); }
 .clock .time { font-size: 3.2em; font-weight: 800; line-height: 1; font-variant-numeric: tabular-nums; }
 /* A digit's cell is the width of a 0, whatever the digit, so the time is the
    same width from one second to the next. */
@@ -5974,45 +6418,60 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 @supports (top: 1cap) { .pie { top: calc(var(--pie) / 2 - 1.6cap); } }
 .pie .disc { fill: rgba(255,255,255,.07); stroke: currentColor; stroke-opacity: .45; stroke-width: 1; }
 .pie .left { fill: none; stroke: currentColor; }
+/* A large disc is a lot of light, so it is jade, not the text's off-white. */
+.clockline:not(.warn):not(.over) .pie .left { stroke: var(--jade-deep); }
+.pie .call { stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
+.pie .call.past { stroke-opacity: .35; }
 
 .modepick { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
   text-align: center; font-size: .75em; }
 .modepick summary { list-style: none; cursor: pointer; color: var(--muted); opacity: .35;
   padding: .05em 1.1em .2em; border: 1px solid var(--line); border-top: 0;
-  border-radius: 0 0 .5em .5em; background: #131c18; transition: opacity .2s; }
+  border-radius: 0 0 .5em .5em; background: var(--surface); transition: opacity .2s; }
 .modepick summary::-webkit-details-marker { display: none; }
 .modepick:hover summary, .modepick[open] summary, .modepick summary:focus-visible { opacity: 1; }
 .modepick .menu { display: flex; flex-direction: column; gap: .2em; margin-top: .3em; padding: .35em;
-  background: #131c18; border: 1px solid var(--line); border-radius: .5em; }
-.modepick button { font: inherit; color: #f2f5f3; background: transparent; border: 0;
+  background: var(--surface); border: 1px solid var(--line); border-radius: .5em; }
+.modepick button { font: inherit; color: var(--text); background: transparent; border: 0;
   border-radius: .35em; padding: .35em 1.2em; cursor: pointer; text-align: left; white-space: nowrap; }
-.modepick button:hover { background: #1f2a25; }
-.modepick button.on { background: #1f6f43; }
+.modepick button:hover { background: var(--surface-2); }
+.modepick button.on { background: var(--accent-soft); color: var(--jade); }
 
 .tablegrid { display: grid; gap: .7em; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); }
-.tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: #131c18; }
-.tbl h3 { margin: 0 0 .2em; font-size: 1.05em; }
+.tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: var(--surface); }
+.tbl h3 { margin: 0 0 .25em; font-size: 1.05em; }
 .tbl h3 small { font-weight: 400; font-size: .7em; color: var(--muted); }
 .tbl.free { border-style: dashed; background: transparent; }
 .tbl ol { list-style: none; margin: 0; padding: 0; }
-.tbl li { display: flex; gap: .45em; align-items: baseline; padding: .08em 0; }
-.tbl .w { width: 1.1em; flex: none; font-weight: 700; color: var(--muted); font-size: .85em; }
+.tbl li { display: flex; gap: .45em; align-items: center; padding: .1em 0; }
+.tbl .w { flex: none; display: inline-flex; align-items: center; font-size: .78em; }
 .tbl .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tbl li.sub .nm { color: var(--sub); }
+.tbl li.sub .nm { color: var(--jade); }
 .tag { flex: none; font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: #0f1512; background: var(--sub); border-radius: .3em; padding: .1em .35em; }
+  color: var(--accent-text); background: var(--jade); border-radius: .3em; padding: .1em .35em; }
 .below { margin-top: .8em; display: grid; gap: .3em; }
 .below p { margin: 0; }
 .below .label { color: var(--muted); font-size: .8em; text-transform: uppercase; letter-spacing: .05em;
   margin-right: .5em; }
-.below .subs { color: var(--sub); }
+.below .subs { color: var(--jade); }
 .below .legend { font-size: .75em; color: var(--muted); }
 .below .legend .tag { margin-right: .4em; }
 
-.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
+/* The list, not <main>, which carries the same name for its mode. */
+ol.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
 .standings li { display: flex; gap: .6em; align-items: baseline; break-inside: avoid;
   padding: .12em 0; border-bottom: 1px solid var(--line); }
-.standings .rk { width: 2em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums; }
+.standings .rk { width: 2em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
+  white-space: nowrap; }
+.standings .r1 { color: var(--gold-text); font-weight: 700; }
+.standings .r2 { color: #b4beb9; font-weight: 700; }
+.standings .r3 { color: #c48f66; font-weight: 700; }
+.standings li.below-cut { color: var(--muted); }
+.champion { display: flex; align-items: center; gap: .5em; margin: 0 0 .5em; font-size: 1.5em;
+  }
+.champion .who { white-space: nowrap; font-weight: 700; }
+.champion .what { color: var(--gold-text); font-size: .6em; text-transform: uppercase; letter-spacing: .12em; }
+
 .standings .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standings .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
 .standings li.cutline { color: var(--muted); font-size: .7em; border-bottom: 0; padding-top: .6em; }
@@ -6026,7 +6485,7 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .only-clock .pie { --pie: 2.25em; }
 .only-clock .clock .note { font-size: 2.6vw; }
 .idle { font-size: 1.2em; color: var(--muted); }
-`;
+${look.LOOK_CSS}`;
 
 /** The tab's document, written once. displayBody() fills its body. */
 function displayShell(title) {
@@ -6076,7 +6535,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 
 const API = {
   CALLS, MODES, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
-  displayShell, fitToScreen,
+  displayShell, fitToScreen, eventFinished,
 };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
@@ -6856,7 +7315,7 @@ Player 02, Club B</pre>
         "Tutorial — Demo Riichi Open". Poke at it as much as you like -- re-enter
         scores, undo the cut, print the sheets -- and delete it when you are done.
         None of it was written to your backup folder.</p>
-      <p>The <b>Help</b> button in the top right has all of this written out, plus
+      <p><b>Help</b>, in the menu at the top left, has all of this written out, plus
         what to do when something goes wrong mid-event. The "?" bubbles next to
         fields explain individual settings.</p>
       <p>Press <b>Finish</b> to close the tutorial.</p>`,
@@ -7020,7 +7479,11 @@ const { Persistence } = window.RT.persist;
 const { printPage, openPrintWindow } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
+  eventFinished,
 } = window.RT.display;
+const {
+  windTile, stateTile, progressRow, LOOK_CSS,
+} = window.RT.look;
 
 /* The room display window, if open, and what it is showing. */
 const display = { win: null, mode: 'seating' };
@@ -7032,6 +7495,34 @@ const { FIELD_HELP, TOPICS } = window.RT.help;
 const tutorialKit = window.RT.tutorial;
 
 const WINDS = SEAT_WINDS;
+
+/* ------------------------------------------------------------ the look */
+
+/** The drawings' own styles, from look.js, which the room display shares. */
+function installLook() {
+  const style = document.createElement('style');
+  style.id = 'lookCss';
+  style.textContent = LOOK_CSS;
+  document.head.appendChild(style);
+}
+
+/* How many hanchan an event has played, by phase. */
+function playedOf(t) {
+  const rounds = t.rounds || [];
+  const n = (phase) => rounds.filter((r) => r.phase === phase && r.status === 'complete').length;
+  return { qualifying: n('qualifying'), final: n('final') };
+}
+
+/** An event's hanchan as a row of tiles, and the same thing in words. */
+function eventProgress({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
+  const finals = num(cut.size) > 0 ? num(cut.rounds) : 0;
+  const row = progressRow({
+    done: played.qualifying, planned: num(planned), finalsDone: played.final, finals,
+  });
+  return row && `${row}<span class="lcount">${played.qualifying + played.final} of ${
+    num(planned) + finals} played</span>`;
+}
+
 
 /* The rulesets live in scoring.js, with the documents they are quoted from. */
 const PRESETS = RULESET_PRESETS;
@@ -7219,8 +7710,12 @@ function setView(view) {
     state.pendingLabel = '';
   }
   state.view = view;
-  $$('nav.tabs button').forEach((b) =>
-    b.setAttribute('aria-selected', String(b.dataset.view === view)));
+  $$('nav.tabs button[data-view]').forEach((b) => {
+    if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  if (view === 'help') $('#helpBtn').setAttribute('aria-current', 'page');
+  else $('#helpBtn').removeAttribute('aria-current');
   $$('section.view').forEach((s) => s.classList.toggle('active', s.id === 'view-' + view));
   render();
   window.scrollTo({ top: 0 });
@@ -7228,9 +7723,10 @@ function setView(view) {
 
 function render() {
   const has = hasTournament();
-  $$('nav.tabs button').forEach((b) => {
+  $$('nav.tabs button[data-view]').forEach((b) => {
     if (b.dataset.view !== 'home') b.disabled = !has;
   });
+  renderNavEvent();
   $('#eventName').textContent = has
     ? state.store.doc.name + (state.store.doc.mode === 'online' ? ' · online' : '')
     : '';
@@ -7255,6 +7751,7 @@ function render() {
   if (state.view === 'standings') renderStandings();
   if (state.view === 'finals') renderFinals();
   if (state.view === 'backups') renderBackups();
+  if (state.view === 'discord') renderDiscord();
   if (state.view === 'help') renderHelp();
 }
 
@@ -7317,6 +7814,7 @@ function renderHome() {
         + `${esc(t.players)} players &middot; ${esc(t.rounds)} rounds &middot; ${esc(t.status)}`
         + (cut.applied ? ` &middot; cut to top ${esc(cut.size)}` : '') + '</p>'
         + `<p class="small muted">Last change ${esc(when(t.updatedAt))}</p>`
+        + `<div class="evprogress">${eventProgress({ planned: t.planned, cut, played: t.played })}</div>`
         + '<div class="btnrow">'
         + `<button class="primary" data-open="${esc(t.id)}">Open</button>`
         + `<button class="danger" data-del="${esc(t.id)}">Delete</button>`
@@ -8290,6 +8788,7 @@ function openDisplay() {
   win.document.open();
   win.document.write(displayShell(state.store.doc ? state.store.doc.name : 'Room display'));
   win.document.close();
+  win.document.documentElement.dataset.text = document.documentElement.dataset.text;
   // The text is sized to the screen, so it is sized again when the screen changes:
   // dragged to the projector, made full screen.
   win.addEventListener('resize', () => fitToScreen(win));
@@ -8422,21 +8921,23 @@ function tableCard(table) {
     return `<div class="tcard free" data-table="${table.tableNumber}">
       <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>
         <span class="chip">free play</span></div>
-      <ul>${table.seats.map((s) => `<li><span class="w">${esc(WINDS[s.seatIndex] || '?')}</span>`
+      <ul>${table.seats.map((s) => `<li><span class="w">${windTile(s.seatIndex) || '?'}</span>`
         + `<span class="nm">${esc(s.name || '')}</span></li>`).join('')}</ul>
     </div>`;
   }
+  // Face down while it is to be played, face up once its scores are in, and
+  // ticked once they are checked. The word stays beside each.
   const chip = table.status === 'verified'
-    ? '<span class="chip ok">verified</span>'
+    ? `<span class="tstat verified">${stateTile('done')}verified</span>`
     : table.status === 'entered'
-      ? '<span class="chip warn">entered</span>'
-      : '<span class="chip">to play</span>';
+      ? `<span class="tstat entered">${stateTile('up')}entered</span>`
+      : `<span class="tstat">${stateTile('down')}to play</span>`;
   const byPlayer = new Map((table.outcome ? table.outcome.seats : []).map((s) => [s.playerId, s]));
 
   const seats = table.seats.map((s) => {
     const o = byPlayer.get(s.playerId);
     return '<li>'
-      + `<span class="w">${esc(WINDS[s.seatIndex] || '?')}</span>`
+      + `<span class="w">${windTile(s.seatIndex) || '?'}</span>`
       + `<span class="nm">${esc(s.name || '—')}</span>`
       + (s.rawScore !== null ? `<span class="sc">${fmtPoints(s.rawScore)}</span>` : '')
       + (o ? `<span class="hs">${fmtScore(o.hanchanScore)}</span>` : '')
@@ -8526,7 +9027,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   const seated = table.seats.filter((s) => s.playerId);
   const rows = seated.map((s) => `
     <div class="entry-row">
-      <div class="wind" title="${esc(SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}">${esc(WINDS[s.seatIndex])}</div>
+      <div class="wind">${windTile(s.seatIndex)}</div>
       <div class="who">
         <div class="nm">${esc(s.name)}</div>
         <div class="meta">${esc(s.club || SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}</div>
@@ -8564,7 +9065,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         ${amend ? `<label class="field" style="grid-column:1/-1"><span>Why is it being corrected?</span>
           <input type="text" id="eReason" placeholder="e.g. South's score was typed as 32,000; the sheet says 23,000"></label>` : ''}
       </div>
-      <div class="checksum" id="eChecksum"><span>Table total</span><span class="v">&mdash;</span></div>
+      <div class="checksum" id="eChecksum"><span class="lbl">Table total</span><span class="v">&mdash;</span></div>
       <p class="small muted" id="eHint" style="margin:6px 0 0"></p>
       <div id="ePreview"></div>
       <details class="adv">
@@ -8612,12 +9113,11 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
     const diff = sum - tableTotal;
     const allIn = filled.length === inputs.length;
     box.className = 'checksum' + (allIn ? (diff === 0 ? ' good' : ' bad') : '');
-    box.innerHTML =
-      `<span>${allIn
-        ? (diff === 0 ? 'Totals check out' : 'Does not add up')
-        : `${filled.length} of ${inputs.length} entered`}</span>`
-      + `<span class="v">${fmtPoints(sum)} / ${fmtPoints(tableTotal)}`
-      + `${allIn && diff !== 0 ? ` (${diff > 0 ? '+' : ''}${fmtPoints(diff)})` : ''}</span>`;
+    box.querySelector('.lbl').textContent = allIn
+      ? (diff === 0 ? 'Totals check out' : 'Does not add up')
+      : `${filled.length} of ${inputs.length} entered`;
+    box.querySelector('.v').innerHTML = `${fmtPoints(sum)} / ${fmtPoints(tableTotal)}`
+      + `${allIn && diff !== 0 ? ` (${diff > 0 ? '+' : ''}${fmtPoints(diff)})` : ''}`;
 
     const blanks = inputs.filter((i) => i.value === '');
     $('#eHint').innerHTML = blanks.length === 1
@@ -8781,17 +9281,21 @@ function renderStandings() {
   const anyCarry = rows.some((r) => !r.carryOver.isZero);
   const anyBye = rows.some((r) => r.byes);
   const prec = state.store.rules.scorePrecision;
+  // After the cut the field below it is quieter; once the finals are
+  // over, the winner is marked champion.
+  const anyFinal = rows.some((r) => r.stage === 'final');
+  const champion = state.scope === 'overall' && eventFinished(state.store.doc);
 
   const columns = 12 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
   const body = rows.map((r, i) => {
     const p = players.get(r.playerId) || {};
     const cutLine = r.stage === 'qualifying' && i > 0 && rows[i - 1].stage === 'final'
-      ? `<tr><td colspan="${columns}" class="small muted" style="padding-top:14px">`
+      ? `<tr class="cutrow"><td colspan="${columns}" class="small muted" style="padding-top:14px">`
         + 'Did not make the cut &mdash; placed by qualifying score</td></tr>'
       : '';
-    return `${cutLine}<tr>
-    <td class="num ${r.rank === 1 ? 'rank1' : ''}">${r.rank}${r.needsCoinToss ? '*' : ''}</td>
-    <td>${esc(r.name)}${p.status && p.status !== 'active'
+    return `${cutLine}<tr${anyFinal && r.stage === 'qualifying' ? ' class="below-cut"' : ''}>
+    <td class="num ${r.rank <= 3 ? `rank${r.rank}` : ''}">${r.rank}${r.needsCoinToss ? '*' : ''}</td>
+    <td>${esc(r.name)}${champion && i === 0 ? '<span class="chip champ">champion</span>' : ''}${p.status && p.status !== 'active'
       ? ` <span class="chip bad">${esc(p.status)}</span>` : ''}</td>
     <td class="muted">${esc(p.club || '')}</td>
     <td class="num ${r.rank === 1 ? 'rank1' : ''}"><strong>${fmtScore(r.tournamentScore, prec)}</strong></td>
@@ -9055,41 +9559,7 @@ function renderBackups() {
         </div>
       </div>`);
 
-  const dcfg = discordState.config || {};
-  const isDemo = Boolean(t.config && t.config.demo);
-  const discordCard = `
-  <div class="card">
-    <h2>Post to Discord
-      <button type="button" class="qmark" data-help="discord"
-        aria-label="What is this?">?</button></h2>
-    <p class="small muted">Keeps one pairings post and one standings post in a
-      channel, editing them as the day goes on rather than adding a new message
-      each time.</p>
-    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
-      <b>do</b> go to the channel, coloured and labelled as a test — point the
-      webhook at a channel where made-up players are welcome.</div>` : ''}
-    <div class="grid two">
-      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
-        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
-          placeholder="https://discord.com/api/webhooks/…"
-          value="${esc(dcfg.url || '')}"></label>
-    </div>
-    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
-      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
-      channel and nothing else: it cannot read messages or see your members.</p>
-    <div class="issue warning">Your players' names leave this computer when you
-      post. The webhook URL is a password for that channel, so it is kept out of
-      your backup folder and out of restore points.</div>
-    <div class="btnrow">
-      <button class="primary" id="dcSave">Save</button>
-      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
-      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
-      <span class="small muted">${esc(discordState.last || discordBlockedReason()
-    || 'Saved. Posts update after each draw and each round closes.')}</span>
-    </div>
-  </div>`;
-
-  $('#backupsBody').innerHTML = folderCard + discordCard + `
+  $('#backupsBody').innerHTML = folderCard + `
   <div class="card">
     <h2>Download a single file</h2>
     <div class="btnrow">
@@ -9152,6 +9622,58 @@ function renderBackups() {
       });
     }
   }
+  const dlAll = $('#dlAll');
+  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
+
+  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
+  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
+    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
+}
+
+/* -------------------------------------------------------------- discord */
+
+/* The Discord page: one webhook, and the pairings and standings posts it
+ * keeps up to date. */
+function renderDiscord() {
+  const t = state.store.doc;
+  if (!t) return;
+  const dcfg = discordState.config || {};
+  const isDemo = Boolean(t.config && t.config.demo);
+  const discordCard = `
+  <div class="card">
+    <h2>Post to Discord
+      <button type="button" class="qmark" data-help="discord"
+        aria-label="What is this?">?</button></h2>
+    <p class="small muted">Keeps one pairings post and one standings post in a
+      channel, editing them as the day goes on rather than adding a new message
+      each time.</p>
+    ${isDemo ? `<div class="issue warning">This is a test tournament. Posts
+      <b>do</b> go to the channel, coloured and labelled as a test — point the
+      webhook at a channel where made-up players are welcome.</div>` : ''}
+    <div class="grid two">
+      <label class="field" style="grid-column:1/-1"><span>Webhook URL</span>
+        <input type="password" id="dcUrl" autocomplete="off" spellcheck="false"
+          placeholder="https://discord.com/api/webhooks/…"
+          value="${esc(dcfg.url || '')}"></label>
+    </div>
+    <p class="small muted">In Discord: <b>Channel Settings → Integrations →
+      Webhooks → New Webhook</b>, then Copy Webhook URL. It can post to that one
+      channel and nothing else: it cannot read messages or see your members.</p>
+    <div class="issue warning">Your players' names leave this computer when you
+      post. The webhook URL is a password for that channel, so it is kept out of
+      your backup folder and out of restore points.</div>
+    <div class="btnrow">
+      <button class="primary" id="dcSave">Save</button>
+      <button class="ghost" id="dcPost"${discordReady() ? '' : ' disabled'}>Post now</button>
+      <button class="ghost" id="dcClear"${discordReady() ? '' : ' disabled'}>Forget it</button>
+      <span class="small muted">${esc(discordState.last || discordBlockedReason()
+    || 'Saved. Posts update after each draw and each round closes.')}</span>
+    </div>
+  </div>`;
+
+  $('#discordBody').innerHTML = discordCard;
+
   $('#dcSave').addEventListener('click', () => guard(async () => {
     const url = $('#dcUrl').value.trim();
     if (!url) { toast('Paste the webhook URL first.', 'warn'); return null; }
@@ -9182,13 +9704,6 @@ function renderBackups() {
     }),
   ));
 
-  const dlAll = $('#dlAll');
-  if (dlAll) dlAll.addEventListener('click', () => backups.downloadAllCsv(state.store));
-
-  $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
-  $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
-    guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
 }
 
 /* ------------------------------------------------------------ data load */
@@ -9360,7 +9875,7 @@ const CALLOUT_EDGE = 10; // smallest gap to the window edge
 
 /* The parts of the page the tutorial takes over. The callout is not among
  * them, so its own buttons keep working. */
-const LOCK_PARTS = ['header.top', 'nav.tabs', '#testBanner', 'main'];
+const LOCK_PARTS = ['header.top', '#sidenav', '#testBanner', 'main'];
 
 const clampTo = (v, lo, hi) => Math.max(lo, Math.min(v, hi));
 
@@ -9690,13 +10205,83 @@ async function openTournament(id) {
 
 /* ---------------------------------------------------------------- init */
 
-function applyTheme(next) {
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
+/* How strong the text is: '' is the standard. Kept off the tournament: it is
+ * about this screen and these eyes. The room display follows it. */
+function applyText(next) {
+  document.documentElement.dataset.text = next;
+  if (display.win && !display.win.closed) display.win.document.documentElement.dataset.text = next;
+  try { localStorage.setItem('rt_text', next); } catch { /* private window */ }
 }
 
-function initTheme() {
-  document.documentElement.dataset.theme = localStorage.getItem('rt_theme') || '';
+function initText() {
+  let saved = '';
+  try { saved = localStorage.getItem('rt_text') || ''; } catch { /* private window */ }
+  document.documentElement.dataset.text = saved;
+}
+
+/* --------------------------------------------------------- navigation */
+
+const WIDE = '(min-width: 1000px)';
+const isWide = () => window.matchMedia(WIDE).matches;
+const navOpen = () => document.documentElement.classList.contains('nav-open');
+
+/** Open or close the pane. Only a choice made on a wide screen is remembered. */
+function setNav(open, { remember = true } = {}) {
+  document.documentElement.classList.toggle('nav-open', open);
+  $('#navToggle').setAttribute('aria-expanded', String(open));
+  if (remember && isWide()) {
+    try { localStorage.setItem('rt_nav', open ? 'open' : 'closed'); } catch { /* private window */ }
+  }
+}
+
+/** After picking a place: on a narrow screen the pane gets out of the way. */
+function navPicked() {
+  if (!isWide()) setNav(false, { remember: false });
+}
+
+/* The open event at the top of the pane, and which group is "now". */
+function renderNavEvent() {
+  const host = $('#navEvent');
+  const t = state.store.doc;
+  if (!t) {
+    host.innerHTML = '';
+    $$('.navgroup[data-phase]').forEach((g) => g.classList.remove('now'));
+    return;
+  }
+  const open = state.store.listRounds().find((r) => r.status !== 'complete');
+  const where = open ? `${open.label} in play`
+    : ({ setup: 'Setting up', finals: 'Finals' })[t.status] || 'Between hanchan';
+  host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
+    + eventProgress({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
+    + '<div><button type="button" id="switchBtn">Switch event</button></div>';
+  const phase = t.status === 'setup' && !open ? 'config' : 'event';
+  $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
+}
+
+function initNav() {
+  // The pane and the sticky banners start below the header, however it wraps.
+  const header = $('header.top');
+  const measure = () => document.documentElement.style
+    .setProperty('--head', `${header.offsetHeight}px`);
+  measure();
+  if (window.ResizeObserver) new ResizeObserver(measure).observe(header);
+
+  // Open beside the page on a wide screen, unless it was closed there last
+  // time; closed on a narrow one, where it would cover the page.
+  const saved = () => { try { return localStorage.getItem('rt_nav'); } catch { return null; } };
+  setNav(isWide() && saved() !== 'closed', { remember: false });
+  window.matchMedia(WIDE).addEventListener('change', (m) => {
+    setNav(m.matches && saved() !== 'closed', { remember: false });
+  });
+
+  $('#navToggle').addEventListener('click', () => setNav(!navOpen()));
+  $('#navScrim').addEventListener('click', () => setNav(false, { remember: false }));
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && navOpen() && !isWide() && !$('#backdrop')) {
+      setNav(false, { remember: false });
+    }
+  });
+
 }
 
 /* -------------------------------------------------------------- discord */
@@ -9750,7 +10335,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
     if (!quiet) {
       discordState.last = blocked;
       toast(blocked, 'warn', 9000);
-      if (state.view === 'backups') render();
+      if (state.view === 'discord') render();
     }
     return;
   }
@@ -9805,7 +10390,7 @@ async function postToDiscord(which, { quiet = false } = {}) {
       discordState.failing = err.message;
     }
   }
-  if (state.view === 'backups') render();
+  if (state.view === 'discord') render();
 }
 
 /* Discord rate limits a webhook, and a round of score entry fires many
@@ -9834,37 +10419,36 @@ function discordOnChange(kind) {
 
 const REPO = 'https://github.com/MilkJugg24/Mahjong-Tournament-System';
 
-/* The settings panel. Two tabs: how it looks, and what it is.
- *
- * Theme used to be a button in the header that cycled through three states
- * with only a toast to say which one you had landed on. Here the three are
- * laid out and the current one is marked, so it can be chosen rather than
- * cycled past. */
-function openSettings(tab = 'appearance') {
-  const theme = document.documentElement.dataset.theme || '';
+/* Settings and About share one panel. */
+function openSettings(tab = 'display') {
+  const strength = document.documentElement.dataset.text || '';
   const version = (typeof window !== 'undefined' && window.RT_VERSION) || 'dev';
   const on = (a, b) => (a === b ? ' on' : '');
 
   $('#dialog').innerHTML = `
-  <div id="backdrop">
+  <div class="sheet-backdrop" id="backdrop">
     <div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings">
       <header>
         <h2>Settings</h2>
         <button class="ghost" id="closeSettings" aria-label="Close">&times;</button>
       </header>
       <nav class="settabs" role="tablist">
-        <button role="tab" data-tab="appearance"${on(tab, 'appearance')}>Appearance</button>
+        <button role="tab" data-tab="display"${on(tab, 'display')}>Display</button>
         <button role="tab" data-tab="about"${on(tab, 'about')}>About</button>
       </nav>
 
-      <section class="setpane${on(tab, 'appearance')}" data-pane="appearance">
-        <p class="small muted">How the program looks on this computer. Remembered
-          in this browser; it changes nothing about your tournament.</p>
+      <section class="setpane${on(tab, 'display')}" data-pane="display">
+        <h3>Text strength</h3>
+        <p class="small muted">Softer text glows less and is easier on an OLED
+          screen left open all day. Stronger text is easier to read in a bright
+          room. The room display follows this too.</p>
         <div class="btnrow">
-          <button class="themeOpt${on(theme, '')}" data-theme="">Follow the system</button>
-          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Light</button>
-          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Dark</button>
+          <button class="textOpt${on(strength, 'soft')}" data-text="soft">Softer</button>
+          <button class="textOpt${on(strength, '')}" data-text="">Standard</button>
+          <button class="textOpt${on(strength, 'strong')}" data-text="strong">Stronger</button>
         </div>
+        <p class="small muted" style="margin-top:12px">Remembered in this browser.
+          It changes nothing about your tournament.</p>
       </section>
 
       <section class="setpane${on(tab, 'about')}" data-pane="about">
@@ -9877,7 +10461,8 @@ function openSettings(tab = 'appearance') {
           the document it came from are all there. MIT licensed.</p>
         <p class="small muted">Rules and worked examples from the World Riichi
           Championship 2025 rules. Format and paperwork from the American Riichi
-          Association's Tournament-in-a-Box guide.</p>
+          Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
+          riichi-mahjong-tiles, in the public domain.</p>
       </section>
     </div>
   </div>`;
@@ -9894,14 +10479,16 @@ function openSettings(tab = 'appearance') {
     openSettings(b.dataset.tab);
   }));
 
-  $$('#dialog .themeOpt').forEach((b) => b.addEventListener('click', () => {
-    applyTheme(b.dataset.theme);
-    openSettings('appearance');
+  $$('#dialog .textOpt').forEach((b) => b.addEventListener('click', () => {
+    applyText(b.dataset.text);
+    openSettings('display');
   }));
 }
 
 async function init() {
-  initTheme();
+  initText();
+  installLook();
+  initNav();
 
   const check = await persistence.check();
   state.storageOk = check.ok;
@@ -9925,10 +10512,11 @@ async function init() {
     discordState.config = await persistence.loadDiscord();
   } catch { /* no settings store yet */ }
 
-  $$('nav.tabs button').forEach((b) => b.addEventListener('click', () => {
+  $$('nav.tabs button[data-view]').forEach((b) => b.addEventListener('click', () => {
     if (b.disabled) return;
     if (b.dataset.view === 'standings') loadStandings();
     setView(b.dataset.view);
+    navPicked();
   }));
 
   initFieldHelp();
@@ -9937,13 +10525,18 @@ async function init() {
   setInterval(tickClocks, 1000);
 
   $('#helpBtn').addEventListener('click', () => {
+    navPicked();
     if (state.view === 'help') { setView(hasTournament() ? 'round' : 'home'); return; }
     setView('help');
   });
-  $('#tourBtn').addEventListener('click', () => guard(() => startTutorial()));
-  $('#settingsBtn').addEventListener('click', () => openSettings());
+  $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('display'); });
+  $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
 
-  $('#switchBtn').addEventListener('click', async () => {
+  // Rendered with the event, so listened for on the pane.
+  $('#navEvent').addEventListener('click', async (e) => {
+    if (!e.target.closest('#switchBtn')) return;
+    navPicked();
     state.store.doc = null;
     state.round = null;
     await loadTournaments();

@@ -1215,19 +1215,20 @@ test('the drawings follow the scores', { skip: SKIP }, async (t) => {
       assert.match(v.word, /verified$/);
     });
 
-    await t.test('the round shows the event as a row of lanterns', async () => {
-      const label = await page.getAttribute('#roundLede .lanterns', 'aria-label');
+    await t.test('the menu shows the event as lanterns, and says it in words', async () => {
+      const label = await page.getAttribute('#navEvent .lanterns', 'aria-label');
       assert.match(label, /^0 of \d+ hanchan complete$/);
+      assert.match(await page.textContent('#navEvent .lcount'), /^0 of \d+ played$/);
     });
 
     await t.test('with no font for the characters, the tiles show letters', async () => {
       // Forced here, since this machine has such a font: the class is what
       // markCjk() sets when it finds none.
       await page.evaluate(() => document.documentElement.classList.add('no-cjk'));
-      const shown = await page.$eval('.tcard[data-table="1"] .wt.e', (el) => el.innerText.trim());
+      const shown = await page.$eval('.tcard[data-table="1"] .wt-e', (el) => el.innerText.trim());
       assert.equal(shown, 'E');
       await page.evaluate(() => document.documentElement.classList.remove('no-cjk'));
-      assert.equal(await page.$eval('.tcard[data-table="1"] .wt.e', (el) => el.innerText.trim()), '東');
+      assert.equal(await page.$eval('.tcard[data-table="1"] .wt-e', (el) => el.innerText.trim()), '東');
     });
 
     assert.deepEqual(errors, [], errors.join(' | '));
@@ -1348,6 +1349,36 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
     });
   } finally {
     await phone.close();
+    await browser.close();
+  }
+});
+
+/* Two faults that only measuring a real page shows: the West tile once shared
+ * a class name with the display's own rule and came out smaller than the
+ * rest, and the score sheet let a row show beneath its Save button. */
+test('the tiles match in size, and nothing shows beneath Save', { skip: SKIP }, async () => {
+  build({ out: OUT });
+  const browser = await chromium.launch();
+  const { context, page } = await openApp(browser);
+  try {
+    await createTournament(page, 'Size Cup');
+    await drawRound(page);
+    const [disp] = await Promise.all([context.waitForEvent('page'), page.click('#dispOpen')]);
+    await disp.waitForSelector('.tbl .wt');
+    const widths = await disp.$$eval('.tbl .wt', (els) => els.map((e) => e.offsetWidth));
+    assert.equal(new Set(widths).size, 1, `tile widths differ: ${widths.join(', ')}`);
+
+    await page.click('.tcard[data-table="1"]');
+    const inputs = await page.$$('.entry-row input');
+    for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
+    await page.waitForTimeout(350);
+    const gap = await page.evaluate(() => {
+      const sheet = document.querySelector('.sheet').getBoundingClientRect();
+      return sheet.bottom - document.querySelector('.sheet-actions').getBoundingClientRect().bottom;
+    });
+    assert.ok(gap <= 2, `${gap}px of the sheet shows beneath the buttons`);
+  } finally {
+    await context.close();
     await browser.close();
   }
 });

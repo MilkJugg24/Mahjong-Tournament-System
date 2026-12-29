@@ -25,9 +25,11 @@ test('each seat is a tile with its character, its letter and its name', () => {
     ['w', '西', 'W', 'West'], ['n', '北', 'N', 'North']];
   seats.forEach(([cls, ch, letter, name], i) => {
     const html = look.windTile(i);
-    assert.match(html, new RegExp(`class="wt ${cls}"`));
+    assert.match(html, new RegExp(`class="wt wt-${cls}"`));
     assert.match(html, new RegExp(`<b>${ch}</b><i>${letter}</i>`));
     assert.match(html, new RegExp(`aria-label="${name}"`), 'a screen reader hears the wind');
+    assert.match(html, new RegExp(`class="wl" aria-hidden="true">${letter}<`),
+      'the letter stands beside it, for anyone who does not read the character');
   });
   assert.equal(look.windTile(9), '', 'no seat, no tile');
 });
@@ -40,7 +42,7 @@ test('each wind has the colour of its direction, and the tile shows it', () => {
   assert.equal(token('south'), token('vermilion'), 'south is vermilion');
   assert.equal(token('north'), '#111111', 'north is ink');
   for (const k of ['e', 's', 'w', 'n']) {
-    assert.match(look.LOOK_CSS, new RegExp(`\\.wt\\.${k} \\{ --seat: var\\(--`));
+    assert.match(look.LOOK_CSS, new RegExp(`\\.wt\\.wt-${k} \\{ --seat: var\\(--`));
   }
 });
 
@@ -125,8 +127,7 @@ test('the projector crowns the champion only once the event is over', () => {
   const shown = (t) => displayBody({ tournament: { name: 'Cup', ...t }, standings, mode: 'standings' });
 
   assert.match(shown(over), /<p class="champion">[^]*Player 10/);
-  assert.match(shown(over), /<div class="sky"/);
-  assert.doesNotMatch(shown(going), /class="champion"|class="sky"/);
+  assert.doesNotMatch(shown(going), /class="champion"/);
   assert.match(shown(going), /<li class="mist">/, 'below the cut is in the mist');
   assert.match(shown(going), /coin c1/);
 });
@@ -141,7 +142,8 @@ function tokens(block) {
   return out;
 }
 const day = tokens(css.slice(css.indexOf(':root {'), css.indexOf(':root[data-theme="light"]')));
-const night = { ...day, ...tokens(css.slice(css.indexOf(':root[data-theme="dark"] {'))) };
+const darkAt = css.indexOf(':root[data-theme="dark"] {');
+const night = { ...day, ...tokens(css.slice(darkAt, css.indexOf('}', darkAt))) };
 for (const t of [day, night]) {
   for (const k of Object.keys(t)) if (String(t[k]).startsWith('@')) t[k] = t[t[k].slice(1)];
 }
@@ -178,6 +180,9 @@ test('every colour pair the theme puts text on is readable, by day and by night'
     ['warn', 'warn-soft', 4.5], ['danger', 'danger-soft', 4.5], ['danger', 'surface', 4.5],
     ['seal-text', 'vermilion', 4.5], ['east', 'tile-face', 3], ['south', 'tile-face', 3],
     ['west', 'tile-face', 3], ['north', 'tile-face', 3], ['vermilion', 'bg', 3],
+    ['text', 'surface', 7], ['muted', 'bg', 4.5], ['accent', 'accent-soft', 4.5],
+    ['wood-text', 'wood', 7], ['wood-text', 'wood-2', 7], ['wood-muted', 'wood', 4.5],
+    ['wood-muted', 'wood-2', 4.5], ['lantern', 'wood', 4.5], ['lantern', 'wood-2', 4.5],
   ];
   const failing = [];
   for (const [name, t] of [['day', day], ['night', night]]) {
@@ -187,6 +192,14 @@ test('every colour pair the theme puts text on is readable, by day and by night'
     }
   }
   assert.deepEqual(failing, [], failing.join('; '));
+});
+
+test('by day and by night, the two copies of the night palette agree', () => {
+  // Night is written twice: for a system that asks for it, and for a choice.
+  const at = css.indexOf(':root:not([data-theme="light"]) {');
+  const asked = tokens(css.slice(at, css.indexOf('}', at)));
+  const chosen = tokens(css.slice(darkAt, css.indexOf('}', darkAt)));
+  assert.deepEqual(asked, chosen);
 });
 
 test('the print views stay plain', () => {

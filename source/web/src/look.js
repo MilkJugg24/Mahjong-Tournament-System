@@ -21,15 +21,17 @@ const WIND_CHARS = { E: '東', S: '南', W: '西', N: '北' };
 /**
  * A seat's wind as a mahjong tile, in the seat's colour.
  *
- * The tile carries both the character and the letter; CSS shows the letter
- * only where the computer has no font for the character (see hasCjkFont).
+ * The letter stands beside the tile, for anyone who does not read the
+ * character. Where the computer has no font for the character (see
+ * hasCjkFont) the tile shows the letter itself, and the one beside it goes.
  * Screen readers get the wind's name.
  */
 function windTile(seatIndex) {
   const k = WIND_KEYS[seatIndex];
   if (!k) return '';
-  return `<span class="wt ${k.toLowerCase()}" role="img" aria-label="${WIND_NAMES[k]}"`
-    + ` title="${WIND_NAMES[k]}"><b>${WIND_CHARS[k]}</b><i>${k}</i></span>`;
+  return `<span class="wt wt-${k.toLowerCase()}" role="img" aria-label="${WIND_NAMES[k]}"`
+    + ` title="${WIND_NAMES[k]}"><b>${WIND_CHARS[k]}</b><i>${k}</i></span>`
+    + `<span class="wl" aria-hidden="true">${k}</span>`;
 }
 
 /** A paper lantern, unlit or lit. Always beside words that say the same. */
@@ -132,10 +134,13 @@ const LOOK_CSS = `
   color: var(--seat); background: var(--tile-face);
   border: 1px solid var(--tile-edge); border-radius: .2em;
   box-shadow: 0 .17em 0 -.01em var(--back), 0 .22em .32em rgba(0, 0, 0, .25); }
-.wt.e { --seat: var(--east); --back: var(--east); }
-.wt.s { --seat: var(--south); --back: var(--south); }
-.wt.w { --seat: var(--west); --back: var(--west-back); }
-.wt.n { --seat: var(--north); --back: var(--north); }
+.wt.wt-e { --seat: var(--east); --back: var(--east); }
+.wt.wt-s { --seat: var(--south); --back: var(--south); }
+.wt.wt-w { --seat: var(--west); --back: var(--west-back); }
+.wt.wt-n { --seat: var(--north); --back: var(--north); }
+.wl { flex: none; width: 1em; margin-left: .4em; text-align: center; font-weight: 600; font-size: .85em;
+  color: var(--muted); }
+html.no-cjk .wl { display: none; }
 .wt b, .seal b { font-weight: 700; }
 .wt i, .seal i { display: none; font-style: normal; }
 html.no-cjk .wt b, html.no-cjk .seal b { display: none; }

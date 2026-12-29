@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1129  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1357  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2124  Seating and pairing engine.
-    RT:FILE store.js     line   2764  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4361  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5129  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5372  Printable pages.
-    RT:FILE discord.js   line   5692  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6008  The drawings: wind tiles, lanterns, seals, coins and the taiji.
-    RT:FILE display.js   line   6205  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6681  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   6995  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7121  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7588  The browser interface.
+    RT:FILE rational.js  line   1157  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1385  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2152  Seating and pairing engine.
+    RT:FILE store.js     line   2792  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4389  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5157  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5400  Printable pages.
+    RT:FILE discord.js   line   5720  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6036  The drawings: wind tiles, lanterns, seals, coins and the taiji.
+    RT:FILE display.js   line   6238  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6685  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   6999  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7125  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7592  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -45,9 +45,11 @@
 <style>
 /* Mahjong Tournament System -- interface styles.
  *
- * The look is panda black and white: black on white by day, white on black by
- * night, and very little colour on top of that. What colour there is means
- * something:
+ * The look is a Pandaren tea house, kept quiet: a frame of dark wood, pages of
+ * warm paper, jade for what you press and lantern gold for what is lit. The
+ * theme is in the materials. This is a tool, read in a hurry, so a symbol is
+ * only used where it says something about the event, and always with the plain
+ * words beside it. Each colour means one thing:
  *
  *   jade        good: a table that adds up, a verified result, a link
  *   gold        lit: a table entered, a round done, the top of the standings
@@ -66,31 +68,31 @@
 
 :root {
   color-scheme: light dark;
-  --bg: #ffffff;
-  --surface: #ffffff;
-  --surface-2: #f3f3f2;
-  --border: #dcdcdc;
-  --border-strong: #ababab;
-  --text: #111111;
-  --muted: #5b5b5b;
-  /* The ink: primary buttons, the selected tab, focus. Black by day. */
-  --accent: #111111;
+  --bg: #f4eddd;
+  --surface: #fffdf7;
+  --surface-2: #f4ecdb;
+  --border: #dfd3ba;
+  --border-strong: #ab9b7d;
+  --text: #241a12;
+  --muted: #655644;
+  /* Jade: the one thing to press, what is chosen, and focus. */
+  --accent: #146350;
   --accent-text: #ffffff;
-  --accent-soft: #ececec;
+  --accent-soft: #dfeee6;
 
-  --jade: #157557;
-  --jade-soft: #e1f1ea;
+  --jade: #146350;
+  --jade-soft: #dfeee6;
   --jade-ink: #ffffff;
-  --gold: #c99a24;
-  --gold-text: #775600;
-  --gold-soft: #fbf1d6;
+  --gold: #c8952a;
+  --gold-text: #755200;
+  --gold-soft: #fbefcf;
   --vermilion: #c23a2e;
   --seal-text: #fff8ec;
 
   --danger: #a01c2c;
-  --danger-soft: #fbe8ea;
-  --warn: #775600;
-  --warn-soft: #fbf1d6;
+  --danger-soft: #fbe6e6;
+  --warn: #755200;
+  --warn-soft: #fbefcf;
   --ok: var(--jade);
   --ok-soft: var(--jade-soft);
   /* The tutorial's ring. Gold, because ink would vanish into the dimmed page. */
@@ -99,13 +101,21 @@
   /* A mahjong tile: an ivory face, with the colour of its back showing below. */
   --tile-face: #fbf7ec;
   --tile-edge: #c4b897;
-  --east: #157557;
+  --east: #146350;
   --south: #c23a2e;
   --west: #586574;
   --west-back: #aab3bd;
   --north: #111111;
   /* Fourth places in the standings' bamboo bars. */
-  --p4: #3d3d3d;
+  --p4: #5a4a3a;
+
+  /* The frame: the header and the menu, in dark wood by day and by night. */
+  --wood: #432b1c;
+  --wood-2: #583a27;
+  --wood-line: #75523a;
+  --wood-text: #f6ecd9;
+  --wood-muted: #cdb899;
+  --lantern: #f0c264;
 
   --radius: 10px;
   --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
@@ -119,45 +129,49 @@
 }
 :root[data-theme="light"] { color-scheme: light; }
 
-/* Night: the same ink, reversed. White on black. */
+/* Night: the same room with the lamps lit. Dark timber, cream writing. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #000000;
-    --surface: #0b0b0b;
-    --surface-2: #171717;
-    --border: #2a2a2a;
-    --border-strong: #4a4a4a;
-    --text: #f2f2f2;
-    --muted: #a3a3a3;
-    --accent: #f2f2f2;
-    --accent-text: #000000;
-    --accent-soft: #1f1f1f;
-    --jade: #4cc596;
-    --jade-soft: #0d281e;
+    --bg: #14100c;
+    --surface: #1e1813;
+    --surface-2: #2a221a;
+    --border: #3d3226;
+    --border-strong: #6e5b46;
+    --text: #f3ead9;
+    --muted: #b8a992;
+    --accent: #56bb95;
+    --accent-text: #06170f;
+    --accent-soft: #17352a;
+    --jade: #5cc49b;
+    --jade-soft: #15322a;
     --jade-ink: #03130c;
     --gold: #e3b24c;
-    --gold-text: #e9bd5f;
-    --gold-soft: #2a2110;
-    --danger: #ff8f8a;
-    --danger-soft: #34161a;
-    --warn: #e9bd5f;
-    --warn-soft: #2a2110;
+    --gold-text: #ecc26a;
+    --gold-soft: #36290f;
+    --danger: #ff9d93;
+    --danger-soft: #3d1b1a;
+    --warn: #ecc26a;
+    --warn-soft: #36290f;
     --spot: #e3b24c;
     --tile-face: #ece5d3;
     --tile-edge: #b9b09a;
-    --p4: #646464;
+    --p4: #7a6650;
+    --wood: #271a11;
+    --wood-2: #3a281b;
+    --wood-line: #523a28;
     --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
   }
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #000000; --surface: #0b0b0b; --surface-2: #171717; --border: #2a2a2a;
-  --border-strong: #4a4a4a; --text: #f2f2f2; --muted: #a3a3a3;
-  --accent: #f2f2f2; --accent-text: #000000; --accent-soft: #1f1f1f;
-  --jade: #4cc596; --jade-soft: #0d281e; --jade-ink: #03130c;
-  --gold: #e3b24c; --gold-text: #e9bd5f; --gold-soft: #2a2110;
-  --danger: #ff8f8a; --danger-soft: #34161a; --warn: #e9bd5f; --warn-soft: #2a2110;
-  --spot: #e3b24c; --tile-face: #ece5d3; --tile-edge: #b9b09a; --p4: #646464;
+  --bg: #14100c; --surface: #1e1813; --surface-2: #2a221a; --border: #3d3226;
+  --border-strong: #6e5b46; --text: #f3ead9; --muted: #b8a992;
+  --accent: #56bb95; --accent-text: #06170f; --accent-soft: #17352a;
+  --jade: #5cc49b; --jade-soft: #15322a; --jade-ink: #03130c;
+  --gold: #e3b24c; --gold-text: #ecc26a; --gold-soft: #36290f;
+  --danger: #ff9d93; --danger-soft: #3d1b1a; --warn: #ecc26a; --warn-soft: #36290f;
+  --spot: #e3b24c; --tile-face: #ece5d3; --tile-edge: #b9b09a; --p4: #7a6650;
+  --wood: #271a11; --wood-2: #3a281b; --wood-line: #523a28;
   --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
 }
 
@@ -241,7 +255,8 @@ nav.tabs button, .navitem {
 nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
 nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
 nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
-  background: var(--accent); color: var(--accent-text); font-weight: 600;
+  background: var(--wood-2); color: var(--wood-text); font-weight: 600;
+  box-shadow: inset 4px 0 0 var(--lantern);
 }
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
 
@@ -267,7 +282,7 @@ nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
 .navevent .lanterns { font-size: 1.05rem; color: var(--muted); }
 .navevent #switchBtn {
   appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
-  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+  font: inherit; font-size: .82rem; color: var(--lantern); text-decoration: underline; cursor: pointer;
 }
 
 .navapp {
@@ -425,7 +440,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .tcard .tnum { font-weight: 700; font-size: 1.02rem; }
 .tcard ul { list-style: none; margin: 0; padding: 0; }
 .tcard li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .92rem; }
-.tcard li .w { flex: none; display: inline-flex; }
+.tcard li .w { flex: none; display: inline-flex; align-items: center; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcard li .sc { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
 .tcard li .hs { font-family: var(--mono); font-weight: 600; min-width: 3.4em; text-align: right; }
@@ -458,18 +473,20 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 @media (min-width: 700px) { .sheet { border-radius: 14px; } }
 .sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .sheet-actions {
-  position: sticky; bottom: 0; background: var(--surface); padding: 11px 0 2px;
-  margin-top: 4px; border-top: 1px solid var(--border); z-index: 2;
+  /* Down over the sheet's own bottom padding, or a strip of what is
+   * scrolling behind shows beneath the buttons. */
+  position: sticky; bottom: -18px; background: var(--surface); padding: 11px 0 18px;
+  margin: 4px 0 -18px; border-top: 1px solid var(--border); z-index: 2;
 }
 .sheet header h2 { margin: 0; }
 
 /* -------------------------------------------------- score entry layout */
 
 .entry-row {
-  display: grid; grid-template-columns: 2.2em 1fr 7.5em; gap: 10px;
+  display: grid; grid-template-columns: 3.3em 1fr 7.5em; gap: 10px;
   align-items: center; padding: 7px 0; border-bottom: 1px solid var(--border);
 }
-.entry-row .wind { text-align: center; font-size: 1.15rem; }
+.entry-row .wind { display: flex; align-items: center; font-size: 1.15rem; }
 .entry-row .who { min-width: 0; }
 .entry-row .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .entry-row .who .meta { font-size: .78rem; color: var(--muted); }
@@ -518,7 +535,7 @@ hr.sep { border: 0; border-top: 1px solid var(--border); margin: 16px 0; }
 @media (max-width: 560px) {
   main { padding: 12px; }
   .card { padding: 13px; }
-  .entry-row { grid-template-columns: 1.8em 1fr 6.5em; gap: 7px; }
+  .entry-row { grid-template-columns: 3.3em 1fr 6.5em; gap: 7px; }
 }
 
 /* ------------------------------------------------- help, and the tutorial */
@@ -867,7 +884,7 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
 label.field.check > span:first-child { display: flex; align-items: center; gap: 7px; }
 label.field.check input[type="checkbox"] { width: auto; margin: 0; }
 
-/* ------------------------------------------------------- the panda look
+/* ------------------------------------------------------------- the look
  *
  * The app's own touches. The drawings it shares with the room display --
  * wind tiles, lanterns, seals, coins and the taiji -- are drawn by look.js,
@@ -888,18 +905,26 @@ h1 { letter-spacing: 0; }
  * header's height. */
 header.top {
   background:
-    linear-gradient(var(--border-strong), var(--border-strong)) left bottom 1px / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px 9px)
+    linear-gradient(var(--wood-line), var(--wood-line)) left bottom 1px / 100% 1px no-repeat,
+    repeating-linear-gradient(90deg, var(--wood-line) 0 1px, transparent 1px 9px)
       left bottom 2px / 100% 3px no-repeat,
-    linear-gradient(var(--border-strong), var(--border-strong)) left bottom 5px / 100% 1px no-repeat,
-    var(--surface);
+    linear-gradient(var(--wood-line), var(--wood-line)) left bottom 5px / 100% 1px no-repeat,
+    var(--wood);
 }
 
-/* An empty page gets a moon gate: a round doorway, waiting. */
-.empty::before {
-  content: ''; display: block; width: 56px; height: 56px; margin: 0 auto 12px;
-  border-radius: 50%; border: 2px solid var(--border-strong);
-  box-shadow: inset 0 0 0 5px var(--surface), inset 0 0 0 6px var(--border);
+/* The header and the menu are wood, so everything in them takes its colours
+ * from the wood rather than from the paper. */
+header.top, #sidenav {
+  --text: var(--wood-text);
+  --muted: var(--wood-muted);
+  --surface: var(--wood);
+  --surface-2: var(--wood-2);
+  --border: var(--wood-line);
+  --border-strong: var(--wood-line);
+  --gold-text: var(--lantern);
+  --gold: var(--lantern);
+  --gold-soft: transparent;
+  color: var(--text);
 }
 
 /* A table's state, in three steps that can be told apart across a room: an
@@ -913,7 +938,6 @@ header.top {
 .tstat.entered { color: var(--gold-text); }
 .tstat.verified { color: var(--text); }
 .tstat .seal { font-size: .95em; }
-.lede .lanterns { margin-left: .6em; font-size: 1.4rem; color: var(--muted); vertical-align: -.25em; }
 .evprogress { margin: 0 0 10px; font-size: 1.35rem; line-height: 1; color: var(--muted); }
 .evprogress:empty { display: none; }
 
@@ -955,11 +979,15 @@ table.data tr.mist:hover td { opacity: .85; }
  * the foot, capped in gold at each end, standing a little proud of the paper. */
 .tut-inner::before, .tut-inner::after {
   content: ''; flex: none; height: 7px; margin-left: -17px; margin-right: -17px;
-  border-radius: 4px; background: var(--accent);
+  border-radius: 4px; background: var(--wood-2);
   box-shadow: inset 5px 0 0 var(--gold), inset -5px 0 0 var(--gold);
 }
 .tut-inner::before { margin-top: -14px; margin-bottom: 7px; }
 .tut-inner::after { margin-top: 7px; margin-bottom: -16px; }
+
+/* What the lanterns say, in words, beside them. */
+.lcount { margin-left: .6em; font-size: .8rem; color: var(--muted); }
+.navevent .lcount { display: block; margin: 3px 0 0; }
 
 </style>
 </head>
@@ -6030,15 +6058,17 @@ const WIND_CHARS = { E: '東', S: '南', W: '西', N: '北' };
 /**
  * A seat's wind as a mahjong tile, in the seat's colour.
  *
- * The tile carries both the character and the letter; CSS shows the letter
- * only where the computer has no font for the character (see hasCjkFont).
+ * The letter stands beside the tile, for anyone who does not read the
+ * character. Where the computer has no font for the character (see
+ * hasCjkFont) the tile shows the letter itself, and the one beside it goes.
  * Screen readers get the wind's name.
  */
 function windTile(seatIndex) {
   const k = WIND_KEYS[seatIndex];
   if (!k) return '';
-  return `<span class="wt ${k.toLowerCase()}" role="img" aria-label="${WIND_NAMES[k]}"`
-    + ` title="${WIND_NAMES[k]}"><b>${WIND_CHARS[k]}</b><i>${k}</i></span>`;
+  return `<span class="wt wt-${k.toLowerCase()}" role="img" aria-label="${WIND_NAMES[k]}"`
+    + ` title="${WIND_NAMES[k]}"><b>${WIND_CHARS[k]}</b><i>${k}</i></span>`
+    + `<span class="wl" aria-hidden="true">${k}</span>`;
 }
 
 /** A paper lantern, unlit or lit. Always beside words that say the same. */
@@ -6141,10 +6171,13 @@ const LOOK_CSS = `
   color: var(--seat); background: var(--tile-face);
   border: 1px solid var(--tile-edge); border-radius: .2em;
   box-shadow: 0 .17em 0 -.01em var(--back), 0 .22em .32em rgba(0, 0, 0, .25); }
-.wt.e { --seat: var(--east); --back: var(--east); }
-.wt.s { --seat: var(--south); --back: var(--south); }
-.wt.w { --seat: var(--west); --back: var(--west-back); }
-.wt.n { --seat: var(--north); --back: var(--north); }
+.wt.wt-e { --seat: var(--east); --back: var(--east); }
+.wt.wt-s { --seat: var(--south); --back: var(--south); }
+.wt.wt-w { --seat: var(--west); --back: var(--west-back); }
+.wt.wt-n { --seat: var(--north); --back: var(--north); }
+.wl { flex: none; width: 1em; margin-left: .4em; text-align: center; font-weight: 600; font-size: .85em;
+  color: var(--muted); }
+html.no-cjk .wl { display: none; }
 .wt b, .seal b { font-weight: 700; }
 .wt i, .seal i { display: none; font-style: normal; }
 html.no-cjk .wt b, html.no-cjk .seal b { display: none; }
@@ -6434,12 +6467,6 @@ function standingsBody(standings, precision, { finished = false } = {}) {
   return `${winner}<ol class="standings">${items}</ol>`;
 }
 
-/* Lanterns rising behind the standings once there is a champion. Outside
- * <main>, so fitToScreen() sizes the text without them. */
-function skyHtml() {
-  return `<div class="sky" aria-hidden="true">${Array.from({ length: 9 }, () => look.lantern(true)).join('')}</div>`;
-}
-
 /**
  * Everything in the tab except its styles.
  *
@@ -6471,23 +6498,22 @@ function displayBody({
   const heading = mode === 'standings' ? 'Standings' : 'Seating';
   return modeMenu(mode) + `<header><div><h1>${esc(tournament.name)}</h1>`
     + `<h2>${esc(title)} &middot; ${heading}</h2></div>${clock}</header>`
-    + `<main class="${esc(mode)}">${content}</main>`
-    + (finished ? skyHtml() : '');
+    + `<main class="${esc(mode)}">${content}</main>`;
 }
 
 /* Every size is in em, from the one font size fitToScreen() sets on the page,
  * so the whole display grows and shrinks together. The clock-only view sizes
  * itself to the screen instead. */
 const CSS = `
-/* The night palette: white on black, as the app's own night is. The shared
+/* The night palette: dark timber and cream, as the app's own night is. The shared
    names match style.css's dark values -- a test holds them together. */
 :root { color-scheme: dark;
-  --bg: #000000; --surface: #0b0b0b; --surface-2: #171717; --text: #f2f2f2; --muted: #a3a3a3;
-  --line: #2a2a2a; --border-strong: #4a4a4a; --sub: #4cc596;
-  --gold: #e3b24c; --gold-text: #e9bd5f; --vermilion: #c23a2e; --seal-text: #fff8ec;
-  --danger: #ff8f8a;
+  --bg: #14100c; --surface: #1e1813; --surface-2: #2a221a; --text: #f3ead9; --muted: #b8a992;
+  --line: #3d3226; --border-strong: #6e5b46; --sub: #5cc49b;
+  --gold: #e3b24c; --gold-text: #ecc26a; --vermilion: #c23a2e; --seal-text: #fff8ec;
+  --danger: #ff9d93;
   --tile-face: #ece5d3; --tile-edge: #b9b09a;
-  --east: #157557; --south: #c23a2e; --west: #586574; --west-back: #aab3bd; --north: #111111;
+  --east: #146350; --south: #c23a2e; --west: #586574; --west-back: #aab3bd; --north: #111111;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --cjk: "Hiragino Mincho ProN", "Songti TC", "Songti SC", STSong, SimSun, MingLiU, PMingLiU,
     "Noto Serif CJK TC", "Noto Serif CJK SC", "Source Han Serif", "Microsoft JhengHei",
@@ -6554,7 +6580,7 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .tbl.free { border-style: dashed; background: transparent; }
 .tbl ol { list-style: none; margin: 0; padding: 0; }
 .tbl li { display: flex; gap: .45em; align-items: center; padding: .1em 0; }
-.tbl .w { flex: none; display: inline-flex; font-size: .78em; }
+.tbl .w { flex: none; display: inline-flex; align-items: center; font-size: .78em; }
 .tbl .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbl li.sub .nm { color: var(--sub); }
 .tag { flex: none; font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
@@ -6567,7 +6593,8 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .below .legend { font-size: .75em; color: var(--muted); }
 .below .legend .tag { margin-right: .4em; }
 
-.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
+/* The list, not <main>, which carries the same name for its mode. */
+ol.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
 .standings li { display: flex; gap: .6em; align-items: baseline; break-inside: avoid;
   padding: .12em 0; border-bottom: 1px solid var(--line); }
 .standings .rk { width: 2.7em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
@@ -6579,29 +6606,6 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .champion .who { white-space: nowrap; }
 .champion .what { color: var(--gold-text); font-size: .6em; text-transform: uppercase; letter-spacing: .12em; }
 
-/* The sky: lanterns rising behind the standings, slowly, once a champion is
-   crowned. Behind everything, and gone for anyone who asked for no motion. */
-.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.sky .lantern { position: absolute; bottom: -3em; width: 1.6em; height: 2em; opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .sky .lantern { animation: rise 14s linear infinite; }
-}
-@media (prefers-reduced-motion: reduce) { .sky { display: none; } }
-@keyframes rise {
-  0% { transform: translate(0, 0); opacity: 0; }
-  10% { opacity: .55; }
-  70% { opacity: .45; }
-  100% { transform: translate(2.5em, -115vh); opacity: 0; }
-}
-.sky .lantern:nth-child(1) { left: 6%; animation-delay: 0s; }
-.sky .lantern:nth-child(2) { left: 17%; animation-delay: 5s; width: 1.2em; height: 1.5em; }
-.sky .lantern:nth-child(3) { left: 29%; animation-delay: 2s; }
-.sky .lantern:nth-child(4) { left: 41%; animation-delay: 8.5s; width: 1.1em; height: 1.4em; }
-.sky .lantern:nth-child(5) { left: 53%; animation-delay: 3.5s; }
-.sky .lantern:nth-child(6) { left: 64%; animation-delay: 10s; width: 1.3em; height: 1.6em; }
-.sky .lantern:nth-child(7) { left: 75%; animation-delay: 6.5s; }
-.sky .lantern:nth-child(8) { left: 86%; animation-delay: 1s; width: 1.2em; height: 1.5em; }
-.sky .lantern:nth-child(9) { left: 94%; animation-delay: 12s; }
 .standings .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standings .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
 .standings li.cutline { color: var(--muted); font-size: .7em; border-bottom: 0; padding-top: .6em; }
@@ -7653,14 +7657,14 @@ function playedOf(t) {
   return { qualifying: n('qualifying'), final: n('final') };
 }
 
-/** An event's hanchan as lanterns, from a tournament or the events list's summary of one. */
+/** An event's hanchan as lanterns, and the same thing in words. */
 function eventLanterns({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
-  return lanternRow({
-    done: played.qualifying,
-    planned: num(planned),
-    finalsDone: played.final,
-    finals: num(cut.size) > 0 ? num(cut.rounds) : 0,
+  const finals = num(cut.size) > 0 ? num(cut.rounds) : 0;
+  const row = lanternRow({
+    done: played.qualifying, planned: num(planned), finalsDone: played.final, finals,
   });
+  return row && `${row}<span class="lcount">${played.qualifying + played.final} of ${
+    num(planned) + finals} played</span>`;
 }
 
 /** A player's places as a stalk of bamboo: firsts to fourths in proportion. */
@@ -8637,8 +8641,7 @@ function renderRound() {
     const nextIsFinal = cut.applied && finalsDone < num(cut.rounds);
     $('#roundTitle').textContent = 'Run the round';
     $('#roundLede').innerHTML =
-      `${done} hanchan complete` + (planned ? ` of ${planned} planned` : '') + '.'
-      + eventLanterns({ planned, cut, played: playedOf(t) });
+      `${done} hanchan complete` + (planned ? ` of ${planned} planned` : '') + '.';
     $('#roundBody').innerHTML = `
     <div class="card">
       <h2>${nextIsFinal ? 'Seat the next final hanchan' : 'Seat the next hanchan'}</h2>
@@ -8711,8 +8714,7 @@ function renderRound() {
       ? ` &middot; ${rnd.freePlayTables} free-play table${rnd.freePlayTables === 1 ? '' : 's'},`
         + ' not scored'
       : '')
-    + (rnd.phase === 'free_play' ? ' &middot; not scored' : '')
-    + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) });
+    + (rnd.phase === 'free_play' ? ' &middot; not scored' : '');
 
   const byes = rnd.byes.length
     ? `<div class="card"><h3>Sitting out this hanchan</h3><p>${rnd.byes

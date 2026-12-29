@@ -228,12 +228,6 @@ function standingsBody(standings, precision, { finished = false } = {}) {
   return `${winner}<ol class="standings">${items}</ol>`;
 }
 
-/* Lanterns rising behind the standings once there is a champion. Outside
- * <main>, so fitToScreen() sizes the text without them. */
-function skyHtml() {
-  return `<div class="sky" aria-hidden="true">${Array.from({ length: 9 }, () => look.lantern(true)).join('')}</div>`;
-}
-
 /**
  * Everything in the tab except its styles.
  *
@@ -265,23 +259,22 @@ function displayBody({
   const heading = mode === 'standings' ? 'Standings' : 'Seating';
   return modeMenu(mode) + `<header><div><h1>${esc(tournament.name)}</h1>`
     + `<h2>${esc(title)} &middot; ${heading}</h2></div>${clock}</header>`
-    + `<main class="${esc(mode)}">${content}</main>`
-    + (finished ? skyHtml() : '');
+    + `<main class="${esc(mode)}">${content}</main>`;
 }
 
 /* Every size is in em, from the one font size fitToScreen() sets on the page,
  * so the whole display grows and shrinks together. The clock-only view sizes
  * itself to the screen instead. */
 const CSS = `
-/* The night palette: white on black, as the app's own night is. The shared
+/* The night palette: dark timber and cream, as the app's own night is. The shared
    names match style.css's dark values -- a test holds them together. */
 :root { color-scheme: dark;
-  --bg: #000000; --surface: #0b0b0b; --surface-2: #171717; --text: #f2f2f2; --muted: #a3a3a3;
-  --line: #2a2a2a; --border-strong: #4a4a4a; --sub: #4cc596;
-  --gold: #e3b24c; --gold-text: #e9bd5f; --vermilion: #c23a2e; --seal-text: #fff8ec;
-  --danger: #ff8f8a;
+  --bg: #14100c; --surface: #1e1813; --surface-2: #2a221a; --text: #f3ead9; --muted: #b8a992;
+  --line: #3d3226; --border-strong: #6e5b46; --sub: #5cc49b;
+  --gold: #e3b24c; --gold-text: #ecc26a; --vermilion: #c23a2e; --seal-text: #fff8ec;
+  --danger: #ff9d93;
   --tile-face: #ece5d3; --tile-edge: #b9b09a;
-  --east: #157557; --south: #c23a2e; --west: #586574; --west-back: #aab3bd; --north: #111111;
+  --east: #146350; --south: #c23a2e; --west: #586574; --west-back: #aab3bd; --north: #111111;
   --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --cjk: "Hiragino Mincho ProN", "Songti TC", "Songti SC", STSong, SimSun, MingLiU, PMingLiU,
     "Noto Serif CJK TC", "Noto Serif CJK SC", "Source Han Serif", "Microsoft JhengHei",
@@ -348,7 +341,7 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .tbl.free { border-style: dashed; background: transparent; }
 .tbl ol { list-style: none; margin: 0; padding: 0; }
 .tbl li { display: flex; gap: .45em; align-items: center; padding: .1em 0; }
-.tbl .w { flex: none; display: inline-flex; font-size: .78em; }
+.tbl .w { flex: none; display: inline-flex; align-items: center; font-size: .78em; }
 .tbl .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tbl li.sub .nm { color: var(--sub); }
 .tag { flex: none; font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
@@ -361,7 +354,8 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .below .legend { font-size: .75em; color: var(--muted); }
 .below .legend .tag { margin-right: .4em; }
 
-.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
+/* The list, not <main>, which carries the same name for its mode. */
+ol.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
 .standings li { display: flex; gap: .6em; align-items: baseline; break-inside: avoid;
   padding: .12em 0; border-bottom: 1px solid var(--line); }
 .standings .rk { width: 2.7em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
@@ -373,29 +367,6 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .champion .who { white-space: nowrap; }
 .champion .what { color: var(--gold-text); font-size: .6em; text-transform: uppercase; letter-spacing: .12em; }
 
-/* The sky: lanterns rising behind the standings, slowly, once a champion is
-   crowned. Behind everything, and gone for anyone who asked for no motion. */
-.sky { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; }
-.sky .lantern { position: absolute; bottom: -3em; width: 1.6em; height: 2em; opacity: 0; }
-@media (prefers-reduced-motion: no-preference) {
-  .sky .lantern { animation: rise 14s linear infinite; }
-}
-@media (prefers-reduced-motion: reduce) { .sky { display: none; } }
-@keyframes rise {
-  0% { transform: translate(0, 0); opacity: 0; }
-  10% { opacity: .55; }
-  70% { opacity: .45; }
-  100% { transform: translate(2.5em, -115vh); opacity: 0; }
-}
-.sky .lantern:nth-child(1) { left: 6%; animation-delay: 0s; }
-.sky .lantern:nth-child(2) { left: 17%; animation-delay: 5s; width: 1.2em; height: 1.5em; }
-.sky .lantern:nth-child(3) { left: 29%; animation-delay: 2s; }
-.sky .lantern:nth-child(4) { left: 41%; animation-delay: 8.5s; width: 1.1em; height: 1.4em; }
-.sky .lantern:nth-child(5) { left: 53%; animation-delay: 3.5s; }
-.sky .lantern:nth-child(6) { left: 64%; animation-delay: 10s; width: 1.3em; height: 1.6em; }
-.sky .lantern:nth-child(7) { left: 75%; animation-delay: 6.5s; }
-.sky .lantern:nth-child(8) { left: 86%; animation-delay: 1s; width: 1.2em; height: 1.5em; }
-.sky .lantern:nth-child(9) { left: 94%; animation-delay: 12s; }
 .standings .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .standings .sc { font-weight: 700; font-variant-numeric: tabular-nums; }
 .standings li.cutline { color: var(--muted); font-size: .7em; border-bottom: 0; padding-top: .6em; }

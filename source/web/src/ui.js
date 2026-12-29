@@ -64,14 +64,14 @@ function playedOf(t) {
   return { qualifying: n('qualifying'), final: n('final') };
 }
 
-/** An event's hanchan as lanterns, from a tournament or the events list's summary of one. */
+/** An event's hanchan as lanterns, and the same thing in words. */
 function eventLanterns({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
-  return lanternRow({
-    done: played.qualifying,
-    planned: num(planned),
-    finalsDone: played.final,
-    finals: num(cut.size) > 0 ? num(cut.rounds) : 0,
+  const finals = num(cut.size) > 0 ? num(cut.rounds) : 0;
+  const row = lanternRow({
+    done: played.qualifying, planned: num(planned), finalsDone: played.final, finals,
   });
+  return row && `${row}<span class="lcount">${played.qualifying + played.final} of ${
+    num(planned) + finals} played</span>`;
 }
 
 /** A player's places as a stalk of bamboo: firsts to fourths in proportion. */
@@ -1048,8 +1048,7 @@ function renderRound() {
     const nextIsFinal = cut.applied && finalsDone < num(cut.rounds);
     $('#roundTitle').textContent = 'Run the round';
     $('#roundLede').innerHTML =
-      `${done} hanchan complete` + (planned ? ` of ${planned} planned` : '') + '.'
-      + eventLanterns({ planned, cut, played: playedOf(t) });
+      `${done} hanchan complete` + (planned ? ` of ${planned} planned` : '') + '.';
     $('#roundBody').innerHTML = `
     <div class="card">
       <h2>${nextIsFinal ? 'Seat the next final hanchan' : 'Seat the next hanchan'}</h2>
@@ -1122,8 +1121,7 @@ function renderRound() {
       ? ` &middot; ${rnd.freePlayTables} free-play table${rnd.freePlayTables === 1 ? '' : 's'},`
         + ' not scored'
       : '')
-    + (rnd.phase === 'free_play' ? ' &middot; not scored' : '')
-    + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) });
+    + (rnd.phase === 'free_play' ? ' &middot; not scored' : '');
 
   const byes = rnd.byes.length
     ? `<div class="card"><h3>Sitting out this hanchan</h3><p>${rnd.byes

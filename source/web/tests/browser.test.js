@@ -653,9 +653,9 @@ test('an MCR event runs on table points', { skip: SKIP }, async (t) => {
   }
 });
 
-/* ------------------------------------------------------ settings panel */
+/* --------------------------------------------------------------- about */
 
-test('the settings panel opens, switches tabs and sets the text strength', { skip: SKIP }, async (t) => {
+test('the About panel names the version, links home and closes', { skip: SKIP }, async (t) => {
   build({ out: OUT });
   const browser = await chromium.launch();
   const { context, page, errors, network } = await openApp(browser);
@@ -665,42 +665,20 @@ test('the settings panel opens, switches tabs and sets the text strength', { ski
       assert.match(await page.textContent('.brand'), /Mahjong Tournament System/);
     });
 
-    await page.click('#settingsBtn');
-    await page.waitForSelector('#backdrop .settings');
-
-    await t.test('it has a Display tab and an About tab', async () => {
-      const tabs = await page.$$eval('.settabs button', (b) => b.map((x) => x.textContent.trim()));
-      assert.deepEqual(tabs, ['Display', 'About']);
-    });
-
-    await t.test('the current text strength is marked', async () => {
-      const on = await page.$$eval('#backdrop .textOpt',
-        (b) => b.map((x) => [x.textContent.trim(), x.classList.contains('on')]));
-      assert.deepEqual(on, [['Softer', false], ['Standard', true], ['Stronger', false]]);
-    });
-
-    await t.test('choosing one changes the text, and is remembered', async () => {
-      const colour = () => page.evaluate(() => getComputedStyle(document.body).color);
-      const before = await colour();
-      await page.click('#backdrop .textOpt[data-text="soft"]');
-      assert.notEqual(await colour(), before, 'the text did not change');
-      assert.equal(await page.evaluate(() => localStorage.getItem('rt_text')), 'soft');
-    });
-
-    await page.click('.settabs button[data-tab="about"]');
-    await page.waitForSelector('.setpane[data-pane="about"].on');
+    await page.click('#aboutBtn');
+    await page.waitForSelector('#backdrop .about');
 
     await t.test('About names the version and links to the repository', async () => {
-      const href = await page.$eval('.setpane[data-pane="about"] a', (a) => a.href);
+      const href = await page.$eval('.about a', (a) => a.href);
       assert.match(href, /github\.com\/MilkJugg24\/Mahjong-Tournament-System/);
-      const pane = await page.textContent('.setpane[data-pane="about"]');
+      const pane = await page.textContent('.about');
       // The build injects the real version; unbuilt it would read "dev", which
       // would mean About is reporting a version nobody can have downloaded.
       assert.match(pane, /Version \d+\.\d+\.\d+/, `About shows: ${pane.slice(0, 80)}`);
     });
 
     await t.test('the repository link opens safely in a new tab', async () => {
-      const rel = await page.$eval('.setpane[data-pane="about"] a', (a) => a.rel);
+      const rel = await page.$eval('.about a', (a) => a.rel);
       assert.match(rel, /noopener/, 'an external link needs rel=noopener');
     });
 
@@ -1152,8 +1130,7 @@ test('a step shows its work: typing, filling and pressing', { skip: SKIP }, asyn
   }
 });
 
-/* The look, in a real page: a table's tile turning over as its scores go in,
- * and the text strength reaching the room display. */
+/* The look, in a real page: a table's tile turning over as its scores go in. */
 test('the drawings follow the scores', { skip: SKIP }, async (t) => {
   build({ out: OUT });
   const browser = await chromium.launch();
@@ -1189,17 +1166,6 @@ test('the drawings follow the scores', { skip: SKIP }, async (t) => {
       assert.match(await page.textContent('#navEvent .lcount'), /^0 of \d+ played$/);
     });
 
-    await t.test('the room display follows the text strength', async () => {
-      const [disp] = await Promise.all([context.waitForEvent('page'), page.click('#dispOpen')]);
-      await disp.waitForSelector('.tbl .wt');
-      const colour = () => disp.evaluate(() => getComputedStyle(document.body).color);
-      const before = await colour();
-      await page.click('#settingsBtn');
-      await page.click('.textOpt[data-text="strong"]');
-      assert.notEqual(await colour(), before);
-      await disp.close();
-    });
-
     assert.deepEqual(errors, [], errors.join(' | '));
   } finally {
     await context.close();
@@ -1226,11 +1192,10 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
       const extra = await page.$$eval('nav.tabs button[data-view]', (b) => b.map((x) => x.dataset.view));
       assert.deepEqual(extra.slice(-2), ['backups', 'discord'], 'backups and Discord are the extras');
       const foot = await page.$$eval('#sidenav .navapp button', (b) => b.map((x) => x.textContent.trim()));
-      assert.deepEqual(foot, ['Tutorial', 'Help', 'Settings', 'About']);
-      assert.equal(await page.$('#sidenav .textOpt'), null, 'the text strength is chosen in Settings');
+      assert.deepEqual(foot, ['Tutorial', 'Help', 'About']);
       const inHeader = await page.$$eval('header.top button', (b) => b.map((x) => x.id));
       assert.deepEqual(inHeader, ['navToggle'], 'every other button lives in the pane');
-      for (const id of ['tourBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) {
+      for (const id of ['tourBtn', 'helpBtn', 'aboutBtn']) {
         assert.ok(await page.$(`#sidenav #${id}`), `${id} is not in the pane`);
       }
     });
@@ -1249,15 +1214,6 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
     await t.test('the page you are on is marked', async () => {
       const current = await page.$$eval('[aria-current="page"]', (b) => b.map((x) => x.dataset.view));
       assert.deepEqual(current, ['round']);
-    });
-
-    await t.test('Settings and About each open their own part of the panel', async () => {
-      await page.click('#settingsBtn');
-      await page.waitForSelector('.setpane[data-pane="display"].on');
-      await page.click('#closeSettings');
-      await page.click('#aboutBtn');
-      await page.waitForSelector('.setpane[data-pane="about"].on');
-      await page.click('#closeSettings');
     });
 
     await t.test('Discord has a page of its own, and Backups no longer carries it', async () => {

@@ -273,8 +273,8 @@ const CSS = `
   --surface-2: #222b27;
   --border: #2e3934;
   --border-strong: #55645d;
-  --text: #cfcdc1;
-  --muted: #98a39b;
+  --text: #eae8dd;
+  --muted: #b9c3bc;
   --accent: #4fae86;
   --accent-text: #0a1712;
   --accent-soft: #1b3329;
@@ -286,7 +286,7 @@ const CSS = `
   --gold-soft: #2f2818;
   --danger: #e3938a;
   --danger-soft: #371f1e;
-  --tile-face: #d6d3c5;
+  --tile-face: #e6e2d3;
   --tile-ink: #1a2723;
   --tile-red: #a8372f;
   --line: #2e3934; }

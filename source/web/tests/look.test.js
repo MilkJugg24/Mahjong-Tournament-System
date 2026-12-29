@@ -122,12 +122,6 @@ function palette(source, selector, base = {}) {
   return t;
 }
 const standard = palette(css, ':root');
-const PALETTES = {
-  standard,
-  softer: palette(look.LOOK_CSS, ':root[data-text="soft"]', standard),
-  stronger: palette(look.LOOK_CSS, ':root[data-text="strong"]', standard),
-};
-
 function luminance(hex) {
   const c = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16) / 255)
     .map((v) => (v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
@@ -148,7 +142,7 @@ test('the room display has the app\'s colours', () => {
   assert.deepEqual(differ, [], differ.join('; '));
 });
 
-test('every colour pair text stands on is readable, at every strength', () => {
+test('every colour pair text stands on is readable', () => {
   // WCAG: 7 is AAA and 4.5 AA for text; 3 for shapes.
   const PAIRS = [
     ['text', 'bg', 7], ['text', 'surface', 7], ['text', 'surface-2', 7],
@@ -160,22 +154,20 @@ test('every colour pair text stands on is readable, at every strength', () => {
     ['tile-ink', 'tile-face', 7], ['tile-red', 'tile-face', 3], ['jade-deep', 'tile-face', 3],
   ];
   const failing = [];
-  for (const [name, t] of Object.entries(PALETTES)) {
-    for (const [fg, bg, min] of PAIRS) {
-      const r = contrast(t[fg], t[bg]);
-      if (r < min) failing.push(`${name}: --${fg} on --${bg} is ${r.toFixed(2)}:1, needs ${min}`);
-    }
+  for (const [fg, bg, min] of PAIRS) {
+    const r = contrast(standard[fg], standard[bg]);
+    if (r < min) failing.push(`--${fg} on --${bg} is ${r.toFixed(2)}:1, needs ${min}`);
   }
   assert.deepEqual(failing, [], failing.join('; '));
 });
 
 test('nothing is bright enough to glow: off-white, never white on black', () => {
-  assert.ok(contrast(standard.text, standard.bg) <= 12, 'standard text is too strong');
-  assert.ok(contrast(PALETTES.softer.text, standard.bg) <= 9, 'softer text is not soft');
-  assert.ok(contrast(PALETTES.stronger.text, standard.bg) <= 16, 'even the strongest stays off 21:1');
+  // Bright enough for an LCD panel, and still well under the 21:1 of white on black.
+  const r = contrast(standard.text, standard.bg);
+  assert.ok(r >= 14 && r <= 16, `body text is ${r.toFixed(1)}:1`);
   assert.ok(luminance(standard.bg) > 0.005, 'the page is pure black, or near it');
   for (const [k, v] of Object.entries(standard)) {
-    assert.ok(luminance(v) <= luminance(standard['tile-face']), `--${k} is brighter than a tile face`);
+    assert.ok(luminance(v) <= luminance(standard.text), `--${k} is brighter than the text`);
   }
 });
 

@@ -1329,7 +1329,6 @@ function openDisplay() {
   win.document.open();
   win.document.write(displayShell(state.store.doc ? state.store.doc.name : 'Room display'));
   win.document.close();
-  win.document.documentElement.dataset.text = document.documentElement.dataset.text;
   // The text is sized to the screen, so it is sized again when the screen changes:
   // dragged to the projector, made full screen.
   win.addEventListener('resize', () => fitToScreen(win));
@@ -2746,20 +2745,6 @@ async function openTournament(id) {
 
 /* ---------------------------------------------------------------- init */
 
-/* How strong the text is: '' is the standard. Kept off the tournament: it is
- * about this screen and these eyes. The room display follows it. */
-function applyText(next) {
-  document.documentElement.dataset.text = next;
-  if (display.win && !display.win.closed) display.win.document.documentElement.dataset.text = next;
-  try { localStorage.setItem('rt_text', next); } catch { /* private window */ }
-}
-
-function initText() {
-  let saved = '';
-  try { saved = localStorage.getItem('rt_text') || ''; } catch { /* private window */ }
-  document.documentElement.dataset.text = saved;
-}
-
 /* --------------------------------------------------------- navigation */
 
 const WIDE = '(min-width: 1000px)';
@@ -2960,40 +2945,16 @@ function discordOnChange(kind) {
 
 const REPO = 'https://github.com/MilkJugg24/Mahjong-Tournament-System';
 
-/* Settings and About share one panel. */
-function openSettings(tab = 'display') {
-  const strength = document.documentElement.dataset.text || '';
+function openAbout() {
   const version = (typeof window !== 'undefined' && window.RT_VERSION) || 'dev';
-  const on = (a, b) => (a === b ? ' on' : '');
 
   $('#dialog').innerHTML = `
   <div class="sheet-backdrop" id="backdrop">
-    <div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="sheet about" role="dialog" aria-modal="true" aria-label="About">
       <header>
-        <h2>Settings</h2>
-        <button class="ghost" id="closeSettings" aria-label="Close">&times;</button>
+        <h2>Mahjong Tournament System</h2>
+        <button class="ghost" id="closeAbout" aria-label="Close">&times;</button>
       </header>
-      <nav class="settabs" role="tablist">
-        <button role="tab" data-tab="display"${on(tab, 'display')}>Display</button>
-        <button role="tab" data-tab="about"${on(tab, 'about')}>About</button>
-      </nav>
-
-      <section class="setpane${on(tab, 'display')}" data-pane="display">
-        <h3>Text strength</h3>
-        <p class="small muted">Softer text glows less and is easier on an OLED
-          screen left open all day. Stronger text is easier to read in a bright
-          room. The room display follows this too.</p>
-        <div class="btnrow">
-          <button class="textOpt${on(strength, 'soft')}" data-text="soft">Softer</button>
-          <button class="textOpt${on(strength, '')}" data-text="">Standard</button>
-          <button class="textOpt${on(strength, 'strong')}" data-text="strong">Stronger</button>
-        </div>
-        <p class="small muted" style="margin-top:12px">Remembered in this browser.
-          It changes nothing about your tournament.</p>
-      </section>
-
-      <section class="setpane${on(tab, 'about')}" data-pane="about">
-        <h3>Mahjong Tournament System</h3>
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
           default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
@@ -3004,30 +2965,19 @@ function openSettings(tab = 'display') {
           Championship 2025 rules. Format and paperwork from the American Riichi
           Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
           riichi-mahjong-tiles, in the public domain.</p>
-      </section>
     </div>
   </div>`;
 
   const close = () => { $('#dialog').innerHTML = ''; };
-  $('#closeSettings').addEventListener('click', close);
+  $('#closeAbout').addEventListener('click', close);
   $('#backdrop').addEventListener('click', (e) => { if (e.target.id === 'backdrop') close(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!$('#backdrop')) { document.removeEventListener('keydown', onKey); return; }
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
   });
-
-  $$('#dialog .settabs button').forEach((b) => b.addEventListener('click', () => {
-    openSettings(b.dataset.tab);
-  }));
-
-  $$('#dialog .textOpt').forEach((b) => b.addEventListener('click', () => {
-    applyText(b.dataset.text);
-    openSettings('display');
-  }));
 }
 
 async function init() {
-  initText();
   installLook();
   initNav();
 
@@ -3071,8 +3021,7 @@ async function init() {
     setView('help');
   });
   $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
-  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('display'); });
-  $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
+  $('#aboutBtn').addEventListener('click', () => { navPicked(); openAbout(); });
 
   // Rendered with the event, so listened for on the pane.
   $('#navEvent').addEventListener('click', async (e) => {

@@ -155,13 +155,8 @@ function progressRow({
 }
 
 /* The drawings' own rules. Sizes are in em, so each scales with the text it
- * sits in: a tile in a table card and a tile on a projector are the same tile.
- *
- * The three text strengths are here too, so the choice made in Settings
- * reaches the room display. Standard is the palette itself. */
+ * sits in: a tile in a table card and a tile on a projector are the same tile. */
 const LOOK_CSS = `
-:root[data-text="soft"] { --text: #b6b5ab; --muted: #8f9a92; --tile-face: #c2bfb1; --jade-deep: #256a50; }
-:root[data-text="strong"] { --text: #eae8dd; --muted: #b9c3bc; --tile-face: #e6e2d3; }
 
 .wt { display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 1.32em; height: 1.74em; margin-bottom: .16em;

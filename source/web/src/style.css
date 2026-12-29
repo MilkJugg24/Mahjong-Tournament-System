@@ -8,13 +8,13 @@
  * readers with astigmatism, and it is hardest on an OLED screen, where every
  * lit pixel wears a little and a page like this one stands still all day. So:
  *
- *   - body text is held near 11:1: well over the 7:1 of WCAG AAA, and well
- *     under the 21:1 of white on black
- *   - nothing is pure black, and nothing is brighter than the tile faces
+ *   - body text is off-white, near 15:1. It has to read on an LCD panel, whose
+ *     black is grey, and in a bright hall; it stays under the 21:1 of white
+ *     on black
+ *   - nothing is pure black, and nothing is brighter than the text
  *   - what is large is dim, and what is bright is small
  *
- * A test holds these. Settings offers softer and stronger text for eyes and
- * screens that want it; those are in look.js, so the room display follows.
+ * A test holds these.
  */
 
 :root {
@@ -24,8 +24,8 @@
   --surface-2: #222b27;
   --border: #2e3934;
   --border-strong: #55645d;
-  --text: #cfcdc1;
-  --muted: #98a39b;
+  --text: #eae8dd;
+  --muted: #b9c3bc;
 
   /* Jade: what you press, what is chosen, and what is right. */
   --accent: #4fae86;
@@ -44,7 +44,7 @@
   --danger-soft: #371f1e;
 
   /* A tile: an off-white face, ink, and a jade back showing along its foot. */
-  --tile-face: #d6d3c5;
+  --tile-face: #e6e2d3;
   --tile-ink: #1a2723;
   --tile-red: #a8372f;
 
@@ -700,35 +700,11 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
 /* An input or textarea that is lit should still look like one. */
 textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 
-/* ------------------------------------------------------- settings panel */
+/* ---------------------------------------------------------------- about */
 
-.sheet.settings { max-width: 520px; }
-.sheet.settings h3 { margin: 0 0 2px; }
-
-.settabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--border); }
-.settabs button {
-  padding: 7px 13px; font-size: .92rem; cursor: pointer;
-  background: none; border: none; border-bottom: 2px solid transparent;
-  color: var(--muted); margin-bottom: -1px;
-}
-.settabs button:hover { color: var(--text); }
-.settabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-
-.setpane { display: none; }
-.setpane.on { display: block; }
-.setpane p { line-height: 1.5; }
-.setpane a { color: var(--jade); word-break: break-all; }
-
-/* The text strengths, with the current one marked. */
-.textOpt {
-  padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px;
-  background: var(--surface); color: var(--text); cursor: pointer; font-size: .9rem;
-}
-.textOpt:hover { border-color: var(--accent); }
-.textOpt.on {
-  border-color: var(--accent); background: var(--accent-soft);
-  color: var(--accent); font-weight: 600;
-}
+.sheet.about { max-width: 520px; }
+.sheet.about p { line-height: 1.5; }
+.sheet.about a { color: var(--jade); word-break: break-all; }
 
 /* --------------------------------------------------------- test mode */
 

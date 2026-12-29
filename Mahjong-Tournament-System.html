@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1014  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1242  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2009  Seating and pairing engine.
-    RT:FILE store.js     line   2649  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4246  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5014  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5257  Printable pages.
-    RT:FILE discord.js   line   5577  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5893  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6096  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6551  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   6865  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   6991  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7458  The browser interface.
+    RT:FILE rational.js  line    989  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1217  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   1984  Seating and pairing engine.
+    RT:FILE store.js     line   2624  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4221  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   4989  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5232  Printable pages.
+    RT:FILE discord.js   line   5552  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   5868  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6066  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6521  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   6835  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   6961  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7428  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -53,13 +53,13 @@
  * readers with astigmatism, and it is hardest on an OLED screen, where every
  * lit pixel wears a little and a page like this one stands still all day. So:
  *
- *   - body text is held near 11:1: well over the 7:1 of WCAG AAA, and well
- *     under the 21:1 of white on black
- *   - nothing is pure black, and nothing is brighter than the tile faces
+ *   - body text is off-white, near 15:1. It has to read on an LCD panel, whose
+ *     black is grey, and in a bright hall; it stays under the 21:1 of white
+ *     on black
+ *   - nothing is pure black, and nothing is brighter than the text
  *   - what is large is dim, and what is bright is small
  *
- * A test holds these. Settings offers softer and stronger text for eyes and
- * screens that want it; those are in look.js, so the room display follows.
+ * A test holds these.
  */
 
 :root {
@@ -69,8 +69,8 @@
   --surface-2: #222b27;
   --border: #2e3934;
   --border-strong: #55645d;
-  --text: #cfcdc1;
-  --muted: #98a39b;
+  --text: #eae8dd;
+  --muted: #b9c3bc;
 
   /* Jade: what you press, what is chosen, and what is right. */
   --accent: #4fae86;
@@ -89,7 +89,7 @@
   --danger-soft: #371f1e;
 
   /* A tile: an off-white face, ink, and a jade back showing along its foot. */
-  --tile-face: #d6d3c5;
+  --tile-face: #e6e2d3;
   --tile-ink: #1a2723;
   --tile-red: #a8372f;
 
@@ -745,35 +745,11 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
 /* An input or textarea that is lit should still look like one. */
 textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 
-/* ------------------------------------------------------- settings panel */
+/* ---------------------------------------------------------------- about */
 
-.sheet.settings { max-width: 520px; }
-.sheet.settings h3 { margin: 0 0 2px; }
-
-.settabs { display: flex; gap: 4px; margin: 4px 0 14px; border-bottom: 1px solid var(--border); }
-.settabs button {
-  padding: 7px 13px; font-size: .92rem; cursor: pointer;
-  background: none; border: none; border-bottom: 2px solid transparent;
-  color: var(--muted); margin-bottom: -1px;
-}
-.settabs button:hover { color: var(--text); }
-.settabs button.on { color: var(--accent); border-bottom-color: var(--accent); font-weight: 600; }
-
-.setpane { display: none; }
-.setpane.on { display: block; }
-.setpane p { line-height: 1.5; }
-.setpane a { color: var(--jade); word-break: break-all; }
-
-/* The text strengths, with the current one marked. */
-.textOpt {
-  padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px;
-  background: var(--surface); color: var(--text); cursor: pointer; font-size: .9rem;
-}
-.textOpt:hover { border-color: var(--accent); }
-.textOpt.on {
-  border-color: var(--accent); background: var(--accent-soft);
-  color: var(--accent); font-weight: 600;
-}
+.sheet.about { max-width: 520px; }
+.sheet.about p { line-height: 1.5; }
+.sheet.about a { color: var(--jade); word-break: break-all; }
 
 /* --------------------------------------------------------- test mode */
 
@@ -880,7 +856,6 @@ table.data tr.below-cut td { color: var(--muted); }
   <div class="navapp">
     <button type="button" class="navitem" id="tourBtn" title="Walk through a whole event with demo data">Tutorial</button>
     <button type="button" class="navitem" id="helpBtn" title="How everything works">Help</button>
-    <button type="button" class="navitem" id="settingsBtn" aria-haspopup="dialog">Settings</button>
     <button type="button" class="navitem" id="aboutBtn" aria-haspopup="dialog">About</button>
   </div>
 </aside>
@@ -6049,13 +6024,8 @@ function progressRow({
 }
 
 /* The drawings' own rules. Sizes are in em, so each scales with the text it
- * sits in: a tile in a table card and a tile on a projector are the same tile.
- *
- * The three text strengths are here too, so the choice made in Settings
- * reaches the room display. Standard is the palette itself. */
+ * sits in: a tile in a table card and a tile on a projector are the same tile. */
 const LOOK_CSS = `
-:root[data-text="soft"] { --text: #b6b5ab; --muted: #8f9a92; --tile-face: #c2bfb1; --jade-deep: #256a50; }
-:root[data-text="strong"] { --text: #eae8dd; --muted: #b9c3bc; --tile-face: #e6e2d3; }
 
 .wt { display: inline-flex; align-items: center; justify-content: center; flex: none;
   width: 1.32em; height: 1.74em; margin-bottom: .16em;
@@ -6370,8 +6340,8 @@ const CSS = `
   --surface-2: #222b27;
   --border: #2e3934;
   --border-strong: #55645d;
-  --text: #cfcdc1;
-  --muted: #98a39b;
+  --text: #eae8dd;
+  --muted: #b9c3bc;
   --accent: #4fae86;
   --accent-text: #0a1712;
   --accent-soft: #1b3329;
@@ -6383,7 +6353,7 @@ const CSS = `
   --gold-soft: #2f2818;
   --danger: #e3938a;
   --danger-soft: #371f1e;
-  --tile-face: #d6d3c5;
+  --tile-face: #e6e2d3;
   --tile-ink: #1a2723;
   --tile-red: #a8372f;
   --line: #2e3934; }
@@ -8788,7 +8758,6 @@ function openDisplay() {
   win.document.open();
   win.document.write(displayShell(state.store.doc ? state.store.doc.name : 'Room display'));
   win.document.close();
-  win.document.documentElement.dataset.text = document.documentElement.dataset.text;
   // The text is sized to the screen, so it is sized again when the screen changes:
   // dragged to the projector, made full screen.
   win.addEventListener('resize', () => fitToScreen(win));
@@ -10205,20 +10174,6 @@ async function openTournament(id) {
 
 /* ---------------------------------------------------------------- init */
 
-/* How strong the text is: '' is the standard. Kept off the tournament: it is
- * about this screen and these eyes. The room display follows it. */
-function applyText(next) {
-  document.documentElement.dataset.text = next;
-  if (display.win && !display.win.closed) display.win.document.documentElement.dataset.text = next;
-  try { localStorage.setItem('rt_text', next); } catch { /* private window */ }
-}
-
-function initText() {
-  let saved = '';
-  try { saved = localStorage.getItem('rt_text') || ''; } catch { /* private window */ }
-  document.documentElement.dataset.text = saved;
-}
-
 /* --------------------------------------------------------- navigation */
 
 const WIDE = '(min-width: 1000px)';
@@ -10419,40 +10374,16 @@ function discordOnChange(kind) {
 
 const REPO = 'https://github.com/MilkJugg24/Mahjong-Tournament-System';
 
-/* Settings and About share one panel. */
-function openSettings(tab = 'display') {
-  const strength = document.documentElement.dataset.text || '';
+function openAbout() {
   const version = (typeof window !== 'undefined' && window.RT_VERSION) || 'dev';
-  const on = (a, b) => (a === b ? ' on' : '');
 
   $('#dialog').innerHTML = `
   <div class="sheet-backdrop" id="backdrop">
-    <div class="sheet settings" role="dialog" aria-modal="true" aria-label="Settings">
+    <div class="sheet about" role="dialog" aria-modal="true" aria-label="About">
       <header>
-        <h2>Settings</h2>
-        <button class="ghost" id="closeSettings" aria-label="Close">&times;</button>
+        <h2>Mahjong Tournament System</h2>
+        <button class="ghost" id="closeAbout" aria-label="Close">&times;</button>
       </header>
-      <nav class="settabs" role="tablist">
-        <button role="tab" data-tab="display"${on(tab, 'display')}>Display</button>
-        <button role="tab" data-tab="about"${on(tab, 'about')}>About</button>
-      </nav>
-
-      <section class="setpane${on(tab, 'display')}" data-pane="display">
-        <h3>Text strength</h3>
-        <p class="small muted">Softer text glows less and is easier on an OLED
-          screen left open all day. Stronger text is easier to read in a bright
-          room. The room display follows this too.</p>
-        <div class="btnrow">
-          <button class="textOpt${on(strength, 'soft')}" data-text="soft">Softer</button>
-          <button class="textOpt${on(strength, '')}" data-text="">Standard</button>
-          <button class="textOpt${on(strength, 'strong')}" data-text="strong">Stronger</button>
-        </div>
-        <p class="small muted" style="margin-top:12px">Remembered in this browser.
-          It changes nothing about your tournament.</p>
-      </section>
-
-      <section class="setpane${on(tab, 'about')}" data-pane="about">
-        <h3>Mahjong Tournament System</h3>
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
           default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
@@ -10463,30 +10394,19 @@ function openSettings(tab = 'display') {
           Championship 2025 rules. Format and paperwork from the American Riichi
           Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
           riichi-mahjong-tiles, in the public domain.</p>
-      </section>
     </div>
   </div>`;
 
   const close = () => { $('#dialog').innerHTML = ''; };
-  $('#closeSettings').addEventListener('click', close);
+  $('#closeAbout').addEventListener('click', close);
   $('#backdrop').addEventListener('click', (e) => { if (e.target.id === 'backdrop') close(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!$('#backdrop')) { document.removeEventListener('keydown', onKey); return; }
     if (e.key === 'Escape') { close(); document.removeEventListener('keydown', onKey); }
   });
-
-  $$('#dialog .settabs button').forEach((b) => b.addEventListener('click', () => {
-    openSettings(b.dataset.tab);
-  }));
-
-  $$('#dialog .textOpt').forEach((b) => b.addEventListener('click', () => {
-    applyText(b.dataset.text);
-    openSettings('display');
-  }));
 }
 
 async function init() {
-  initText();
   installLook();
   initNav();
 
@@ -10530,8 +10450,7 @@ async function init() {
     setView('help');
   });
   $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
-  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('display'); });
-  $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
+  $('#aboutBtn').addEventListener('click', () => { navPicked(); openAbout(); });
 
   // Rendered with the event, so listened for on the pane.
   $('#navEvent').addEventListener('click', async (e) => {

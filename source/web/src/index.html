@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="en" data-theme="">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mahjong Tournament System</title>
 <meta name="description" content="Run a Riichi Mahjong tournament: players, seating, scores, standings and CSV backups. Works offline.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='5' y='5' width='22' height='26' rx='4' fill='%23157557'/%3E%3Crect x='5' y='1' width='22' height='26' rx='4' fill='%23fbf7ec' stroke='%23c4b897'/%3E%3Cpath d='M10 9.5h12v8H10zM16 5v17' fill='none' stroke='%23c23a2e' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='4' y='4' width='24' height='28' rx='4' fill='%232d7d5f'/%3E%3Crect x='4' y='0' width='24' height='28' rx='4' fill='%23d6d3c5'/%3E%3Cpath fill='%23a8372f' fill-rule='evenodd' transform='translate(6.8 2) scale(.184)' d='M47.1 33.9L15.6 40.2L13.2 38.6L10.8 38.6L9.7 39L8 40.7L7.4 43L20.1 81L21.2 82.8L24 84L26.8 82.8L27.9 81L27.5 77.7L47.3 74.6L48 127L48.9 129.1L51 130L53.1 129.1L54 127L58 73L71.4 70.9L72 73.3L73.7 75L74.8 75.4L77.2 75.4L79.3 74.3L85.3 62.2L89.8 51.6L95.8 29.8L95.8 26.2L95.1 24.5L92.5 21.9L89 21L87.2 21.2L61 30L61.3 14.2L60.2 6.8L58.7 3.4L55.5 0.2L53.2 -0.8L49.8 -0.8L46.2 1.2L45.4 3L46.6 5.9L46.9 8.5ZM25.8 71.4L18.5 47.8L47.1 42.2L47.3 67.3ZM60.3 39.8L80.6 36.4L78.2 48.4L74.1 62.1L58.5 65.1Z'/%3E%3C/svg%3E">
 <script>/* RT:VERSION */window.RT_VERSION = 'dev';</script>
 <!--RT:STYLE-->
 <link rel="stylesheet" href="style.css">
@@ -16,7 +16,7 @@
 <header class="top">
   <button type="button" class="navtoggle" id="navToggle" aria-controls="sidenav"
     aria-expanded="false" title="Menu"><span class="bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="sr">Menu</span></button>
-  <span class="brand"><svg class="mark" viewBox="0 0 20 26" aria-hidden="true"><rect class="back" x="1" y="3.5" width="18" height="21.5" rx="3"/><rect class="face" x="1" y="1" width="18" height="21.5" rx="3"/><path class="ch" d="M5 8.2h10v6.6H5zM10 4.6v14.2"/></svg> Mahjong Tournament System</span>
+  <span class="brand"><svg class="mark" viewBox="0 0 20 26" aria-hidden="true"><rect class="back" x="1" y="3.5" width="18" height="21.5" rx="3"/><rect class="face" x="1" y="1" width="18" height="21.5" rx="3"/><path class="ch" fill-rule="evenodd" transform="translate(3.4 3) scale(.132)" d="M47.1 33.9L15.6 40.2L13.2 38.6L10.8 38.6L9.7 39L8 40.7L7.4 43L20.1 81L21.2 82.8L24 84L26.8 82.8L27.9 81L27.5 77.7L47.3 74.6L48 127L48.9 129.1L51 130L53.1 129.1L54 127L58 73L71.4 70.9L72 73.3L73.7 75L74.8 75.4L77.2 75.4L79.3 74.3L85.3 62.2L89.8 51.6L95.8 29.8L95.8 26.2L95.1 24.5L92.5 21.9L89 21L87.2 21.2L61 30L61.3 14.2L60.2 6.8L58.7 3.4L55.5 0.2L53.2 -0.8L49.8 -0.8L46.2 1.2L45.4 3L46.6 5.9L46.9 8.5ZM25.8 71.4L18.5 47.8L47.1 42.2L47.3 67.3ZM60.3 39.8L80.6 36.4L78.2 48.4L74.1 62.1L58.5 65.1Z"/></svg> Mahjong Tournament System</span>
   <span class="event-name" id="eventName"></span>
 </header>
 

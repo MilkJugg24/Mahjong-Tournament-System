@@ -86,8 +86,9 @@ RT:FILE scoring.js
 | Where is the round clock kept? | `store.js` → `startClock()`, on the round itself |
 | What does the projector show? | `display.js` → `displayBody()` |
 | Is the event over, so there is a champion? | `display.js` → `eventFinished()` |
-| The wind tiles, lanterns, seals and coins | `look.js` → `windTile()`, `lantern()`, `seal()` |
-| The colours, by day and by night | `style.css`, the tokens at the top; the room display's in `display.js` |
+| The tiles: seat winds, and how a table stands | `look.js` → `windTile()`, `stateTile()` |
+| The lettering on the tiles | `tools/tile-lettering.py` draws it |
+| The colours, and why the text is not white | `style.css`, at the top; the room display's in `display.js` |
 | Who has signed in, and withdrawing the rest | `store.js` → `withdrawAbsent()` |
 | The printable sheets | `printing.js` |
 | Help topics and the "?" text | `help.js` — plain data, no DOM |

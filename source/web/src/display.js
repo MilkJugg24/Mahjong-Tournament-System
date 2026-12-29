@@ -25,7 +25,7 @@ const CALLS = [30, 45, 60, 75];
 /* When the clock turns amber: the last call before time, 15 minutes out. */
 const WARN_MS = 15 * 60 * 1000;
 
-/* The drawings -- wind tiles, coins, seals, lanterns -- and their CSS, shared
+/* The drawings -- the wind tiles -- and their CSS, shared
  * with the app. */
 const look = (typeof require === 'function') ? require('./look.js') : window.RT.look;
 
@@ -214,15 +214,15 @@ function standingsBody(standings, precision, { finished = false } = {}) {
   const anyFinal = standings.some((s) => s.stage === 'final');
   const items = standings.map((s, i) => {
     const cut = s.stage === 'qualifying' && i > 0 && standings[i - 1].stage === 'final';
-    const mist = anyFinal && s.stage === 'qualifying';
+    const below = anyFinal && s.stage === 'qualifying';
     return (cut ? '<li class="cutline">did not make the cut</li>' : '')
-      + `<li${mist ? ' class="mist"' : ''}><span class="rk">${look.coin(s.rank)}${s.rank}`
+      + `<li${below ? ' class="below-cut"' : ''}><span class="rk${s.rank <= 3 ? ` r${s.rank}` : ''}">${s.rank}`
       + `${s.needsCoinToss ? '*' : ''}</span>`
       + `<span class="nm">${esc(s.name)}</span>`
       + `<span class="sc">${esc(fmt(s.tournamentScore))}</span></li>`;
   }).join('');
   const winner = finished && standings.length
-    ? `<p class="champion">${look.seal('win')}<span class="who">${esc(standings[0].name)}</span>`
+    ? `<p class="champion"><span class="who">${esc(standings[0].name)}</span>`
       + '<span class="what">champion</span></p>'
     : '';
   return `${winner}<ol class="standings">${items}</ol>`;
@@ -266,19 +266,30 @@ function displayBody({
  * so the whole display grows and shrinks together. The clock-only view sizes
  * itself to the screen instead. */
 const CSS = `
-/* The night palette: dark timber and cream, as the app's own night is. The shared
-   names match style.css's dark values -- a test holds them together. */
+/* The app's own palette; a test holds the two together. */
 :root { color-scheme: dark;
-  --bg: #14100c; --surface: #1e1813; --surface-2: #2a221a; --text: #f3ead9; --muted: #b8a992;
-  --line: #3d3226; --border-strong: #6e5b46; --sub: #5cc49b;
-  --gold: #e3b24c; --gold-text: #ecc26a; --vermilion: #c23a2e; --seal-text: #fff8ec;
-  --danger: #ff9d93;
-  --tile-face: #ece5d3; --tile-edge: #b9b09a;
-  --east: #146350; --south: #c23a2e; --west: #586574; --west-back: #aab3bd; --north: #111111;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  --cjk: "Hiragino Mincho ProN", "Songti TC", "Songti SC", STSong, SimSun, MingLiU, PMingLiU,
-    "Noto Serif CJK TC", "Noto Serif CJK SC", "Source Han Serif", "Microsoft JhengHei",
-    "Microsoft YaHei", "PingFang TC", "WenQuanYi Zen Hei", serif; }
+  --bg: #111614;
+  --surface: #19201d;
+  --surface-2: #222b27;
+  --border: #2e3934;
+  --border-strong: #55645d;
+  --text: #cfcdc1;
+  --muted: #98a39b;
+  --accent: #4fae86;
+  --accent-text: #0a1712;
+  --accent-soft: #1b3329;
+  --jade: #5dbb93;
+  --jade-soft: #1b3329;
+  --jade-deep: #2d7d5f;
+  --gold: #c79a4f;
+  --gold-text: #d6b06c;
+  --gold-soft: #2f2818;
+  --danger: #e3938a;
+  --danger-soft: #371f1e;
+  --tile-face: #d6d3c5;
+  --tile-ink: #1a2723;
+  --tile-red: #a8372f;
+  --line: #2e3934; }
 * { box-sizing: border-box; }
 /* No scrollbars: nobody scrolls a projector, and one appearing while the text
    is being sized would narrow the page and throw the measurement. Hidden on
@@ -287,16 +298,9 @@ html { font-size: 2vw; overflow: hidden; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); padding: .9em 1.3em;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
-/* A lattice along the header's foot, inside its own padding: two rails and
-   the rungs between, as in the app. */
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5em;
-  border-bottom: 1px solid var(--line); padding-bottom: .65em; margin-bottom: .8em;
-  background:
-    linear-gradient(var(--border-strong), var(--border-strong)) left bottom .06em / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, var(--border-strong) 0 1px, transparent 1px .5em)
-      left bottom .12em / 100% .16em no-repeat,
-    linear-gradient(var(--border-strong), var(--border-strong)) left bottom .3em / 100% 1px no-repeat; }
-h1 { margin: 0; font-size: 1.5em; line-height: 1.15; font-family: var(--serif); }
+  border-bottom: .12em solid var(--jade-deep); padding-bottom: .5em; margin-bottom: .8em; }
+h1 { margin: 0; font-size: 1.5em; line-height: 1.15; }
 h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted); }
 .clock { text-align: right; }
 .clockline { display: inline-flex; align-items: baseline; gap: .35em; }
@@ -317,6 +321,8 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 @supports (top: 1cap) { .pie { top: calc(var(--pie) / 2 - 1.6cap); } }
 .pie .disc { fill: rgba(255,255,255,.07); stroke: currentColor; stroke-opacity: .45; stroke-width: 1; }
 .pie .left { fill: none; stroke: currentColor; }
+/* A large disc is a lot of light, so it is jade, not the text's off-white. */
+.clockline:not(.warn):not(.over) .pie .left { stroke: var(--jade-deep); }
 .pie .call { stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
 .pie .call.past { stroke-opacity: .35; }
 
@@ -332,25 +338,25 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .modepick button { font: inherit; color: var(--text); background: transparent; border: 0;
   border-radius: .35em; padding: .35em 1.2em; cursor: pointer; text-align: left; white-space: nowrap; }
 .modepick button:hover { background: var(--surface-2); }
-.modepick button.on { background: var(--text); color: var(--bg); }
+.modepick button.on { background: var(--accent-soft); color: var(--jade); }
 
 .tablegrid { display: grid; gap: .7em; grid-template-columns: repeat(auto-fill, minmax(10.5em, 1fr)); }
 .tbl { border: 1px solid var(--line); border-radius: .4em; padding: .45em .6em .35em; background: var(--surface); }
-.tbl h3 { margin: 0 0 .25em; font-size: 1.05em; font-family: var(--serif); }
+.tbl h3 { margin: 0 0 .25em; font-size: 1.05em; }
 .tbl h3 small { font-weight: 400; font-size: .7em; color: var(--muted); }
 .tbl.free { border-style: dashed; background: transparent; }
 .tbl ol { list-style: none; margin: 0; padding: 0; }
 .tbl li { display: flex; gap: .45em; align-items: center; padding: .1em 0; }
 .tbl .w { flex: none; display: inline-flex; align-items: center; font-size: .78em; }
 .tbl .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tbl li.sub .nm { color: var(--sub); }
+.tbl li.sub .nm { color: var(--jade); }
 .tag { flex: none; font-size: .62em; font-weight: 700; text-transform: uppercase; letter-spacing: .06em;
-  color: #000; background: var(--sub); border-radius: .3em; padding: .1em .35em; }
+  color: var(--accent-text); background: var(--jade); border-radius: .3em; padding: .1em .35em; }
 .below { margin-top: .8em; display: grid; gap: .3em; }
 .below p { margin: 0; }
 .below .label { color: var(--muted); font-size: .8em; text-transform: uppercase; letter-spacing: .05em;
   margin-right: .5em; }
-.below .subs { color: var(--sub); }
+.below .subs { color: var(--jade); }
 .below .legend { font-size: .75em; color: var(--muted); }
 .below .legend .tag { margin-right: .4em; }
 
@@ -358,13 +364,15 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 ol.standings { list-style: none; margin: 0; padding: 0; columns: 14em; column-gap: 1.6em; }
 .standings li { display: flex; gap: .6em; align-items: baseline; break-inside: avoid;
   padding: .12em 0; border-bottom: 1px solid var(--line); }
-.standings .rk { width: 2.7em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
+.standings .rk { width: 2em; flex: none; color: var(--muted); font-variant-numeric: tabular-nums;
   white-space: nowrap; }
-.standings li.mist { opacity: .55; }
+.standings .r1 { color: var(--gold-text); font-weight: 700; }
+.standings .r2 { color: #b4beb9; font-weight: 700; }
+.standings .r3 { color: #c48f66; font-weight: 700; }
+.standings li.below-cut { color: var(--muted); }
 .champion { display: flex; align-items: center; gap: .5em; margin: 0 0 .5em; font-size: 1.5em;
-  font-family: var(--serif); }
-.champion .seal.win { margin: 0 .1em 0 0; font-size: 1em; }
-.champion .who { white-space: nowrap; }
+  }
+.champion .who { white-space: nowrap; font-weight: 700; }
 .champion .what { color: var(--gold-text); font-size: .6em; text-transform: uppercase; letter-spacing: .12em; }
 
 .standings .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

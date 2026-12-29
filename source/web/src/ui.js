@@ -23,7 +23,7 @@ const {
   eventFinished,
 } = window.RT.display;
 const {
-  windTile, lantern, seal, coin, lanternRow, TAIJI, hasCjkFont, LOOK_CSS,
+  windTile, stateTile, progressRow, LOOK_CSS,
 } = window.RT.look;
 
 /* The room display window, if open, and what it is showing. */
@@ -39,22 +39,12 @@ const WINDS = SEAT_WINDS;
 
 /* ------------------------------------------------------------ the look */
 
-/* Whether this computer can draw the wind characters; asked once. */
-let cjkOk = null;
-
-/** Mark a page no-cjk when the wind tiles should show letters instead. */
-function markCjk(doc) {
-  if (cjkOk === null) cjkOk = hasCjkFont(document);
-  doc.documentElement.classList.toggle('no-cjk', !cjkOk);
-}
-
 /** The drawings' own styles, from look.js, which the room display shares. */
 function installLook() {
   const style = document.createElement('style');
   style.id = 'lookCss';
   style.textContent = LOOK_CSS;
   document.head.appendChild(style);
-  markCjk(document);
 }
 
 /* How many hanchan an event has played, by phase. */
@@ -64,25 +54,16 @@ function playedOf(t) {
   return { qualifying: n('qualifying'), final: n('final') };
 }
 
-/** An event's hanchan as lanterns, and the same thing in words. */
-function eventLanterns({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
+/** An event's hanchan as a row of tiles, and the same thing in words. */
+function eventProgress({ planned, cut = {}, played = { qualifying: 0, final: 0 } }) {
   const finals = num(cut.size) > 0 ? num(cut.rounds) : 0;
-  const row = lanternRow({
+  const row = progressRow({
     done: played.qualifying, planned: num(planned), finalsDone: played.final, finals,
   });
   return row && `${row}<span class="lcount">${played.qualifying + played.final} of ${
     num(planned) + finals} played</span>`;
 }
 
-/** A player's places as a stalk of bamboo: firsts to fourths in proportion. */
-function bamboo(r) {
-  const parts = [r.firsts, r.seconds, r.thirds, r.fourths].map((n) => Number(n) || 0);
-  if (!parts.some(Boolean)) return '';
-  const said = `1st ${parts[0]}, 2nd ${parts[1]}, 3rd ${parts[2]}, 4th ${parts[3]}`;
-  return `<span class="bamboo" role="img" aria-label="${said}" title="${said}">`
-    + parts.map((n, i) => (n ? `<i class="p${i + 1}" style="flex-grow:${n}"></i>` : '')).join('')
-    + '</span>';
-}
 
 /* The rulesets live in scoring.js, with the documents they are quoted from. */
 const PRESETS = RULESET_PRESETS;
@@ -374,7 +355,7 @@ function renderHome() {
         + `${esc(t.players)} players &middot; ${esc(t.rounds)} rounds &middot; ${esc(t.status)}`
         + (cut.applied ? ` &middot; cut to top ${esc(cut.size)}` : '') + '</p>'
         + `<p class="small muted">Last change ${esc(when(t.updatedAt))}</p>`
-        + `<div class="evprogress">${eventLanterns({ planned: t.planned, cut, played: t.played })}</div>`
+        + `<div class="evprogress">${eventProgress({ planned: t.planned, cut, played: t.played })}</div>`
         + '<div class="btnrow">'
         + `<button class="primary" data-open="${esc(t.id)}">Open</button>`
         + `<button class="danger" data-del="${esc(t.id)}">Delete</button>`
@@ -1348,7 +1329,7 @@ function openDisplay() {
   win.document.open();
   win.document.write(displayShell(state.store.doc ? state.store.doc.name : 'Room display'));
   win.document.close();
-  markCjk(win.document);
+  win.document.documentElement.dataset.text = document.documentElement.dataset.text;
   // The text is sized to the screen, so it is sized again when the screen changes:
   // dragged to the projector, made full screen.
   win.addEventListener('resize', () => fitToScreen(win));
@@ -1485,13 +1466,13 @@ function tableCard(table) {
         + `<span class="nm">${esc(s.name || '')}</span></li>`).join('')}</ul>
     </div>`;
   }
-  // An unlit lantern while it is played, lit once its scores are in, and a
-  // seal once they are checked. The word stays beside each.
+  // Face down while it is to be played, face up once its scores are in, and
+  // ticked once they are checked. The word stays beside each.
   const chip = table.status === 'verified'
-    ? `<span class="tstat verified">${seal('done')}verified</span>`
+    ? `<span class="tstat verified">${stateTile('done')}verified</span>`
     : table.status === 'entered'
-      ? `<span class="tstat entered">${lantern(true)}entered</span>`
-      : `<span class="tstat">${lantern(false)}to play</span>`;
+      ? `<span class="tstat entered">${stateTile('up')}entered</span>`
+      : `<span class="tstat">${stateTile('down')}to play</span>`;
   const byPlayer = new Map((table.outcome ? table.outcome.seats : []).map((s) => [s.playerId, s]));
 
   const seats = table.seats.map((s) => {
@@ -1625,7 +1606,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         ${amend ? `<label class="field" style="grid-column:1/-1"><span>Why is it being corrected?</span>
           <input type="text" id="eReason" placeholder="e.g. South's score was typed as 32,000; the sheet says 23,000"></label>` : ''}
       </div>
-      <div class="checksum" id="eChecksum">${TAIJI}<span class="lbl">Table total</span><span class="v">&mdash;</span></div>
+      <div class="checksum" id="eChecksum"><span class="lbl">Table total</span><span class="v">&mdash;</span></div>
       <p class="small muted" id="eHint" style="margin:6px 0 0"></p>
       <div id="ePreview"></div>
       <details class="adv">
@@ -1673,11 +1654,6 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
     const diff = sum - tableTotal;
     const allIn = filled.length === inputs.length;
     box.className = 'checksum' + (allIn ? (diff === 0 ? ' good' : ' bad') : '');
-    // The taiji is left in place and turned, so it moves rather than jumps:
-    // further round for each score still to come, level when the table
-    // balances, tipped one way when it is over and the other when under.
-    const tilt = !allIn ? (inputs.length - filled.length) * 22 : (diff === 0 ? 0 : Math.sign(diff) * 28);
-    box.querySelector('.taiji').style.setProperty('--tilt', `${tilt}deg`);
     box.querySelector('.lbl').textContent = allIn
       ? (diff === 0 ? 'Totals check out' : 'Does not add up')
       : `${filled.length} of ${inputs.length} entered`;
@@ -1846,28 +1822,27 @@ function renderStandings() {
   const anyCarry = rows.some((r) => !r.carryOver.isZero);
   const anyBye = rows.some((r) => r.byes);
   const prec = state.store.rules.scorePrecision;
-  // After the cut the field below it drops into the mist; once the finals are
-  // over, the winner gets a seal.
+  // After the cut the field below it is quieter; once the finals are
+  // over, the winner is marked champion.
   const anyFinal = rows.some((r) => r.stage === 'final');
   const champion = state.scope === 'overall' && eventFinished(state.store.doc);
 
-  const columns = 13 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
+  const columns = 12 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
   const body = rows.map((r, i) => {
     const p = players.get(r.playerId) || {};
     const cutLine = r.stage === 'qualifying' && i > 0 && rows[i - 1].stage === 'final'
       ? `<tr class="cutrow"><td colspan="${columns}" class="small muted" style="padding-top:14px">`
         + 'Did not make the cut &mdash; placed by qualifying score</td></tr>'
       : '';
-    return `${cutLine}<tr${anyFinal && r.stage === 'qualifying' ? ' class="mist"' : ''}>
-    <td class="num ${r.rank === 1 ? 'rank1' : ''}">${coin(r.rank)}${r.rank}${r.needsCoinToss ? '*' : ''}</td>
-    <td>${esc(r.name)}${champion && i === 0 ? seal('win') : ''}${p.status && p.status !== 'active'
+    return `${cutLine}<tr${anyFinal && r.stage === 'qualifying' ? ' class="below-cut"' : ''}>
+    <td class="num ${r.rank <= 3 ? `rank${r.rank}` : ''}">${r.rank}${r.needsCoinToss ? '*' : ''}</td>
+    <td>${esc(r.name)}${champion && i === 0 ? '<span class="chip champ">champion</span>' : ''}${p.status && p.status !== 'active'
       ? ` <span class="chip bad">${esc(p.status)}</span>` : ''}</td>
     <td class="muted">${esc(p.club || '')}</td>
     <td class="num ${r.rank === 1 ? 'rank1' : ''}"><strong>${fmtScore(r.tournamentScore, prec)}</strong></td>
     <td class="num">${r.hanchanPlayed}</td>
     <td class="num">${r.firsts}</td><td class="num">${r.seconds}</td>
     <td class="num">${r.thirds}</td><td class="num">${r.fourths}</td>
-    <td class="places">${bamboo(r)}</td>
     <td class="num">${r.bestHanchan ? fmtScore(r.bestHanchan.toFixed(prec)) : ''}</td>
     <td class="num">${r.averagePlacement ? esc(r.averagePlacement.truncate(2).toFixed(2)) : ''}</td>
     ${anyBye ? `<td class="num">${r.byes || ''}</td>` : ''}
@@ -1883,7 +1858,6 @@ function renderStandings() {
         <th class="num">#</th><th>Player</th><th>Club</th><th class="num">Score</th>
         <th class="num" title="Hanchan played">HC</th>
         <th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th><th class="num">4th</th>
-        <th>Places</th>
         <th class="num">Best</th><th class="num" title="Average placement">Avg</th>
         ${anyBye ? '<th class="num">Byes</th>' : ''}
         ${anyCarry ? '<th class="num">Carried</th>' : ''}
@@ -2772,13 +2746,18 @@ async function openTournament(id) {
 
 /* ---------------------------------------------------------------- init */
 
-function applyTheme(next) {
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem('rt_theme', next); } catch { /* private window */ }
+/* How strong the text is: '' is the standard. Kept off the tournament: it is
+ * about this screen and these eyes. The room display follows it. */
+function applyText(next) {
+  document.documentElement.dataset.text = next;
+  if (display.win && !display.win.closed) display.win.document.documentElement.dataset.text = next;
+  try { localStorage.setItem('rt_text', next); } catch { /* private window */ }
 }
 
-function initTheme() {
-  document.documentElement.dataset.theme = localStorage.getItem('rt_theme') || '';
+function initText() {
+  let saved = '';
+  try { saved = localStorage.getItem('rt_text') || ''; } catch { /* private window */ }
+  document.documentElement.dataset.text = saved;
 }
 
 /* --------------------------------------------------------- navigation */
@@ -2814,7 +2793,7 @@ function renderNavEvent() {
   const where = open ? `${open.label} in play`
     : ({ setup: 'Setting up', finals: 'Finals' })[t.status] || 'Between hanchan';
   host.innerHTML = `<div class="nm">${esc(t.name)}</div><div class="meta">${esc(where)}</div>`
-    + eventLanterns({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
+    + eventProgress({ planned: t.config.plannedRounds, cut: t.config.cut, played: playedOf(t) })
     + '<div><button type="button" id="switchBtn">Switch event</button></div>';
   const phase = t.status === 'setup' && !open ? 'config' : 'event';
   $$('.navgroup[data-phase]').forEach((g) => g.classList.toggle('now', g.dataset.phase === phase));
@@ -2981,14 +2960,9 @@ function discordOnChange(kind) {
 
 const REPO = 'https://github.com/MilkJugg24/Mahjong-Tournament-System';
 
-/* The settings panel. Two tabs: how it looks, and what it is.
- *
- * Theme used to be a button in the header that cycled through three states
- * with only a toast to say which one you had landed on. Here the three are
- * laid out and the current one is marked, so it can be chosen rather than
- * cycled past. */
-function openSettings(tab = 'appearance') {
-  const theme = document.documentElement.dataset.theme || '';
+/* Settings and About share one panel. */
+function openSettings(tab = 'display') {
+  const strength = document.documentElement.dataset.text || '';
   const version = (typeof window !== 'undefined' && window.RT_VERSION) || 'dev';
   const on = (a, b) => (a === b ? ' on' : '');
 
@@ -3000,18 +2974,22 @@ function openSettings(tab = 'appearance') {
         <button class="ghost" id="closeSettings" aria-label="Close">&times;</button>
       </header>
       <nav class="settabs" role="tablist">
-        <button role="tab" data-tab="appearance"${on(tab, 'appearance')}>Appearance</button>
+        <button role="tab" data-tab="display"${on(tab, 'display')}>Display</button>
         <button role="tab" data-tab="about"${on(tab, 'about')}>About</button>
       </nav>
 
-      <section class="setpane${on(tab, 'appearance')}" data-pane="appearance">
-        <p class="small muted">How the program looks on this computer. Remembered
-          in this browser; it changes nothing about your tournament.</p>
+      <section class="setpane${on(tab, 'display')}" data-pane="display">
+        <h3>Text strength</h3>
+        <p class="small muted">Softer text glows less and is easier on an OLED
+          screen left open all day. Stronger text is easier to read in a bright
+          room. The room display follows this too.</p>
         <div class="btnrow">
-          <button class="themeOpt${on(theme, '')}" data-theme="">Follow the system</button>
-          <button class="themeOpt${on(theme, 'light')}" data-theme="light">Day</button>
-          <button class="themeOpt${on(theme, 'dark')}" data-theme="dark">Night</button>
+          <button class="textOpt${on(strength, 'soft')}" data-text="soft">Softer</button>
+          <button class="textOpt${on(strength, '')}" data-text="">Standard</button>
+          <button class="textOpt${on(strength, 'strong')}" data-text="strong">Stronger</button>
         </div>
+        <p class="small muted" style="margin-top:12px">Remembered in this browser.
+          It changes nothing about your tournament.</p>
       </section>
 
       <section class="setpane${on(tab, 'about')}" data-pane="about">
@@ -3041,14 +3019,14 @@ function openSettings(tab = 'appearance') {
     openSettings(b.dataset.tab);
   }));
 
-  $$('#dialog .themeOpt').forEach((b) => b.addEventListener('click', () => {
-    applyTheme(b.dataset.theme);
-    openSettings('appearance');
+  $$('#dialog .textOpt').forEach((b) => b.addEventListener('click', () => {
+    applyText(b.dataset.text);
+    openSettings('display');
   }));
 }
 
 async function init() {
-  initTheme();
+  initText();
   installLook();
   initNav();
 
@@ -3092,7 +3070,7 @@ async function init() {
     setView('help');
   });
   $('#tourBtn').addEventListener('click', () => { navPicked(); guard(() => startTutorial()); });
-  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('appearance'); });
+  $('#settingsBtn').addEventListener('click', () => { navPicked(); openSettings('display'); });
   $('#aboutBtn').addEventListener('click', () => { navPicked(); openSettings('about'); });
 
   // Rendered with the event, so listened for on the pane.

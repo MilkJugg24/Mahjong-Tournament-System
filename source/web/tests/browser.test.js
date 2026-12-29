@@ -655,7 +655,7 @@ test('an MCR event runs on table points', { skip: SKIP }, async (t) => {
 
 /* ------------------------------------------------------ settings panel */
 
-test('the settings panel opens, switches tabs and sets the theme', { skip: SKIP }, async (t) => {
+test('the settings panel opens, switches tabs and sets the text strength', { skip: SKIP }, async (t) => {
   build({ out: OUT });
   const browser = await chromium.launch();
   const { context, page, errors, network } = await openApp(browser);
@@ -668,23 +668,23 @@ test('the settings panel opens, switches tabs and sets the theme', { skip: SKIP 
     await page.click('#settingsBtn');
     await page.waitForSelector('#backdrop .settings');
 
-    await t.test('it has an Appearance tab and an About tab', async () => {
+    await t.test('it has a Display tab and an About tab', async () => {
       const tabs = await page.$$eval('.settabs button', (b) => b.map((x) => x.textContent.trim()));
-      assert.deepEqual(tabs, ['Appearance', 'About']);
+      assert.deepEqual(tabs, ['Display', 'About']);
     });
 
-    await t.test('the current theme is marked, not just cycled past', async () => {
-      const opts = await page.$$eval('#backdrop .themeOpt',
-        (b) => b.map((x) => ({ label: x.textContent.trim(), on: x.classList.contains('on') })));
-      assert.equal(opts.length, 3, 'expected system, light and dark');
-      assert.equal(opts.filter((o) => o.on).length, 1, 'exactly one should be marked current');
+    await t.test('the current text strength is marked', async () => {
+      const on = await page.$$eval('#backdrop .textOpt',
+        (b) => b.map((x) => [x.textContent.trim(), x.classList.contains('on')]));
+      assert.deepEqual(on, [['Softer', false], ['Standard', true], ['Stronger', false]]);
     });
 
-    await t.test('choosing a theme applies and remembers it', async () => {
-      await page.click('#backdrop .themeOpt[data-theme="dark"]');
-      await page.waitForFunction(() => document.documentElement.dataset.theme === 'dark',
-        null, { timeout: 5000 });
-      assert.equal(await page.evaluate(() => localStorage.getItem('rt_theme')), 'dark');
+    await t.test('choosing one changes the text, and is remembered', async () => {
+      const colour = () => page.evaluate(() => getComputedStyle(document.body).color);
+      const before = await colour();
+      await page.click('#backdrop .textOpt[data-text="soft"]');
+      assert.notEqual(await colour(), before, 'the text did not change');
+      assert.equal(await page.evaluate(() => localStorage.getItem('rt_text')), 'soft');
     });
 
     await page.click('.settabs button[data-tab="about"]');
@@ -1152,18 +1152,12 @@ test('a step shows its work: typing, filling and pressing', { skip: SKIP }, asyn
   }
 });
 
-/* The look, in a real page: what the drawings do, rather than what they are.
- *
- * The node tests hold the colours and the markup. Only a browser can show the
- * taiji turning as scores go in, a table moving from lantern to seal, and the
- * tiles falling back to letters on a computer with no font for the winds.
- */
+/* The look, in a real page: a table's tile turning over as its scores go in,
+ * and the text strength reaching the room display. */
 test('the drawings follow the scores', { skip: SKIP }, async (t) => {
   build({ out: OUT });
   const browser = await chromium.launch();
   const { context, page, errors } = await openApp(browser);
-  const tilt = () => page.$eval('#eChecksum .taiji',
-    (el) => el.style.getPropertyValue('--tilt'));
 
   try {
     await createTournament(page, 'Look Cup');
@@ -1175,60 +1169,35 @@ test('the drawings follow the scores', { skip: SKIP }, async (t) => {
       assert.deepEqual(winds, ['East', 'South', 'West', 'North']);
     });
 
-    await t.test('the taiji turns upright as scores go in, and tips when they are wrong', async () => {
-      await page.click('.tcard[data-table="1"]');
-      await page.waitForSelector('.entry-row input');
-      const inputs = await page.$$('.entry-row input');
-      await inputs[0].fill('45000');
-      await page.waitForTimeout(250);
-      assert.equal(await tilt(), '66deg', 'three scores still to come');
-      for (const [i, v] of [[1, 32000], [2, 25000], [3, 19000]]) await inputs[i].fill(String(v));
-      await page.waitForTimeout(350);
-      assert.equal(await tilt(), '28deg', 'over by a thousand: tipped one way');
-      assert.match(await page.textContent('#eChecksum'), /Does not add up/);
-      await inputs[3].fill('17000');
-      await page.waitForTimeout(350);
-      assert.equal(await tilt(), '-28deg', 'under: tipped the other');
-      await inputs[3].fill('18000');
-      await page.waitForTimeout(350);
-      assert.equal(await tilt(), '0deg', 'balanced: level');
-      assert.match(await page.textContent('#eChecksum'), /Totals check out/);
-      await page.click('#closeSheet');
-    });
-
-    await t.test('a table goes from unlit lantern, to lit, to seal', async () => {
-      const state = () => page.$eval('.tcard[data-table="1"] .tstat', (el) => ({
-        word: el.textContent.trim(),
-        lit: Boolean(el.querySelector('.lantern.lit')),
-        sealed: Boolean(el.querySelector('.seal')),
-      }));
-      assert.deepEqual(await state(), { word: 'to play', lit: false, sealed: false });
+    await t.test('a table is face down, then face up, then ticked', async () => {
+      const state = () => page.$eval('.tcard[data-table="1"] .tstat',
+        (el) => [el.textContent.trim(), el.querySelector('.st').getAttribute('class')]);
+      assert.deepEqual(await state(), ['to play', 'st down']);
       await enterTable(page, 1, [45000, 32000, 25000, 18000]);
-      assert.deepEqual(await state(), { word: 'entered', lit: true, sealed: false });
+      assert.deepEqual(await state(), ['entered', 'st up']);
       await page.click('.tcard[data-table="1"]');
       await page.click('#eVerify');
       await page.fill('.ask input', 'Referee');
       await page.click('.ask-actions button.primary');
       await page.waitForSelector('#backdrop', { state: 'detached' });
-      const v = await state();
-      assert.equal(v.sealed, true);
-      assert.match(v.word, /verified$/);
+      assert.deepEqual(await state(), ['verified', 'st done']);
     });
 
-    await t.test('the menu shows the event as lanterns, and says it in words', async () => {
-      const label = await page.getAttribute('#navEvent .lanterns', 'aria-label');
+    await t.test('the menu shows the event as tiles, and says it in words', async () => {
+      const label = await page.getAttribute('#navEvent .prow', 'aria-label');
       assert.match(label, /^0 of \d+ hanchan complete$/);
       assert.match(await page.textContent('#navEvent .lcount'), /^0 of \d+ played$/);
     });
 
-    await t.test('with no font for the characters, the tiles show letters', async () => {
-      // Forced here, since this machine has such a font: the class is what
-      // markCjk() sets when it finds none.
-      await page.evaluate(() => document.documentElement.classList.add('no-cjk'));
-      const shown = await page.$eval('.tcard[data-table="1"] .wt-e', (el) => el.innerText.trim());
-      assert.equal(shown, 'E');
-      await page.evaluate(() => document.documentElement.classList.remove('no-cjk'));
-      assert.equal(await page.$eval('.tcard[data-table="1"] .wt-e', (el) => el.innerText.trim()), '東');
+    await t.test('the room display follows the text strength', async () => {
+      const [disp] = await Promise.all([context.waitForEvent('page'), page.click('#dispOpen')]);
+      await disp.waitForSelector('.tbl .wt');
+      const colour = () => disp.evaluate(() => getComputedStyle(document.body).color);
+      const before = await colour();
+      await page.click('#settingsBtn');
+      await page.click('.textOpt[data-text="strong"]');
+      assert.notEqual(await colour(), before);
+      await disp.close();
     });
 
     assert.deepEqual(errors, [], errors.join(' | '));
@@ -1258,7 +1227,7 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
       assert.deepEqual(extra.slice(-2), ['backups', 'discord'], 'backups and Discord are the extras');
       const foot = await page.$$eval('#sidenav .navapp button', (b) => b.map((x) => x.textContent.trim()));
       assert.deepEqual(foot, ['Tutorial', 'Help', 'Settings', 'About']);
-      assert.equal(await page.$('#sidenav .themeOpt'), null, 'the theme is chosen in Settings');
+      assert.equal(await page.$('#sidenav .textOpt'), null, 'the text strength is chosen in Settings');
       const inHeader = await page.$$eval('header.top button', (b) => b.map((x) => x.id));
       assert.deepEqual(inHeader, ['navToggle'], 'every other button lives in the pane');
       for (const id of ['tourBtn', 'helpBtn', 'settingsBtn', 'aboutBtn']) {
@@ -1284,7 +1253,7 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
 
     await t.test('Settings and About each open their own part of the panel', async () => {
       await page.click('#settingsBtn');
-      await page.waitForSelector('.setpane[data-pane="appearance"].on');
+      await page.waitForSelector('.setpane[data-pane="display"].on');
       await page.click('#closeSettings');
       await page.click('#aboutBtn');
       await page.waitForSelector('.setpane[data-pane="about"].on');

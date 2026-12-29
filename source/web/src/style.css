@@ -1,133 +1,61 @@
 /* Mahjong Tournament System -- interface styles.
  *
- * The look is a Pandaren tea house, kept quiet: a frame of dark wood, pages of
- * warm paper, jade for what you press and lantern gold for what is lit. The
- * theme is in the materials. This is a tool, read in a hurry, so a symbol is
- * only used where it says something about the event, and always with the plain
- * words beside it. Each colour means one thing:
+ * Jade on a dark table. There is one look, and it is dark. Mahjong tiles are
+ * the one motif, drawn by look.js, and they always stand beside plain words.
  *
- *   jade        good: a table that adds up, a verified result, a link
- *   gold        lit: a table entered, a round done, the top of the standings
- *   vermilion   a seal: a result checked and stamped, the champion
- *   crimson     wrong: an error, a table that does not add up
+ * Text is off-white on a dark green-grey, never white on black. White on black
+ * is the pairing that glows and smears at the edges of letters, worst for
+ * readers with astigmatism, and it is hardest on an OLED screen, where every
+ * lit pixel wears a little and a page like this one stands still all day. So:
  *
- * and four seat colours, one for each wind, after the Four Symbols that stand
- * for the four directions: the Azure Dragon of the east, the Vermilion Bird of
- * the south, the White Tiger of the west and the Black Tortoise of the north.
+ *   - body text is held near 11:1: well over the 7:1 of WCAG AAA, and well
+ *     under the 21:1 of white on black
+ *   - nothing is pure black, and nothing is brighter than the tile faces
+ *   - what is large is dim, and what is bright is small
  *
- * Vermilion and crimson are kept apart on purpose. Red is luck and celebration
- * in the tradition the seals come from, and error everywhere else on a screen,
- * so the seal red never marks a problem and an error never relies on red alone:
- * it always comes with words.
+ * A test holds these. Settings offers softer and stronger text for eyes and
+ * screens that want it; those are in look.js, so the room display follows.
  */
 
 :root {
-  color-scheme: light dark;
-  --bg: #f4eddd;
-  --surface: #fffdf7;
-  --surface-2: #f4ecdb;
-  --border: #dfd3ba;
-  --border-strong: #ab9b7d;
-  --text: #241a12;
-  --muted: #655644;
-  /* Jade: the one thing to press, what is chosen, and focus. */
-  --accent: #146350;
-  --accent-text: #ffffff;
-  --accent-soft: #dfeee6;
+  color-scheme: dark;
+  --bg: #111614;
+  --surface: #19201d;
+  --surface-2: #222b27;
+  --border: #2e3934;
+  --border-strong: #55645d;
+  --text: #cfcdc1;
+  --muted: #98a39b;
 
-  --jade: #146350;
-  --jade-soft: #dfeee6;
-  --jade-ink: #ffffff;
-  --gold: #c8952a;
-  --gold-text: #755200;
-  --gold-soft: #fbefcf;
-  --vermilion: #c23a2e;
-  --seal-text: #fff8ec;
+  /* Jade: what you press, what is chosen, and what is right. */
+  --accent: #4fae86;
+  --accent-text: #0a1712;
+  --accent-soft: #1b3329;
+  --jade: #5dbb93;
+  --jade-soft: #1b3329;
+  --jade-deep: #2d7d5f;
 
-  --danger: #a01c2c;
-  --danger-soft: #fbe6e6;
-  --warn: #755200;
-  --warn-soft: #fbefcf;
+  /* Amber: waiting on you, and first place. */
+  --gold: #c79a4f;
+  --gold-text: #d6b06c;
+  --gold-soft: #2f2818;
+
+  --danger: #e3938a;
+  --danger-soft: #371f1e;
+
+  /* A tile: an off-white face, ink, and a jade back showing along its foot. */
+  --tile-face: #d6d3c5;
+  --tile-ink: #1a2723;
+  --tile-red: #a8372f;
+
+  --warn: var(--gold-text);
+  --warn-soft: var(--gold-soft);
   --ok: var(--jade);
   --ok-soft: var(--jade-soft);
-  /* The tutorial's ring. Gold, because ink would vanish into the dimmed page. */
-  --spot: #d9a520;
-
-  /* A mahjong tile: an ivory face, with the colour of its back showing below. */
-  --tile-face: #fbf7ec;
-  --tile-edge: #c4b897;
-  --east: #146350;
-  --south: #c23a2e;
-  --west: #586574;
-  --west-back: #aab3bd;
-  --north: #111111;
-  /* Fourth places in the standings' bamboo bars. */
-  --p4: #5a4a3a;
-
-  /* The frame: the header and the menu, in dark wood by day and by night. */
-  --wood: #432b1c;
-  --wood-2: #583a27;
-  --wood-line: #75523a;
-  --wood-text: #f6ecd9;
-  --wood-muted: #cdb899;
-  --lantern: #f0c264;
 
   --radius: 10px;
-  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 4px 14px rgba(0,0,0,.05);
+  --shadow: 0 1px 2px rgba(0,0,0,.3), 0 6px 18px rgba(0,0,0,.25);
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
-  --serif: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-  /* For the wind characters and the seals. Whatever the computer has: no font
-   * is downloaded, because the page has to work offline. */
-  --cjk: "Hiragino Mincho ProN", "Songti TC", "Songti SC", STSong, SimSun, MingLiU, PMingLiU,
-    "Noto Serif CJK TC", "Noto Serif CJK SC", "Source Han Serif", "Microsoft JhengHei",
-    "Microsoft YaHei", "PingFang TC", "WenQuanYi Zen Hei", serif;
-}
-:root[data-theme="light"] { color-scheme: light; }
-
-/* Night: the same room with the lamps lit. Dark timber, cream writing. */
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #14100c;
-    --surface: #1e1813;
-    --surface-2: #2a221a;
-    --border: #3d3226;
-    --border-strong: #6e5b46;
-    --text: #f3ead9;
-    --muted: #b8a992;
-    --accent: #56bb95;
-    --accent-text: #06170f;
-    --accent-soft: #17352a;
-    --jade: #5cc49b;
-    --jade-soft: #15322a;
-    --jade-ink: #03130c;
-    --gold: #e3b24c;
-    --gold-text: #ecc26a;
-    --gold-soft: #36290f;
-    --danger: #ff9d93;
-    --danger-soft: #3d1b1a;
-    --warn: #ecc26a;
-    --warn-soft: #36290f;
-    --spot: #e3b24c;
-    --tile-face: #ece5d3;
-    --tile-edge: #b9b09a;
-    --p4: #7a6650;
-    --wood: #271a11;
-    --wood-2: #3a281b;
-    --wood-line: #523a28;
-    --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
-  }
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --bg: #14100c; --surface: #1e1813; --surface-2: #2a221a; --border: #3d3226;
-  --border-strong: #6e5b46; --text: #f3ead9; --muted: #b8a992;
-  --accent: #56bb95; --accent-text: #06170f; --accent-soft: #17352a;
-  --jade: #5cc49b; --jade-soft: #15322a; --jade-ink: #03130c;
-  --gold: #e3b24c; --gold-text: #ecc26a; --gold-soft: #36290f;
-  --danger: #ff9d93; --danger-soft: #3d1b1a; --warn: #ecc26a; --warn-soft: #36290f;
-  --spot: #e3b24c; --tile-face: #ece5d3; --tile-edge: #b9b09a; --p4: #7a6650;
-  --wood: #271a11; --wood-2: #3a281b; --wood-line: #523a28;
-  --shadow: 0 1px 2px rgba(0,0,0,.5), 0 6px 20px rgba(0,0,0,.45);
 }
 
 * { box-sizing: border-box; }
@@ -152,9 +80,9 @@ header.top {
 }
 .brand { font-weight: 700; font-size: 1.05rem; letter-spacing: -0.01em; white-space: nowrap; }
 .brand .mark { width: 1.05em; height: 1.35em; vertical-align: -.3em; margin-right: .15em; }
-.brand .mark .back { fill: var(--jade); }
-.brand .mark .face { fill: var(--tile-face); stroke: var(--tile-edge); stroke-width: .8; }
-.brand .mark .ch { fill: none; stroke: var(--vermilion); stroke-width: 1.9; stroke-linecap: round; }
+.brand .mark .back { fill: var(--jade-deep); }
+.brand .mark .face { fill: var(--tile-face); }
+.brand .mark .ch { fill: var(--tile-red); }
 .top .event-name { color: var(--muted); font-size: .92rem; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .top .spacer { flex: 1 1 auto; }
 
@@ -210,8 +138,8 @@ nav.tabs button, .navitem {
 nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
 nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
 nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
-  background: var(--wood-2); color: var(--wood-text); font-weight: 600;
-  box-shadow: inset 4px 0 0 var(--lantern);
+  background: var(--accent-soft); color: var(--jade); font-weight: 600;
+  box-shadow: inset 3px 0 0 var(--accent);
 }
 nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
 
@@ -226,18 +154,18 @@ nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
   color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
 }
 
-/* The open event: its name, where it stands, its lanterns, and the way out. */
+/* The open event: its name, where it stands, its hanchan, and the way out. */
 .navevent {
   margin: 6px 2px 0; padding: 9px 11px;
   border: 1px solid var(--border); border-radius: 9px; background: var(--surface-2);
 }
 .navevent:empty { display: none; }
-.navevent .nm { font-family: var(--serif); font-weight: 700; overflow-wrap: anywhere; }
+.navevent .nm { font-weight: 700; overflow-wrap: anywhere; }
 .navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
-.navevent .lanterns { font-size: 1.05rem; color: var(--muted); }
+.navevent .prow { font-size: 1.05rem; }
 .navevent #switchBtn {
   appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
-  font: inherit; font-size: .82rem; color: var(--lantern); text-decoration: underline; cursor: pointer;
+  font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
 }
 
 .navapp {
@@ -313,7 +241,8 @@ button {
 }
 button:hover:not(:disabled) { border-color: var(--border-strong); filter: brightness(1.04); }
 button:disabled { opacity: .45; cursor: not-allowed; }
-button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
+button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 600;
+  box-shadow: inset 0 -3px 0 var(--jade-deep); }
 button.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
 button.ghost { background: transparent; border-color: var(--border); color: var(--muted); padding: 7px 12px; }
 button.ghost:hover { color: var(--text); background: var(--surface-2); border-color: var(--border-strong); }
@@ -382,15 +311,17 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 .tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
 .tcard {
-  background: var(--surface); border: 1px solid var(--border); border-left: 4px solid var(--border-strong);
+  background: var(--surface); border: 1px solid var(--border);
+  /* Standing like a tile, on a foot whose colour says how the table stands. */
+  border-bottom: 4px solid var(--border-strong);
   border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left;
   display: block; width: 100%; font: inherit; color: var(--text);
 }
 .tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .tcard.free { border-style: dashed; cursor: default; color: var(--muted); }
 .tcard.free:hover { border-color: var(--border); box-shadow: none; }
-.tcard.entered { border-left-color: var(--gold); }
-.tcard.verified { border-left-color: var(--jade); }
+.tcard.entered { border-bottom-color: var(--gold); }
+.tcard.verified { border-bottom-color: var(--accent); }
 .tcard .thead { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; gap: 8px; }
 .tcard .tnum { font-weight: 700; font-size: 1.02rem; }
 .tcard ul { list-style: none; margin: 0; padding: 0; }
@@ -503,15 +434,13 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .qmark {
   display: inline-flex; align-items: center; justify-content: center;
   width: 17px; height: 17px; padding: 0; margin-left: 2px;
-  border: 0; border-radius: 50%;
-  background: var(--jade); color: var(--jade-ink);
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.22);
+  border: 1px solid var(--border-strong); border-radius: 50%;
+  background: transparent; color: var(--jade);
   font-size: .72rem; font-weight: 700; line-height: 1; cursor: help;
   vertical-align: middle;
 }
 .qmark:hover, .qmark:focus-visible {
-  background: var(--jade); color: var(--jade-ink); filter: brightness(1.12);
-  box-shadow: inset 0 0 0 2px rgba(255,255,255,.4), 0 0 0 2px var(--jade-soft);
+  border-color: var(--accent); background: var(--accent-soft);
 }
 
 #helpPop { display: none; }
@@ -712,8 +641,8 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
   z-index: 60;
   border-radius: 10px;
   box-shadow:
-    0 0 0 3px var(--spot),
-    0 0 0 6px var(--gold-soft),
+    0 0 0 3px var(--accent),
+    0 0 0 6px var(--accent-soft),
     0 0 0 9999px rgba(0, 0, 0, .45);
 }
 
@@ -742,13 +671,13 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
   from {
     box-shadow:
       0 0 0 30px transparent,
-      0 0 0 34px var(--spot),
+      0 0 0 34px var(--accent),
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
   to {
     box-shadow:
-      0 0 0 3px var(--spot),
-      0 0 0 6px var(--gold-soft),
+      0 0 0 3px var(--accent),
+      0 0 0 6px var(--accent-soft),
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
 }
@@ -756,20 +685,20 @@ html.rt-locked .rt-spot { scroll-margin-top: 104px; }
 @keyframes rt-pulse {
   0%, 100% {
     box-shadow:
-      0 0 0 3px var(--spot),
-      0 0 0 6px var(--gold-soft),
+      0 0 0 3px var(--accent),
+      0 0 0 6px var(--accent-soft),
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
   50% {
     box-shadow:
-      0 0 0 3px var(--spot),
+      0 0 0 3px var(--accent),
       0 0 0 14px transparent,
       0 0 0 9999px rgba(0, 0, 0, .45);
   }
 }
 
 /* An input or textarea that is lit should still look like one. */
-textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
+textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--accent); }
 
 /* ------------------------------------------------------- settings panel */
 
@@ -790,13 +719,13 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
 .setpane p { line-height: 1.5; }
 .setpane a { color: var(--jade); word-break: break-all; }
 
-/* The theme choices, with the current one marked rather than cycled past. */
-.themeOpt {
+/* The text strengths, with the current one marked. */
+.textOpt {
   padding: 7px 14px; border: 1px solid var(--border-strong); border-radius: 8px;
   background: var(--surface); color: var(--text); cursor: pointer; font-size: .9rem;
 }
-.themeOpt:hover { border-color: var(--accent); }
-.themeOpt.on {
+.textOpt:hover { border-color: var(--accent); }
+.textOpt.on {
   border-color: var(--accent); background: var(--accent-soft);
   color: var(--accent); font-weight: 600;
 }
@@ -839,107 +768,35 @@ textarea.rt-spot, input.rt-spot, select.rt-spot { border-color: var(--spot); }
 label.field.check > span:first-child { display: flex; align-items: center; gap: 7px; }
 label.field.check input[type="checkbox"] { width: auto; margin: 0; }
 
-/* ------------------------------------------------------------- the look
- *
- * The app's own touches. The drawings it shares with the room display --
- * wind tiles, lanterns, seals, coins and the taiji -- are drawn by look.js,
- * which also carries their CSS. Everything is CSS or inline SVG drawn from
- * scratch: no images, no downloaded fonts. Every movement is behind
- * prefers-reduced-motion, and none of it reaches the print views, which build
- * their own plain pages.
- */
+/* ------------------------------------------------------------- the look */
 
-/* Headings in a serif, as if inked. Body text stays in the interface font,
- * which reads better small. */
-h1, h2, .brand, .tcard .tnum, .sheet header h2 { font-family: var(--serif); }
-h1 { letter-spacing: 0; }
+/* The header stands on a jade foot, as the table cards and tiles do. */
+header.top { border-bottom: 2px solid var(--jade-deep); }
 
-/* A lattice along the foot of the header: two rails and the rungs between
- * them. Drawn as backgrounds inside the header's own bottom padding, so
- * nothing below it moves -- the sticky tabs and banners are placed by the
- * header's height. */
-header.top {
-  background:
-    linear-gradient(var(--wood-line), var(--wood-line)) left bottom 1px / 100% 1px no-repeat,
-    repeating-linear-gradient(90deg, var(--wood-line) 0 1px, transparent 1px 9px)
-      left bottom 2px / 100% 3px no-repeat,
-    linear-gradient(var(--wood-line), var(--wood-line)) left bottom 5px / 100% 1px no-repeat,
-    var(--wood);
-}
-
-/* The header and the menu are wood, so everything in them takes its colours
- * from the wood rather than from the paper. */
-header.top, #sidenav {
-  --text: var(--wood-text);
-  --muted: var(--wood-muted);
-  --surface: var(--wood);
-  --surface-2: var(--wood-2);
-  --border: var(--wood-line);
-  --border-strong: var(--wood-line);
-  --gold-text: var(--lantern);
-  --gold: var(--lantern);
-  --gold-soft: transparent;
-  color: var(--text);
-}
-
-/* A table's state, in three steps that can be told apart across a room: an
- * unlit lantern while it is played, a lit one once its scores are in, and a
- * vermilion seal once they are checked. The word stays beside each. */
+/* Where a table stands: a tile face down while it is to be played, face up
+ * once its scores are in, ticked once they are checked. The word is beside it. */
 .tstat {
-  display: inline-flex; align-items: center; gap: .4em; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: .45em; white-space: nowrap;
   font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
   color: var(--muted);
 }
+.tstat .st { width: 1.2em; height: 1.5em; }
 .tstat.entered { color: var(--gold-text); }
-.tstat.verified { color: var(--text); }
-.tstat .seal { font-size: .95em; }
-.evprogress { margin: 0 0 10px; font-size: 1.35rem; line-height: 1; color: var(--muted); }
+.tstat.verified { color: var(--jade); }
+
+/* The event's hanchan as tiles, and the count in words. */
+.evprogress { margin: 0 0 10px; font-size: 1.3rem; line-height: 1; }
 .evprogress:empty { display: none; }
-
-/* Score entry's balance: the taiji turns upright as scores go in, settles
- * level when they make the table total, and tilts when they do not. The
- * words and numbers beside it are what say so; the taiji is the glance. */
-.checksum .lbl { flex: 1 1 auto; }
-.checksum:not(.good):not(.bad) .taiji { opacity: .5; }
-.checksum.good .taiji .ring { stroke: var(--ok); stroke-width: 2; }
-.checksum.bad .taiji .ring { stroke: var(--danger); stroke-width: 2; }
-
-/* Each player's places as a stalk of bamboo: firsts, seconds, thirds and
- * fourths in proportion, each segment a node. Gold, silver and bronze as the
- * coins are; fourths in ink. */
-table.data td.places { width: 7.5em; }
-.bamboo {
-  display: inline-flex; gap: 2px; width: 7em; height: .62em; vertical-align: middle;
-  border-radius: .31em; overflow: hidden; background: var(--surface-2);
-}
-.bamboo i {
-  display: block; min-width: 3px;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .35), inset 0 -1px 0 rgba(0, 0, 0, .18);
-}
-.bamboo .p1 { background: #d4a72c; }
-.bamboo .p2 { background: #b6bdc5; }
-.bamboo .p3 { background: #b47a42; }
-.bamboo .p4 { background: var(--p4); }
-
-/* Below the cut the field drops back into the mist: still there, still
- * readable, but plainly not in the running. */
-table.data tr.cutrow td {
-  border-bottom: 1px dashed var(--border-strong);
-  background: linear-gradient(to bottom, transparent, var(--surface-2));
-}
-table.data tr.mist td { opacity: .55; }
-table.data tr.mist:hover td { opacity: .85; }
-
-/* The tutorial callout hangs like a scroll: an ink roller across the top and
- * the foot, capped in gold at each end, standing a little proud of the paper. */
-.tut-inner::before, .tut-inner::after {
-  content: ''; flex: none; height: 7px; margin-left: -17px; margin-right: -17px;
-  border-radius: 4px; background: var(--wood-2);
-  box-shadow: inset 5px 0 0 var(--gold), inset -5px 0 0 var(--gold);
-}
-.tut-inner::before { margin-top: -14px; margin-bottom: 7px; }
-.tut-inner::after { margin-top: 7px; margin-bottom: -16px; }
-
-/* What the lanterns say, in words, beside them. */
 .lcount { margin-left: .6em; font-size: .8rem; color: var(--muted); }
 .navevent .lcount { display: block; margin: 3px 0 0; }
+
+.checksum .lbl { flex: 1 1 auto; }
+
+/* The top three, by the colour of the number. */
+.rank2 { font-weight: 700; color: #b4beb9; }
+.rank3 { font-weight: 700; color: #c48f66; }
+.chip.champ { color: var(--accent-text); background: var(--gold-text); border-color: var(--gold-text); margin-left: .5em; }
+
+/* Below the cut: still readable, but plainly not in the running. */
+table.data tr.cutrow td { border-bottom: 1px dashed var(--border-strong); background: var(--surface-2); }
+table.data tr.below-cut td { color: var(--muted); }

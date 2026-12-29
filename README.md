@@ -182,6 +182,10 @@ file.
 
 MIT. See [LICENSE](LICENSE).
 
+The characters on the tiles are from FluffyStuff's
+[riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles), which
+is in the public domain.
+
 ---
 
 <sub>For developers and coding agents: everything except this README and the

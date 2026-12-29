@@ -3002,7 +3002,8 @@ function openSettings(tab = 'display') {
           the document it came from are all there. MIT licensed.</p>
         <p class="small muted">Rules and worked examples from the World Riichi
           Championship 2025 rules. Format and paperwork from the American Riichi
-          Association's Tournament-in-a-Box guide.</p>
+          Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
+          riichi-mahjong-tiles, in the public domain.</p>
       </section>
     </div>
   </div>`;

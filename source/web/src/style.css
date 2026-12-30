@@ -324,6 +324,9 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
   display: block; width: 100%; font: inherit; color: var(--text);
 }
 .tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.tablesof { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1rem; }
+.tablesof:first-child { margin-top: 0; }
+.tablesof .hint, .sheet-head h2 .hint { font-weight: 400; font-size: .86rem; color: var(--muted); }
 .tcard.free { border-style: dashed; cursor: default; color: var(--muted); }
 .tcard.free:hover { border-color: var(--border); box-shadow: none; }
 .tcard.entered { border-bottom-color: var(--gold); }

@@ -101,10 +101,15 @@ test('the pie is centred on the digits, not on their line', () => {
 /* ----------------------------------------------------------- the display */
 
 test('every view has the menu at the top, with its own view marked', () => {
-  const { MODES } = require('../src/display.js');
+  const { MODES, modesFor } = require('../src/display.js');
   const { store, round } = seatedStore();
+  // The total says nothing the standings do not until there is a cut.
+  assert.ok(!modesFor(store.doc).some(([m]) => m === 'total'));
+  assert.doesNotMatch(displayBody({ tournament: store.doc, round, mode: 'seating' }), /data-dmode="total"/);
+  const cutMade = { ...store.doc, config: { ...store.doc.config, cut: { applied: true } } };
+  assert.deepEqual(modesFor(cutMade), MODES);
   for (const [mode] of MODES) {
-    const html = displayBody({ tournament: store.doc, round, mode });
+    const html = displayBody({ tournament: cutMade, round, mode });
     assert.match(html, /^<details class="modepick">/, `${mode}: no menu`);
     for (const [m] of MODES) assert.match(html, new RegExp(`data-dmode="${m}"`));
     assert.match(html, new RegExp(`data-dmode="${mode}" class="on"`), `${mode} not marked`);

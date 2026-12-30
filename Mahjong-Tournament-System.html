@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1098  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1326  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2093  Seating and pairing engine.
-    RT:FILE store.js     line   2733  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4330  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5110  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5354  Printable pages.
-    RT:FILE discord.js   line   5686  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6002  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6200  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6655  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7665  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7791  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8258  The browser interface.
+    RT:FILE rational.js  line   1102  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1330  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2097  Seating and pairing engine.
+    RT:FILE store.js     line   2737  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4361  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5151  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5395  Printable pages.
+    RT:FILE discord.js   line   5734  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6055  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6253  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6716  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7748  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7874  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8344  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -437,6 +437,9 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
   display: block; width: 100%; font: inherit; color: var(--text);
 }
 .tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.tablesof { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1rem; }
+.tablesof:first-child { margin-top: 0; }
+.tablesof .hint, .sheet-head h2 .hint { font-weight: 400; font-size: .86rem; color: var(--muted); }
 .tcard.free { border-style: dashed; cursor: default; color: var(--muted); }
 .tcard.free:hover { border-color: var(--border); box-shadow: none; }
 .tcard.entered { border-bottom-color: var(--gold); }
@@ -1046,6 +1049,7 @@ table.data tr.below-cut td { color: var(--muted); }
     <button data-scope="overall" class="scopeBtn primary">Overall</button>
     <button data-scope="qualifying" class="scopeBtn">Qualifying</button>
     <button data-scope="final" class="scopeBtn">Finals</button>
+    <button data-scope="total" class="scopeBtn" hidden>Total +/&minus;</button>
     <span class="spacer"></span>
     <button class="ghost" id="printStandings">Print</button>
   </div>
@@ -2774,7 +2778,7 @@ const DEFAULT_CONFIG = {
     rounds: 2,
     carry: 'reset',
     seeding: 'snake',
-    freePlayForRest: true,
+    // `rest` is left out: see restMode().
     applied: false,
     qualified: [],
     carryScores: {},
@@ -2786,6 +2790,15 @@ const DEFAULT_CONFIG = {
 
 /** A request that cannot be carried out, with a message meant for the user. */
 class StoreError extends Error {}
+
+/* What everyone who missed the cut does during the finals. */
+const REST_MODES = ['scored', 'free', 'none'];
+
+/** `cut.rest`, or what an event saved before there was a choice had chosen. */
+function restMode(cut) {
+  if (REST_MODES.includes((cut || {}).rest)) return cut.rest;
+  return (cut || {}).freePlayForRest === false ? 'none' : 'scored';
+}
 
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 
@@ -3091,7 +3104,9 @@ class TournamentStore {
       : 1;
     return new SeatingPlan({
       tables,
-      byes: round.byes.map((b) => b.playerId),
+      // Left over from the side tables counts as sitting out, so that the next
+      // draw picks somebody else.
+      byes: round.byes.map((b) => b.playerId).concat(round.freePlayOut || []),
       firstTableNumber: first,
     });
   }
@@ -3324,31 +3339,33 @@ class TournamentStore {
       });
     }
 
-    // Everyone who missed the cut plays at free-play tables alongside each
-    // final: seated, printed and posted like any other table, never scored.
-    // Only one round can be open at a time, so a separate free-play round
-    // could not run beside a final -- this is the only way the two coexist.
-    let free = null;
-    let freeOut = [];
-    if (phase === 'final' && playerIds === null
-        && (t.config.cut || {}).freePlayForRest !== false) {
+    // Everyone who missed the cut plays on beside each final, at side tables.
+    // Those are scored like any other, but count only towards the player's
+    // total for the event, never towards the final or anyone's place. They can
+    // be set to free play, which is not scored, or not seated at all. Only one
+    // round can be open at a time, so they have to be part of the final's.
+    const rest = restMode(t.config.cut);
+    let side = null;
+    let sideOut = [];
+    if (phase === 'final' && playerIds === null && rest !== 'none') {
       const through = new Set(ids);
-      const rest = this.withSitInsAsNeeded(
+      const others = this.withSitInsAsNeeded(
         this.playingPlayers().filter((p) => !through.has(p.id)));
-      if (rest.length >= ppt) {
-        free = generateSeating(rest.map((p) => p.id), history, {
+      if (others.length >= ppt) {
+        side = generateSeating(others.map((p) => p.id), history, {
           ...searchOptions,
-          clubs: new Map(rest.map((p) => [p.id, p.club || ''])),
+          clubs: new Map(others.map((p) => [p.id, p.club || ''])),
+          neverBye: others.filter((p) => p.role === 'sit_in').map((p) => p.id),
           seed: actualSeed + 1,
           firstTableNumber: plan.firstTableNumber + plan.tables.length,
         });
-        freeOut = free.byes;
+        sideOut = side.byes;
       } else {
-        freeOut = rest.map((p) => p.id);
+        sideOut = others.map((p) => p.id);
       }
     }
 
-    const tableDoc = (tableNumber, seats, freePlay) => ({
+    const tableDoc = (tableNumber, seats, kind = {}) => ({
       tableNumber,
       riichiLeft: 0,
       status: 'pending',
@@ -3358,7 +3375,7 @@ class TournamentStore {
       updatedAt: now(),
       seats: seats.map((playerId, seatIndex) => ({ seatIndex, playerId })),
       results: {},
-      ...(freePlay ? { freePlay: true } : {}),
+      ...kind,
     });
 
     const byeValues = this.byeScoresFor(plan.byes);
@@ -3373,12 +3390,13 @@ class TournamentStore {
       createdAt: now(),
       closedAt: null,
       tables: plan.numberedTables()
-        .map(({ tableNumber, seats }) => tableDoc(tableNumber, seats, false))
-        .concat(free
-          ? free.numberedTables().map(({ tableNumber, seats }) => tableDoc(tableNumber, seats, true))
+        .map(({ tableNumber, seats }) => tableDoc(tableNumber, seats))
+        .concat(side
+          ? side.numberedTables().map(({ tableNumber, seats }) => tableDoc(
+            tableNumber, seats, rest === 'free' ? { freePlay: true } : { side: true }))
           : []),
       byes: plan.byes.map((playerId) => ({ playerId, score: byeValues[playerId] })),
-      ...(phase === 'final' ? { freePlayOut: freeOut } : {}),
+      ...(phase === 'final' ? { freePlayOut: sideOut } : {}),
       // Playing a withdrawn finalist's seat, unranked in the final.
       ...(substitutes.length ? { substitutes: substitutes.map((p) => p.id) } : {}),
     };
@@ -3389,7 +3407,8 @@ class TournamentStore {
       roundId: round.id,
       number: round.number,
       phase,
-      tables: round.tables.filter((tb) => !tb.freePlay).length,
+      tables: round.tables.filter((tb) => !tb.freePlay && !tb.side).length,
+      sideTables: round.tables.filter((tb) => tb.side).length,
       freePlayTables: round.tables.filter((tb) => tb.freePlay).length,
       substitutes: substitutes.map((p) => p.id),
       byes: plan.byes,
@@ -3437,6 +3456,7 @@ class TournamentStore {
           overridden: Boolean(tb.overridden),
           amended: Boolean(tb.amended),
           freePlay: Boolean(tb.freePlay),
+          side: Boolean(tb.side),
           seats,
           outcome: this.tableOutcome(rules, tb, seats),
         };
@@ -3463,6 +3483,7 @@ class TournamentStore {
       tablesTotal: scored.length,
       tablesReported: scored.filter((x) => ['entered', 'verified'].includes(x.status)).length,
       freePlayTables: tables.length - scored.length,
+      sideTables: scored.filter((x) => x.side).length,
     };
   }
 
@@ -3541,7 +3562,7 @@ class TournamentStore {
    *                        no-show. Nobody else at the table moves.
    *
    * A player whose table already has a score cannot be moved, and in a final
-   * round a finalist cannot be put on a free-play table.
+   * round a finalist cannot be put on a side or free-play table.
    */
   swapSeats(roundId, playerA, playerB) {
     const t = this.require();
@@ -3577,10 +3598,10 @@ class TournamentStore {
     // Where each would end up, checked before anything changes.
     const finalists = new Set(((t.config.cut || {}).qualified || []).map(Number));
     const refuseFreeSeat = (pid, place) => {
-      if (place && place.table.freePlay && finalists.has(pid)) {
+      if (place && (place.table.freePlay || place.table.side) && finalists.has(pid)) {
         throw new StoreError(
           `${this.findPlayer(pid).name} is in the final and cannot be moved to a `
-          + 'free-play table.');
+          + `${place.table.side ? 'side' : 'free-play'} table.`);
       }
     };
 
@@ -4065,6 +4086,11 @@ class TournamentStore {
 
   /* ---------------------------------------------------------- standings */
 
+  /**
+   * What each player has scored. Every scope but one counts the event proper;
+   * 'total' is every scored hanchan a player sat down to, side tables and
+   * standing in for a finalist included, which is how they did on the day.
+   */
   records(scope = 'overall') {
     const t = this.require();
     const rules = this.rules;
@@ -4088,7 +4114,7 @@ class TournamentStore {
     for (const round of this.listRounds()) {
       if (!phases.includes(round.phase)) continue;
       for (const table of round.tables) {
-        if (table.freePlay) continue;
+        if (table.freePlay || (table.side && scope !== 'total')) continue;
         const entries = Object.entries(table.results || {});
         if (entries.length !== rules.playersPerTable) continue;
         const seatOf = new Map(table.seats.filter((s) => s.playerId !== null)
@@ -4178,15 +4204,22 @@ class TournamentStore {
       rows.forEach((s, i) => { if (!first.has(s.rank)) first.set(s.rank, i); });
       return rows.map((s) => ({ ...s, rank: offset + 1 + first.get(s.rank), stage }));
     };
+    // Beside each score, everything they played added up: see records().
+    const totals = new Map(buildStandings(rules, this.records('total'))
+      .map((x) => [x.playerId, x.tournamentScore]));
     return placed(finalists, 0, 'final')
-      .concat(placed(rest, finalists.length, 'qualifying'));
+      .concat(placed(rest, finalists.length, 'qualifying'))
+      .map((x) => ({ ...x, eventTotal: totals.get(x.playerId) }));
   }
 
   /* ---------------------------------------------------------------- cut */
 
-  applyCut({ size = null, carry = null, rounds = null, freePlayForRest = null } = {}) {
+  applyCut({ size = null, carry = null, rounds = null, rest = null } = {}) {
     const t = this.require();
     const cut = { ...(t.config.cut || {}) };
+    if (rest !== null && !REST_MODES.includes(rest)) {
+      throw new StoreError(`Unknown choice for the players who miss the cut: ${rest}`);
+    }
     const cutSize = Number(size === null ? cut.size ?? 4 : size);
     const cutCarry = carry || cut.carry || 'reset';
     const cutRounds = Number(rounds === null ? cut.rounds ?? 2 : rounds);
@@ -4239,9 +4272,7 @@ class TournamentStore {
       passedOver,
       carryScores: Object.fromEntries(
         table.slice(0, cutSize).map((s) => [s.playerId, s.tournamentScore.toString()])),
-      freePlayForRest: freePlayForRest === null
-        ? (cut.freePlayForRest ?? true)
-        : Boolean(freePlayForRest),
+      rest: rest || restMode(cut),
     });
     t.config = deepMerge(t.config, { cut });
     t.status = 'finals';
@@ -4313,7 +4344,7 @@ class TournamentStore {
 }
 
 const API = {
-  TournamentStore, StoreError, DEFAULT_CONFIG,
+  TournamentStore, StoreError, DEFAULT_CONFIG, restMode,
   SCORING_PHASES, ALL_PHASES, emptyTournament, deepMerge,
 };
 
@@ -4361,7 +4392,7 @@ const { SEAT_WINDS, ScoreRules } = _scoring;
 const LIVE_FILES = [
   'tournament.csv', 'players.csv', 'rounds.csv', 'seating.csv', 'results.csv',
   'standings.csv', 'standings_qualifying.csv', 'standings_final.csv',
-  'byes.csv', 'penalties.csv', 'ara_sheet.csv',
+  'standings_total.csv', 'byes.csv', 'penalties.csv', 'ara_sheet.csv',
 ];
 
 const SNAPSHOT_EVENTS = new Set([
@@ -4452,14 +4483,17 @@ function roundRows(details) {
   return rows;
 }
 
+/** A side or free-play table inside a final round is not part of the final. */
+const tablePhase = (round, table) => (
+  table.side ? 'side' : (table.freePlay ? 'free_play' : round.phase));
+
 function seatingRows(details) {
   const rows = [['round', 'phase', 'label', 'table', 'seat_index', 'seat_wind',
     'player_id', 'player_name', 'club', 'lobby']];
   for (const r of details) {
     for (const table of r.tables) {
       for (const seat of table.seats) {
-        // A free-play table inside a final round is not part of the final.
-        rows.push([r.number, table.freePlay ? 'free_play' : r.phase, r.label,
+        rows.push([r.number, tablePhase(r, table), r.label,
           table.tableNumber, seat.seatIndex,
           wind(seat.seatIndex), seat.playerId ?? '', seat.name || '(empty)',
           seat.club, table.lobby || '']);
@@ -4483,7 +4517,7 @@ function resultRows(details) {
       for (const seat of table.seats) {
         if (seat.rawScore === null || seat.rawScore === undefined) continue;
         const o = byPlayer.get(seat.playerId) || {};
-        rows.push([r.number, r.phase, table.tableNumber, wind(seat.seatIndex),
+        rows.push([r.number, tablePhase(r, table), table.tableNumber, wind(seat.seatIndex),
           seat.playerId, seat.name, seat.rawScore,
           o.placement ?? '', o.scoreDelta ?? '', o.uma ?? '', o.oka ?? '',
           o.hanchanScore ?? '', seat.chombo, seat.penaltyPoints, seat.penaltyNote,
@@ -4518,7 +4552,7 @@ function standingRows(standings, players, precision) {
   const rows = [['rank', 'player_id', 'name', 'club', 'tournament_score',
     'hanchan_played', 'firsts', 'seconds', 'thirds', 'fourths', 'best_hanchan',
     'average_placement', 'byes', 'bye_total', 'carry_over', 'penalty_total',
-    'raw_delta', 'needs_tiebreak', 'stage']];
+    'raw_delta', 'needs_tiebreak', 'stage', 'event_total']];
   for (const s of standings) {
     rows.push([
       s.rank, s.playerId, s.name, clubs.get(s.playerId) || '',
@@ -4531,6 +4565,8 @@ function standingRows(standings, players, precision) {
       s.needsCoinToss ? 'yes' : '',
       // After a cut, the overall file mixes two stages: which score this is.
       s.stage || '',
+      // After a cut: every scored hanchan they played, side tables included.
+      s.eventTotal ? s.eventTotal.toFixed(precision) : '',
     ]);
   }
   return rows;
@@ -4564,10 +4600,12 @@ function araSheetRows(store, details, players, precision) {
     ? new Map(store.standings('final').map((s) => [s.playerId, s]))
     : new Map();
 
+  const totals = new Map(store.standings('total').map((s) => [s.playerId, s.tournamentScore]));
+
   const header = ['player_id', 'name', 'club'];
   for (const n of numbers) header.push(roundPhase.get(n) === 'final' ? `R${n} final` : `R${n}`);
   header.push('Qualifying total', 'Qualifying rank');
-  if (cutApplied) header.push('Finals total', 'Finals rank');
+  if (cutApplied) header.push('Finals total', 'Finals rank', 'Event total');
   const rows = [header];
 
   const sorted = [...players].sort((a, b) => {
@@ -4587,7 +4625,8 @@ function araSheetRows(store, details, players, precision) {
     row.push(qs ? qs.tournamentScore.toFixed(precision) : '', qs ? qs.rank : '');
     if (cutApplied) {
       const fs = finals.get(p.id);
-      row.push(fs ? fs.tournamentScore.toFixed(precision) : '', fs ? fs.rank : '');
+      row.push(fs ? fs.tournamentScore.toFixed(precision) : '', fs ? fs.rank : '',
+        totals.has(p.id) ? totals.get(p.id).toFixed(precision) : '');
     }
     rows.push(row);
   }
@@ -4618,6 +4657,8 @@ function buildAll(store) {
       standingRows(store.standings('qualifying'), players, precision);
     out['standings_final.csv'] =
       standingRows(store.standings('final'), players, precision);
+    out['standings_total.csv'] =
+      standingRows(store.standings('total'), players, precision);
   }
   return out;
 }
@@ -5455,12 +5496,15 @@ function rulesLine(rules, tournament) {
 
 /* --------------------------------------------------------------- seating */
 
+const kindOf = (table) => (table.side ? ' (side table)' : (table.freePlay ? ' (free play)' : ''));
+
 function seatingPage(tournament, round) {
+  const out = round.byes.concat(round.freePlayOut || []);
   const rows = [];
   for (const table of round.tables) {
     for (const seat of table.seats) {
       rows.push('<tr>'
-        + `<td class="num">${table.tableNumber}${table.freePlay ? ' (free play)' : ''}</td>`
+        + `<td class="num">${table.tableNumber}${kindOf(table)}</td>`
         + `<td class="wind">${esc(SEAT_WINDS[seat.seatIndex] ?? '?')}</td>`
         + `<td>${esc(seat.name || '(empty seat)')}</td>`
         + `<td>${esc(seat.club)}</td>`
@@ -5476,25 +5520,25 @@ function seatingPage(tournament, round) {
   for (const table of round.tables) {
     for (const seat of table.seats) {
       if (seat.name) {
-        lookup.push([seat.name, table.tableNumber, seat.seatIndex, Boolean(table.freePlay)]);
+        lookup.push([seat.name, table.tableNumber, seat.seatIndex, kindOf(table)]);
       }
     }
   }
-  for (const bye of round.byes) lookup.push([bye.name, null, null, false]);
+  for (const bye of out) lookup.push([bye.name, null, null, '']);
   lookup.sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()));
 
-  const alpha = lookup.map(([name, tableNumber, seatIndex, freePlay]) => {
+  const alpha = lookup.map(([name, tableNumber, seatIndex, kind]) => {
     const where = tableNumber === null
       ? 'Sitting out this hanchan'
-      : `Table ${tableNumber}${freePlay ? ' (free play)' : ''}, `
+      : `Table ${tableNumber}${kind}, `
         + `${SEAT_WIND_NAMES[SEAT_WINDS[seatIndex]]}`;
     return `<tr><td>${esc(name)}</td><td>${esc(where)}</td></tr>`;
   }).join('');
   const byName = '<h2>By player</h2><table><thead><tr><th>Player</th><th>Seat</th>'
     + `</tr></thead><tbody>${alpha}</tbody></table>`;
 
-  const byes = round.byes.length
-    ? `<p class="byes"><strong>Sitting out:</strong> ${round.byes.map((b) => esc(b.name)).join(', ')}</p>`
+  const byes = out.length
+    ? `<p class="byes"><strong>Sitting out:</strong> ${out.map((b) => esc(b.name)).join(', ')}</p>`
     : '';
 
   return '<div class="sheet">'
@@ -5517,7 +5561,7 @@ function scoreSheet(tournament, rules, round, table) {
 
   return '<div class="sheet">'
     + header(tournament, `${esc(round.label)} &mdash; report sheet`)
-    + `<h2>Table ${table.tableNumber}</h2>`
+    + `<h2>Table ${table.tableNumber}${table.side ? ' &mdash; side table' : ''}</h2>`
     + `<div class="meta"><div>Round: ${esc(round.label)}</div>`
     + '<div>Start time:</div><div>End time:</div>' + lobby + '</div>'
     + '<table><thead><tr><th>Seat</th><th>Player</th><th>Final points</th>'
@@ -5541,9 +5585,10 @@ function scoreSheet(tournament, rules, round, table) {
 
 function standingsPage(tournament, standings, players, scope, precision) {
   const clubs = new Map(players.map((p) => [p.id, p.club]));
+  const totals = standings.some((s) => s.eventTotal);
   const rows = standings.map((s, i) => (
     s.stage === 'qualifying' && i > 0 && standings[i - 1].stage === 'final'
-      ? '<tr><td colspan="9" style="border:0;padding-top:5mm;color:#555">'
+      ? `<tr><td colspan="${totals ? 10 : 9}" style="border:0;padding-top:5mm;color:#555">`
         + 'Did not make the cut &mdash; placed by qualifying score</td></tr>'
       : '')
     + '<tr>'
@@ -5551,6 +5596,7 @@ function standingsPage(tournament, standings, players, scope, precision) {
     + `<td>${esc(s.name)}</td>`
     + `<td>${esc(clubs.get(s.playerId) || '')}</td>`
     + `<td class="num">${esc(s.tournamentScore.toFixed(precision))}</td>`
+    + (totals ? `<td class="num">${esc(s.eventTotal.toFixed(precision))}</td>` : '')
     + `<td class="num">${s.hanchanPlayed}</td>`
     + `<td class="num">${s.firsts}</td>`
     + `<td class="num">${s.fourths}</td>`
@@ -5566,12 +5612,14 @@ function standingsPage(tournament, standings, players, scope, precision) {
     overall: 'Standings',
     qualifying: 'Qualifying standings',
     final: 'Final standings',
+    total: 'Total +/− for the event',
   };
 
   return '<div class="sheet">'
     + header(tournament, titles[scope] || 'Standings')
     + '<table><thead><tr><th class="num">#</th><th>Player</th><th>Club</th>'
-    + '<th class="num">Score</th><th class="num">Hanchan</th>'
+    + `<th class="num">Score</th>${totals ? '<th class="num">Total +/&minus;</th>' : ''}`
+    + '<th class="num">Hanchan</th>'
     + '<th class="num">1sts</th><th class="num">4ths</th>'
     + '<th class="num">Best</th><th class="num">Pen.</th>'
     + `</tr></thead><tbody>${rows}</tbody></table>${note}</div>`;
@@ -5788,7 +5836,7 @@ function pairingsMessage(tournament, round, { note = '', sitInsOut = [] } = {}) 
   let anySub = false;
 
   const fields = shown.map((t) => ({
-    name: fit(`Table ${t.tableNumber}${t.freePlay ? ' · free play' : ''}`
+    name: fit(`Table ${t.tableNumber}${t.side ? ' · side table' : t.freePlay ? ' · free play' : ''}`
       + `${t.lobby ? ` · ${t.lobby}` : ''}`, LIMITS.fieldName),
     value: fit(
       [...t.seats].sort((a, b) => a.seatIndex - b.seatIndex)
@@ -5803,10 +5851,11 @@ function pairingsMessage(tournament, round, { note = '', sitInsOut = [] } = {}) 
     inline: true,
   }));
 
-  if (round.byes && round.byes.length) {
+  const out = (round.byes || []).concat(round.freePlayOut || []);
+  if (out.length) {
     fields.push({
       name: 'Sitting out',
-      value: fit(round.byes.map((b) => b.name).join(', '), LIMITS.fieldValue),
+      value: fit(out.map((b) => b.name).join(', '), LIMITS.fieldValue),
       inline: false,
     });
   }
@@ -5849,17 +5898,21 @@ function pairingsMessage(tournament, round, { note = '', sitInsOut = [] } = {}) 
  * Long fields get trimmed to the number that fits rather than overflowing.
  */
 function standingsMessage(tournament, rows, { scope = 'overall', precision = 1 } = {}) {
-  const label = { overall: 'Overall', qualifying: 'Qualifying', final: 'Finals' }[scope] || scope;
-  const width = Math.min(24, Math.max(8, ...rows.map((r) => String(r.name).length)));
+  const label = { overall: 'Overall', qualifying: 'Qualifying', final: 'Finals', total: 'Total +/−' }[scope] || scope;
+  // After the cut, a second column: everything each of them played, added up.
+  const totals = rows.some((r) => r.eventTotal);
+  const width = Math.min(totals ? 18 : 24, Math.max(8, ...rows.map((r) => String(r.name).length)));
 
   const line = (r) => {
     const rank = `${r.rank}${r.needsCoinToss ? '*' : ''}`.padStart(4);
     const name = fit(r.name, width).padEnd(width);
-    return `${rank}  ${name}  ${signed(r.tournamentScore, precision).padStart(8)}`;
+    return `${rank}  ${name}  ${signed(r.tournamentScore, precision).padStart(8)}`
+      + (totals ? signed(r.eventTotal, precision).padStart(9) : '');
   };
 
   // Build up to the character ceiling rather than guessing a row count.
-  const head = '```\n';
+  const head = '```\n' + (totals
+    ? `${' '.repeat(6 + width + 2)}${'score'.padStart(8)}${'total'.padStart(9)}\n` : '');
   const tail = '\n```';
   const out = [];
   let used = head.length + tail.length;
@@ -6356,7 +6409,12 @@ function clockHtml(reading) {
     + (note ? `<div class="note">${esc(note)}</div>` : '');
 }
 
-const MODES = [['seating', 'Seating'], ['standings', 'Standings'], ['clock', 'Clock only']];
+const MODES = [['seating', 'Seating'], ['standings', 'Standings'], ['total', 'Total +/−'],
+  ['clock', 'Clock only']];
+
+/** The views there are: the total only says something new once there is a cut. */
+const modesFor = (tournament) => MODES.filter(([m]) => m !== 'total'
+  || Boolean(((tournament.config || {}).cut || {}).applied));
 
 /**
  * A small tab at the top centre of the display that drops down the three
@@ -6364,10 +6422,10 @@ const MODES = [['seating', 'Seating'], ['standings', 'Standings'], ['clock', 'Cl
  * from the round page. It is quiet until pointed at, so it does not distract
  * the room. ui.js hears the choice.
  */
-function modeMenu(mode) {
+function modeMenu(mode, tournament) {
   return '<details class="modepick"><summary aria-label="Choose what the display shows">'
     + '&#9662;</summary><div class="menu">'
-    + MODES.map(([m, label]) => `<button type="button" data-dmode="${m}"`
+    + modesFor(tournament).map(([m, label]) => `<button type="button" data-dmode="${m}"`
       + `${m === mode ? ' class="on" aria-current="true"' : ''}>${label}</button>`).join('')
     + '</div></details>';
 }
@@ -6393,12 +6451,13 @@ function seatingBody(round, sitInsOut) {
       return `<li${sub ? ' class="sub"' : ''}><span class="w">${look.windTile(seat.seatIndex)}</span>`
         + `<span class="nm">${esc(seat.name)}</span>${sub ? '<span class="tag">sub</span>' : ''}</li>`;
     }).join('');
-    return `<section class="tbl${table.freePlay ? ' free' : ''}">`
-      + `<h3>Table ${table.tableNumber}${table.freePlay ? ' <small>free play</small>' : ''}</h3>`
+    const kind = table.side ? 'side table' : (table.freePlay ? 'free play' : '');
+    return `<section class="tbl${kind ? ' free' : ''}">`
+      + `<h3>Table ${table.tableNumber}${kind ? ` <small>${kind}</small>` : ''}</h3>`
       + `<ol>${seats}</ol></section>`;
   }).join('');
 
-  const byes = (round.byes || []).map((b) => esc(b.name));
+  const byes = (round.byes || []).concat(round.freePlayOut || []).map((b) => esc(b.name));
   const idle = sitInsOut.map((p) => esc(p.name || p));
   const below = (byes.length ? `<p><span class="label">Sitting out</span> ${byes.join(', ')}</p>` : '')
     + (idle.length ? `<p class="subs"><span class="label">Subs not playing</span> ${idle.join(', ')}</p>` : '')
@@ -6434,6 +6493,7 @@ function standingsBody(standings, precision, { finished = false } = {}) {
  *
  *   mode       'seating'   the clock, and the round table by table
  *              'standings' the clock, and the event's standings
+ *              'total'     the clock, and every hanchan each player has played
  *              'clock'     the clock alone, as large as it will go
  *   sitInsOut  sit-ins playing no seat this round, listed under the tables
  */
@@ -6444,21 +6504,22 @@ function displayBody({
   const title = round ? round.label : 'Between rounds';
   const clock = round ? `<div id="clock" class="clock">${clockHtml(reading)}</div>` : '';
   if (mode === 'clock') {
-    return modeMenu(mode)
+    return modeMenu(mode, tournament)
       + `<main class="only-clock"><h1>${esc(tournament.name)} &middot; ${esc(title)}</h1>`
       + `${clock || '<p class="idle">No round is open.</p>'}</main>`;
   }
+  const ranking = mode === 'standings' || mode === 'total';
   let content;
   const finished = mode === 'standings' && standings.length > 0 && eventFinished(tournament);
-  if (mode === 'standings') {
+  if (ranking) {
     content = standings.length
       ? standingsBody(standings, precision, { finished })
       : '<p class="idle">Standings appear once a table has been scored.</p>';
   } else {
     content = round ? seatingBody(round, sitInsOut) : '<p class="idle">No round is open.</p>';
   }
-  const heading = mode === 'standings' ? 'Standings' : 'Seating';
-  return modeMenu(mode) + `<header><div><h1>${esc(tournament.name)}</h1>`
+  const heading = { standings: 'Standings', total: 'Total +/−' }[mode] || 'Seating';
+  return modeMenu(mode, tournament) + `<header><div><h1>${esc(tournament.name)}</h1>`
     + `<h2>${esc(title)} &middot; ${heading}</h2></div>${clock}</header>`
     + `<main class="${esc(mode)}">${content}</main>`;
 }
@@ -6638,7 +6699,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 }
 
 const API = {
-  CALLS, MODES, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
+  CALLS, MODES, modesFor, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
   displayShell, fitToScreen, eventFinished,
 };
 
@@ -6768,6 +6829,11 @@ const FIELD_HELP = {
   tiebreaks: 'Applied in order when two players finish level. The chain always ends '
     + 'with a manual decision, so the app stops and asks you rather than inventing a '
     + 'winner -- at a cut line, that matters.',
+
+  'cut-rest': 'What everyone else does while the finals are played. At scored side tables '
+    + 'they get a new draw every round, and their scores add to their Total +/− for the '
+    + 'event. That never changes who is in the finals, or anyone\'s place. A change after '
+    + 'the cut applies from the next final.',
 
   carry: 'What the finalists start the finals with. Reset puts everyone back to zero, '
     + 'so the final is decided on the final table alone. Full carries their qualifying '
@@ -6937,8 +7003,8 @@ Player 02, Club B</pre></li>
         <li>Enter the scores and close the round.</li>
       </ol>
       <p>The finalists normally start again from zero, so the final decides the winner.
-        Everyone else is seated at tables that are just for fun, so nobody is left standing
-        about.</p>
+        Everyone else keeps playing too, at side tables. Their scores add to their own total
+        for the event, but cannot change who wins.</p>
       <p>When the last final is closed, <b>Overall</b> on the Standings page is the final
         result.</p>`,
   },
@@ -7111,7 +7177,8 @@ tournament score = hanchan scores - penalties</pre>
     ['Any other penalty', 'On the <b>Cut &amp; finals</b> page, under Penalties.'],
   ])}
       <p>A penalty added on the Cut &amp; finals page counts towards either qualifying or the
-        finals, not both. It can be removed from the list there.</p>
+        finals, not both. It can be removed from the list there. One given at a side table
+        comes off that player's Total +/&minus; only.</p>
       <h3>WRC 2025 figures</h3>
       ${table(['Offence', 'Points'], [
     ['Chombo', '30'],
@@ -7322,6 +7389,7 @@ tournament score = hanchan scores - penalties</pre>
       ${table(['View', 'Shows'], [
     ['Seating', 'The clock, every table in seat order, and who is sitting out.'],
     ['Standings', 'The clock and the standings, with a line at the cut.'],
+    ['Total +/&minus;', 'Once the cut is made, how everyone has done over every hanchan they played.'],
     ['Clock only', 'The clock, as large as it will go.'],
   ])}
       <p>The text sizes itself to the screen, and the display follows your changes. Keep the
@@ -7338,12 +7406,14 @@ tournament score = hanchan scores - penalties</pre>
     ['Overall', 'The result. After the cut, finalists in finals order, then everyone else by qualifying score.'],
     ['Qualifying', 'The rounds before the cut only.'],
     ['Finals', 'The finals only.'],
+    ['Total +/&minus;', 'Every hanchan each player played, side tables included. Shown once the cut is made. It is not the result.'],
   ])}
       <p><b>Print</b> prints the view you are looking at. The CSV files and Discord use
         Overall.</p>
       <h3>Columns</h3>
       ${table(['Column', 'Meaning'], [
     ['Score', 'Tournament score, after penalties.'],
+    ['Total +/&minus;', 'After the cut, everything they played, added up. It does not change their place.'],
     ['HC', 'Hanchan played.'],
     ['1st to 4th', 'How many times they finished in each place.'],
     ['Best', 'Highest single hanchan score.'],
@@ -7367,6 +7437,7 @@ tournament score = hanchan scores - penalties</pre>
     ['Cut to top', 'How many players go through.'],
     ['Final hanchan', 'How many final rounds are played.'],
     ['Points going in', 'Reset to zero (the ARA format), carry the full qualifying score, or carry half.'],
+    ['Everyone who misses the cut', `Plays on at side tables, or is not seated. See ${see('free-play', 'Side tables')}.`],
     ['Seeding at the finals', 'On the Setup page. With more than one final table, spread the seeds, or put ranks 1 to 4 together.'],
   ])}
       <h3>Ties at the cut line</h3>
@@ -7387,17 +7458,28 @@ tournament score = hanchan scores - penalties</pre>
   {
     id: 'free-play',
     group: 'Standings and finals',
-    title: 'Free play',
+    title: 'Side tables',
     body: `
-      <p>Free-play tables are seated and printed like any other, but never scored.</p>
-      <ul class="helplist">
-        <li><b>Beside the finals</b>: everyone who missed the cut is seated when a final is
-          drawn. Closing the final does not wait for them. To turn this off, untick <b>Seat
-          everyone else at free-play tables during each final</b> on the Cut &amp; finals
-          page.</li>
-        <li><b>As a whole round</b>: set the phase to <b>Free play</b> when drawing.</li>
-      </ul>
-      <p>If the numbers do not divide by four, the round page lists who is left over.</p>`,
+      <p>Players who miss the cut can play on beside the finals. Each time a final is drawn,
+        they are drawn too, at tables numbered after the final ones. The draw avoids
+        opponents they have already met.</p>
+      <p>Choose what happens under <b>Everyone who misses the cut</b> on the Cut &amp; finals
+        page. It can be changed between finals.</p>
+      ${table(['Choice', 'What happens'], [
+    ['Plays on at side tables, scored', 'The default. Scores are entered as usual, and add to each player\'s Total +/&minus;.'],
+    ['Plays on at side tables, not scored', 'They are seated and printed, with no report sheets or scores.'],
+    ['Is not seated', 'Only the finalists play.'],
+  ])}
+      <h3>What the scores count towards</h3>
+      <p>Only the player's <b>Total +/&minus;</b>, which adds up every hanchan they played.
+        Places do not change: everyone who missed the cut stays ranked by their qualifying
+        score, below the finalists. See ${see('standings', 'Standings')}.</p>
+      <p>If the numbers do not divide by four, sit-ins fill the last table when there are
+        enough of them. Otherwise some players sit out, and it is somebody else's turn next
+        round.</p>
+      <h3>A whole round for fun</h3>
+      <p>Set the phase to <b>Free play</b> when drawing a round. Everyone is seated and nothing
+        is scored.</p>`,
   },
 
   /* -------------------------------------------- backups and printing */
@@ -7479,7 +7561,7 @@ tournament score = hanchan scores - penalties</pre>
     ['<code>rounds.csv</code>', 'Each round and its status.'],
     ['<code>seating.csv</code>', 'Who sat where.'],
     ['<code>results.csv</code>', 'Every score. <code>table_total_check</code> lets you check the totals elsewhere.'],
-    ['<code>standings.csv</code>', 'The overall standings. After the cut there are qualifying and finals files too.'],
+    ['<code>standings.csv</code>', 'The overall standings. After the cut there are qualifying, finals and total files too.'],
     ['<code>byes.csv</code>', 'Who sat out, and their score.'],
     ['<code>penalties.csv</code>', 'Penalties added on the Cut &amp; finals page.'],
     ['<code>ara_sheet.csv</code>', 'One row per player and one column per round, for the ARA spreadsheet.'],
@@ -7608,6 +7690,7 @@ tournament score = hanchan scores - penalties</pre>
     ['P', 'A tournament point, worth 1,000 points at the table.'],
     ['Riichi stick', 'A 1,000-point stick bet when declaring riichi.'],
     ['Seat wind', 'A player\'s position at the table: East, South, West or North.'],
+    ['Side table', 'A table beside the finals, for players who missed the cut.'],
     ['Sit-in, or sub', 'An unranked player who fills a seat.'],
     ['Uma', 'Points added or taken off for the place a player finishes in.'],
   ])}`,
@@ -8064,8 +8147,9 @@ Player 02, Club B</pre>
         over, or half of it; the "?" next to that setting explains the difference.</p>
       <p>Had two players been level across the cut line, the app would have refused to
         guess and asked you to settle it.</p>
-      <p>Everyone who did not make the cut is seated at free-play tables beside the
-        final, so the room keeps playing. Those tables are not scored.</p>`,
+      <p>Everyone who did not make the cut plays on at <b>side tables</b> beside the final.
+        They are scored, so everyone can see how they did for the day, but they cannot
+        change who wins.</p>`,
     run: ({ store }) => { store.applyCut({ size: 4, rounds: 1, carry: 'reset' }); },
   },
   {
@@ -8076,12 +8160,14 @@ Player 02, Club B</pre>
     show: { fill: '#finalsBody table.data tbody tr' },
     body: `
       <p>The final hanchan has been drawn, played and closed, exactly like a
-        qualifying round, with everyone else at free-play tables beside it.</p>
+        qualifying round, with everyone else at side tables beside it.</p>
       <p>The standings tabs keep the two phases apart: <b>Qualifying</b> is how the
         cut was decided and never changes afterwards, and <b>Finals</b> is the final
         table alone. <b>Overall</b> is how the event finished: the finalists in their
         finals order, then everyone else by qualifying score. Your winner is top of
-        both Finals and Overall.</p>`,
+        both Finals and Overall.</p>
+      <p><b>Total +/&minus;</b> adds up every hanchan each player played, side tables
+        included. It is there for the players: it changes nobody's place.</p>`,
     run: ({ store }) => { playRounds(store, 1, 'final'); },
   },
   {
@@ -8270,7 +8356,7 @@ if (typeof window !== 'undefined') {
 
 /* eslint-disable no-undef */
 const { ScoreRules, SEAT_WINDS, SEAT_WIND_NAMES, RULESET_PRESETS } = window.RT.scoring;
-const { TournamentStore, StoreError } = window.RT.store;
+const { TournamentStore, StoreError, restMode } = window.RT.store;
 const {
   BackupManager, FolderTarget, buildAll, csvText, restorePoint, readRestorePoint,
   parsePlayerCsv, downloadFile, slug, stamp, backupNotice, restoreConflict,
@@ -8279,7 +8365,7 @@ const { Persistence } = window.RT.persist;
 const { printPage, openPrintWindow, carryFont } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
-  eventFinished,
+  eventFinished, modesFor,
 } = window.RT.display;
 const {
   windTile, stateTile, progressRow, LOOK_CSS,
@@ -9356,6 +9442,9 @@ function renderRound() {
   $('#roundTitle').textContent = rnd.label;
   $('#roundLede').innerHTML = `${reported} of ${total} tables reported`
     + (rnd.phase === 'final' ? ' &middot; finals' : '')
+    + (rnd.sideTables
+      ? `, with ${rnd.sideTables} side table${rnd.sideTables === 1 ? '' : 's'}`
+      : '')
     + (rnd.freePlayTables
       ? ` &middot; ${rnd.freePlayTables} free-play table${rnd.freePlayTables === 1 ? '' : 's'},`
         + ' not scored'
@@ -9388,7 +9477,10 @@ function renderRound() {
       ${reported === 0 ? '<button class="ghost" id="reseatBtn">Redraw seating</button>' : ''}
     </div>
     <p class="small muted" style="margin-top:0">Tap a table to enter its scores.</p>
-    <div class="tables" id="tableGrid">${rnd.tables.map(tableCard).join('')}</div>
+    <div class="tables" id="tableGrid">${rnd.sideTables ? '<h3 class="tablesof">The final</h3>' : ''}${
+      rnd.tables.map((tb, i) => (tb.side && !rnd.tables[i - 1].side
+        ? `<h3 class="tablesof">Side tables <span class="hint">for everyone who missed the cut:
+          scored, but counted only in their Total +/&minus;</span></h3>` : '') + tableCard(tb)).join('')}</div>
   </div>
 
   ${byes}
@@ -9399,7 +9491,7 @@ function renderRound() {
       withdrawn, and ${rnd.substitutes.length === 1 ? 'plays' : 'play'} unranked in the final.
       <span class="muted small">To put someone else there, use Change seats below.</span></p></div>` : ''}
 
-  ${rnd.freePlayOut && rnd.freePlayOut.length ? `<div class="card"><h3>Not seated for free play</h3>
+  ${rnd.freePlayOut && rnd.freePlayOut.length ? `<div class="card"><h3>Sitting out beside the final</h3>
     <p>${rnd.freePlayOut.map((p) => esc(p.name)).join(', ')}
       <span class="muted small">&mdash; too few left over to make up another table.</span></p></div>` : ''}
 
@@ -9523,7 +9615,7 @@ function clockStat(rnd) {
 /* One row: what the room display shows, and the button to open it. */
 function displayCard() {
   const isOpen = display.win && !display.win.closed;
-  const modes = [['seating', 'Seating'], ['standings', 'Standings'], ['clock', 'Clock only']];
+  const modes = modesFor(state.store.doc);
   return `<div class="card">
     <div class="row" style="gap:8px">
       <h2 style="margin:0 6px 0 0">Room display <button type="button" class="qmark"
@@ -9637,10 +9729,11 @@ function refreshDisplay() {
   const open = state.store.openRound();
   const round = open ? state.store.getRound(open.id) : null;
   const sitInsOut = round ? idleSitIns(round) : [];
+  if (!modesFor(t).some(([m]) => m === display.mode)) display.mode = 'standings';
   body.innerHTML = displayBody({
     tournament: t,
     round,
-    standings: state.store.standings('overall'),
+    standings: state.store.standings(display.mode === 'total' ? 'total' : 'overall'),
     reading: open ? readClock(open.clock) : null,
     mode: display.mode,
     precision: state.store.rules.scorePrecision,
@@ -9673,7 +9766,7 @@ function tickClocks() {
  * player from outside the round -- a late arrival, or a sit-in for a no-show.
  */
 function moveCard(rnd) {
-  const label = (t, s) => `Table ${t.tableNumber}${t.freePlay ? ' (free play)' : ''} `
+  const label = (t, s) => `Table ${t.tableNumber}${t.side ? ' (side table)' : t.freePlay ? ' (free play)' : ''} `
     + `${WINDS[s.seatIndex] || '?'} · ${s.name}`;
   const inRound = [];
   const present = new Set();
@@ -9850,7 +9943,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Enter scores for table ${tableNumber}">
       <div class="sheet-head">
         <div>
-          <h2>Table ${tableNumber}</h2>
+          <h2>Table ${tableNumber}${table.side ? ' <span class="hint">side table</span>' : ''}</h2>
           <p class="small muted" style="margin:0">${esc(rnd.label)}${amend ? ' (closed) &middot; correcting' : ''} &middot; points must total ${fmtPoints(tableTotal)}</p>
         </div>
         <button class="ghost" id="closeSheet" aria-label="Close">&times;</button>
@@ -10093,7 +10186,8 @@ function renderStandings() {
   const anyFinal = rows.some((r) => r.stage === 'final');
   const champion = state.scope === 'overall' && eventFinished(state.store.doc);
 
-  const columns = 12 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0);
+  const anyTotal = rows.some((r) => r.eventTotal);
+  const columns = 12 + (anyBye ? 1 : 0) + (anyCarry ? 1 : 0) + (anyTotal ? 1 : 0);
   const body = rows.map((r, i) => {
     const p = players.get(r.playerId) || {};
     const cutLine = r.stage === 'qualifying' && i > 0 && rows[i - 1].stage === 'final'
@@ -10106,6 +10200,7 @@ function renderStandings() {
       ? ` <span class="chip bad">${esc(p.status)}</span>` : ''}</td>
     <td class="muted">${esc(p.club || '')}</td>
     <td class="num ${r.rank === 1 ? 'rank1' : ''}"><strong>${fmtScore(r.tournamentScore, prec)}</strong></td>
+    ${anyTotal ? `<td class="num">${fmtScore(r.eventTotal.toFixed(prec))}</td>` : ''}
     <td class="num">${r.hanchanPlayed}</td>
     <td class="num">${r.firsts}</td><td class="num">${r.seconds}</td>
     <td class="num">${r.thirds}</td><td class="num">${r.fourths}</td>
@@ -10122,6 +10217,7 @@ function renderStandings() {
     <div class="scroll"><table class="data">
       <thead><tr>
         <th class="num">#</th><th>Player</th><th>Club</th><th class="num">Score</th>
+        ${anyTotal ? '<th class="num" title="Every hanchan they played, added up">Total +/&minus;</th>' : ''}
         <th class="num" title="Hanchan played">HC</th>
         <th class="num">1st</th><th class="num">2nd</th><th class="num">3rd</th><th class="num">4th</th>
         <th class="num">Best</th><th class="num" title="Average placement">Avg</th>
@@ -10136,7 +10232,12 @@ function renderStandings() {
     ${rows.some((r) => r.stage) ? `<p class="small muted">After the cut, Overall is how the
       event finished: the finalists in their finals order, then everyone else by their
       qualifying score.${rows.some((r) => r.stage === 'final' && !r.hanchanPlayed)
-    ? ' No final hanchan has been scored yet, so the finalists stand in seeding order.' : ''}</p>` : ''}
+    ? ' No final hanchan has been scored yet, so the finalists stand in seeding order.' : ''}
+      <b>Total +/&minus;</b> is every hanchan they played, side tables included. It does not
+      change anyone's place.</p>` : ''}
+    ${state.scope === 'total' ? `<p class="small muted">Every scored hanchan each player sat
+      down to, added up: qualifying, finals and side tables. This is how everyone did for the
+      event, not the result. The result is under Overall.</p>` : ''}
     <p class="small muted" style="margin-bottom:0">Ranked by score, then most firsts, fewest lasts,
       best single hanchan, then any manual tiebreak.</p>
   </div>`;
@@ -10194,12 +10295,13 @@ function renderFinals() {
           <option value="full"${sel(cut.carry, 'full')}>Carry the full score</option>
           <option value="half"${sel(cut.carry, 'half')}>Carry half</option>
         </select></label>
-      <label class="field check" style="grid-column:1/-1">
-        <span><input type="checkbox" id="cFree"${cut.freePlayForRest !== false ? ' checked' : ''}>
-          Seat everyone else at free-play tables during each final</span>
-        <span class="hint">They are seated and printed with the final, but not scored.
-          This can be changed after the cut too.</span>
-      </label>
+      <label for="cRest" class="field" style="grid-column:1/-1"><span>Everyone who misses the cut
+          <button type="button" class="qmark" data-help="cut-rest" aria-label="What is this?">?</button></span>
+        <select id="cRest">
+          <option value="scored"${sel(restMode(cut), 'scored')}>Plays on at side tables, scored</option>
+          <option value="free"${sel(restMode(cut), 'free')}>Plays on at side tables, not scored</option>
+          <option value="none"${sel(restMode(cut), 'none')}>Is not seated</option>
+        </select></label>
     </div>
     <div class="btnrow">
       <button class="primary big" id="cutBtn"${cut.applied || openRound ? ' disabled' : ''}>
@@ -10242,7 +10344,7 @@ function renderFinals() {
       size,
       rounds: num($('#cRounds').value),
       carry: $('#cCarry').value,
-      freePlayForRest: $('#cFree').checked,
+      rest: $('#cRest').value,
     });
     loadTournaments().then(render);
     render();
@@ -10251,16 +10353,18 @@ function renderFinals() {
       + (skipped ? ` ${skipped} withdrawn player${skipped === 1 ? ' was' : 's were'} passed over.` : ''));
   }));
 
-  // Before the cut the box is read when the cut is made; after it, a change
+  // Before the cut this is read when the cut is made; after it, a change
   // applies from the next final drawn.
-  $('#cFree').addEventListener('change', () => {
+  $('#cRest').addEventListener('change', () => {
     if (!cut.applied) return;
     guard(() => {
-      const on = $('#cFree').checked;
-      state.store.update({ config: { cut: { freePlayForRest: on } } });
-      toast(on
-        ? 'The next final will seat everyone else at free-play tables.'
-        : 'The next final will seat the finalists only.');
+      const rest = $('#cRest').value;
+      state.store.update({ config: { cut: { rest } } });
+      toast({
+        scored: 'From the next final, everyone else plays at side tables and is scored.',
+        free: 'From the next final, everyone else plays at side tables that are not scored.',
+        none: 'From the next final, only the finalists are seated.',
+      }[rest]);
     });
   });
 
@@ -11085,6 +11189,10 @@ function startTutorial() {
 }
 
 function loadStandings() {
+  // The total is offered once there is a cut, and goes if the cut is undone.
+  const cutMade = hasTournament() && Boolean((state.store.doc.config.cut || {}).applied);
+  $('[data-scope="total"]').hidden = !cutMade;
+  if (state.scope === 'total' && !cutMade) state.scope = 'overall';
   try {
     state.standings = state.store.standings(state.scope);
   } catch {

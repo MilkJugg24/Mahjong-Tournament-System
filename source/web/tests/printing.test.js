@@ -131,7 +131,7 @@ test('player names are escaped in every view', () => {
 
 /* ------------------------------------------------ free play beside a final */
 
-function finalWithFreePlay() {
+function finalWithFreePlay(rest = 'free') {
   const s = store(12);
   const round = s.generateRound();
   const patterns = [[45000, 32000, 25000, 18000], [40000, 31000, 26000, 23000],
@@ -141,7 +141,7 @@ function finalWithFreePlay() {
       table.seats.map((seat, k) => ({ playerId: seat.playerId, rawScore: patterns[i][k] })));
   }
   s.closeRound(round.id);
-  s.applyCut({ size: 4, carry: 'reset', rounds: 1 });
+  s.applyCut({ size: 4, carry: 'reset', rounds: 1, rest });
   return { s, final: s.generateRound({ phase: 'final' }) };
 }
 
@@ -150,6 +150,15 @@ test('free-play tables get no report sheet', () => {
   const html = printPage(s, 'scoresheets', { roundId: final.id });
   assert.equal((html.match(/<h2>Table \d+<\/h2>/g) || []).length, 1,
     'only the final table has anything to report');
+});
+
+test('side tables get a report sheet, marked as one', () => {
+  const { s, final } = finalWithFreePlay('scored');
+  const html = printPage(s, 'scoresheets', { roundId: final.id });
+  assert.equal((html.match(/<h2>Table \d+ &mdash; side table<\/h2>/g) || []).length, 2);
+  assert.equal((html.match(/<h2>Table \d+<\/h2>/g) || []).length, 1);
+  assert.match(printPage(s, 'seating', { roundId: final.id }), /2 \(side table\)/);
+  assert.match(printPage(s, 'standings'), /Total \+\/&minus;/);
 });
 
 test('the printed seating marks the free-play tables', () => {

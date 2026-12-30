@@ -101,7 +101,7 @@ function pairingsMessage(tournament, round, { note = '', sitInsOut = [] } = {}) 
   let anySub = false;
 
   const fields = shown.map((t) => ({
-    name: fit(`Table ${t.tableNumber}${t.freePlay ? ' · free play' : ''}`
+    name: fit(`Table ${t.tableNumber}${t.side ? ' · side table' : t.freePlay ? ' · free play' : ''}`
       + `${t.lobby ? ` · ${t.lobby}` : ''}`, LIMITS.fieldName),
     value: fit(
       [...t.seats].sort((a, b) => a.seatIndex - b.seatIndex)
@@ -116,10 +116,11 @@ function pairingsMessage(tournament, round, { note = '', sitInsOut = [] } = {}) 
     inline: true,
   }));
 
-  if (round.byes && round.byes.length) {
+  const out = (round.byes || []).concat(round.freePlayOut || []);
+  if (out.length) {
     fields.push({
       name: 'Sitting out',
-      value: fit(round.byes.map((b) => b.name).join(', '), LIMITS.fieldValue),
+      value: fit(out.map((b) => b.name).join(', '), LIMITS.fieldValue),
       inline: false,
     });
   }
@@ -162,17 +163,21 @@ function pairingsMessage(tournament, round, { note = '', sitInsOut = [] } = {}) 
  * Long fields get trimmed to the number that fits rather than overflowing.
  */
 function standingsMessage(tournament, rows, { scope = 'overall', precision = 1 } = {}) {
-  const label = { overall: 'Overall', qualifying: 'Qualifying', final: 'Finals' }[scope] || scope;
-  const width = Math.min(24, Math.max(8, ...rows.map((r) => String(r.name).length)));
+  const label = { overall: 'Overall', qualifying: 'Qualifying', final: 'Finals', total: 'Total +/−' }[scope] || scope;
+  // After the cut, a second column: everything each of them played, added up.
+  const totals = rows.some((r) => r.eventTotal);
+  const width = Math.min(totals ? 18 : 24, Math.max(8, ...rows.map((r) => String(r.name).length)));
 
   const line = (r) => {
     const rank = `${r.rank}${r.needsCoinToss ? '*' : ''}`.padStart(4);
     const name = fit(r.name, width).padEnd(width);
-    return `${rank}  ${name}  ${signed(r.tournamentScore, precision).padStart(8)}`;
+    return `${rank}  ${name}  ${signed(r.tournamentScore, precision).padStart(8)}`
+      + (totals ? signed(r.eventTotal, precision).padStart(9) : '');
   };
 
   // Build up to the character ceiling rather than guessing a row count.
-  const head = '```\n';
+  const head = '```\n' + (totals
+    ? `${' '.repeat(6 + width + 2)}${'score'.padStart(8)}${'total'.padStart(9)}\n` : '');
   const tail = '\n```';
   const out = [];
   let used = head.length + tail.length;

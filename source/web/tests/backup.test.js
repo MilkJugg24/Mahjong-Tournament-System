@@ -208,7 +208,7 @@ test('an unknown role falls back to player', () => {
 const EXPECTED_HEADERS = {
   'ara_sheet.csv':
     ['player_id', 'name', 'club', 'R1', 'Qualifying total', 'Qualifying rank',
-      'Finals total', 'Finals rank'],
+      'Finals total', 'Finals rank', 'Event total'],
   'byes.csv':
     ['round', 'phase', 'player_id', 'player_name', 'score'],
   'penalties.csv':
@@ -232,7 +232,7 @@ const EXPECTED_HEADERS = {
     ['rank', 'player_id', 'name', 'club', 'tournament_score', 'hanchan_played',
       'firsts', 'seconds', 'thirds', 'fourths', 'best_hanchan', 'average_placement',
       'byes', 'bye_total', 'carry_over', 'penalty_total', 'raw_delta', 'needs_tiebreak',
-      'stage'],
+      'stage', 'event_total'],
   'tournament.csv': ['setting', 'value'],
 };
 
@@ -243,8 +243,8 @@ test('the CSV columns have not drifted', () => {
     assert.ok(files[name], `${name} is no longer produced`);
     assert.deepEqual(files[name][0], expected, `${name}: the columns changed`);
   }
-  // The two split standings files share the standings layout.
-  for (const name of ['standings_qualifying.csv', 'standings_final.csv']) {
+  // The split standings files share the standings layout.
+  for (const name of ['standings_qualifying.csv', 'standings_final.csv', 'standings_total.csv']) {
     assert.deepEqual(files[name][0], EXPECTED_HEADERS['standings.csv'],
       `${name}: the columns changed`);
   }
@@ -253,7 +253,7 @@ test('the CSV columns have not drifted', () => {
 test('every produced file is one we know about', () => {
   const files = buildAll(builtTournament({ rounds: 1, cut: true }));
   const known = new Set([...Object.keys(EXPECTED_HEADERS),
-    'standings_qualifying.csv', 'standings_final.csv']);
+    'standings_qualifying.csv', 'standings_final.csv', 'standings_total.csv']);
   for (const name of Object.keys(files)) {
     assert.ok(known.has(name), `${name} is new -- pin its header in EXPECTED_HEADERS`);
   }

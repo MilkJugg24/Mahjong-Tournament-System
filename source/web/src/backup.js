@@ -30,7 +30,7 @@ const { SEAT_WINDS, ScoreRules } = _scoring;
 const LIVE_FILES = [
   'tournament.csv', 'players.csv', 'rounds.csv', 'seating.csv', 'results.csv',
   'standings.csv', 'standings_qualifying.csv', 'standings_final.csv',
-  'byes.csv', 'penalties.csv', 'ara_sheet.csv',
+  'standings_total.csv', 'byes.csv', 'penalties.csv', 'ara_sheet.csv',
 ];
 
 const SNAPSHOT_EVENTS = new Set([
@@ -121,14 +121,17 @@ function roundRows(details) {
   return rows;
 }
 
+/** A side or free-play table inside a final round is not part of the final. */
+const tablePhase = (round, table) => (
+  table.side ? 'side' : (table.freePlay ? 'free_play' : round.phase));
+
 function seatingRows(details) {
   const rows = [['round', 'phase', 'label', 'table', 'seat_index', 'seat_wind',
     'player_id', 'player_name', 'club', 'lobby']];
   for (const r of details) {
     for (const table of r.tables) {
       for (const seat of table.seats) {
-        // A free-play table inside a final round is not part of the final.
-        rows.push([r.number, table.freePlay ? 'free_play' : r.phase, r.label,
+        rows.push([r.number, tablePhase(r, table), r.label,
           table.tableNumber, seat.seatIndex,
           wind(seat.seatIndex), seat.playerId ?? '', seat.name || '(empty)',
           seat.club, table.lobby || '']);
@@ -152,7 +155,7 @@ function resultRows(details) {
       for (const seat of table.seats) {
         if (seat.rawScore === null || seat.rawScore === undefined) continue;
         const o = byPlayer.get(seat.playerId) || {};
-        rows.push([r.number, r.phase, table.tableNumber, wind(seat.seatIndex),
+        rows.push([r.number, tablePhase(r, table), table.tableNumber, wind(seat.seatIndex),
           seat.playerId, seat.name, seat.rawScore,
           o.placement ?? '', o.scoreDelta ?? '', o.uma ?? '', o.oka ?? '',
           o.hanchanScore ?? '', seat.chombo, seat.penaltyPoints, seat.penaltyNote,
@@ -187,7 +190,7 @@ function standingRows(standings, players, precision) {
   const rows = [['rank', 'player_id', 'name', 'club', 'tournament_score',
     'hanchan_played', 'firsts', 'seconds', 'thirds', 'fourths', 'best_hanchan',
     'average_placement', 'byes', 'bye_total', 'carry_over', 'penalty_total',
-    'raw_delta', 'needs_tiebreak', 'stage']];
+    'raw_delta', 'needs_tiebreak', 'stage', 'event_total']];
   for (const s of standings) {
     rows.push([
       s.rank, s.playerId, s.name, clubs.get(s.playerId) || '',
@@ -200,6 +203,8 @@ function standingRows(standings, players, precision) {
       s.needsCoinToss ? 'yes' : '',
       // After a cut, the overall file mixes two stages: which score this is.
       s.stage || '',
+      // After a cut: every scored hanchan they played, side tables included.
+      s.eventTotal ? s.eventTotal.toFixed(precision) : '',
     ]);
   }
   return rows;
@@ -233,10 +238,12 @@ function araSheetRows(store, details, players, precision) {
     ? new Map(store.standings('final').map((s) => [s.playerId, s]))
     : new Map();
 
+  const totals = new Map(store.standings('total').map((s) => [s.playerId, s.tournamentScore]));
+
   const header = ['player_id', 'name', 'club'];
   for (const n of numbers) header.push(roundPhase.get(n) === 'final' ? `R${n} final` : `R${n}`);
   header.push('Qualifying total', 'Qualifying rank');
-  if (cutApplied) header.push('Finals total', 'Finals rank');
+  if (cutApplied) header.push('Finals total', 'Finals rank', 'Event total');
   const rows = [header];
 
   const sorted = [...players].sort((a, b) => {
@@ -256,7 +263,8 @@ function araSheetRows(store, details, players, precision) {
     row.push(qs ? qs.tournamentScore.toFixed(precision) : '', qs ? qs.rank : '');
     if (cutApplied) {
       const fs = finals.get(p.id);
-      row.push(fs ? fs.tournamentScore.toFixed(precision) : '', fs ? fs.rank : '');
+      row.push(fs ? fs.tournamentScore.toFixed(precision) : '', fs ? fs.rank : '',
+        totals.has(p.id) ? totals.get(p.id).toFixed(precision) : '');
     }
     rows.push(row);
   }
@@ -287,6 +295,8 @@ function buildAll(store) {
       standingRows(store.standings('qualifying'), players, precision);
     out['standings_final.csv'] =
       standingRows(store.standings('final'), players, precision);
+    out['standings_total.csv'] =
+      standingRows(store.standings('total'), players, precision);
   }
   return out;
 }

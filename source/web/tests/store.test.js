@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-const { TournamentStore, StoreError } = require('../src/store.js');
+const { TournamentStore, StoreError, restMode } = require('../src/store.js');
 
 const FAST = { seating: { iterations: 2000, restarts: 1, timeBudget: 1.0 } };
 
@@ -691,9 +691,9 @@ test('finals reset points', () => {
   store.closeRound(round.id);
   store.applyCut({ size: 4, carry: 'reset', rounds: 1 });
   const final = store.generateRound({ phase: 'final' });
-  // One final table; the other four play free play beside it.
-  assert.equal(final.tables.filter((t) => !t.freePlay).length, 1);
-  assert.equal(final.tables.filter((t) => t.freePlay).length, 1);
+  // One final table; the other four play at a side table beside it.
+  assert.equal(final.tables.filter((t) => !t.side).length, 1);
+  assert.equal(final.tables.filter((t) => t.side).length, 1);
   playRound(store, final.id);
   store.closeRound(final.id);
   const finals = store.standings('final');
@@ -727,6 +727,9 @@ function upsetFinal() {
     .filter((id) => id !== lastSeed)];
   store.saveTable(final.id, final.tables[0].tableNumber,
     order.map((playerId, i) => ({ playerId, rawScore: [30500, 30000, 29900, 29600][i] })));
+  // Beside it, somebody who missed the cut wins by a mile. It must not matter.
+  store.saveTable(final.id, final.tables[1].tableNumber, final.tables[1].seats
+    .map((s, i) => ({ playerId: s.playerId, rawScore: [90000, 20000, 10000, 0][i] })));
   store.closeRound(final.id);
   return { store, seeds, lastSeed };
 }
@@ -770,7 +773,7 @@ test('standings.csv says which stage each score comes from', () => {
 });
 
 /* `n` players through one qualifying round with no two level, then cut to 4. */
-function cutField(n, { freePlayForRest = true } = {}) {
+function cutField(n, { rest = 'free' } = {}) {
   const store = newStore();
   addPlayers(store, n);
   const round = store.generateRound();
@@ -781,11 +784,137 @@ function cutField(n, { freePlayForRest = true } = {}) {
       .map((s, k) => ({ playerId: s.playerId, rawScore: base[i % base.length][k] })));
   }
   store.closeRound(round.id, { force: true });
-  store.applyCut({ size: 4, carry: 'reset', rounds: 2, freePlayForRest });
+  store.applyCut({ size: 4, carry: 'reset', rounds: 2, rest });
   return store;
 }
 
-test('everyone who missed the cut plays free play alongside the final', () => {
+/* ------------------------------------------------------------ side tables */
+
+const num = (x) => Number(x.toString());
+
+test('by default everyone who missed the cut plays on, scored', () => {
+  const store = newStore();
+  assert.equal(restMode(store.doc.config.cut), 'scored');
+  // An event saved before there was a choice keeps the one it had made.
+  assert.equal(restMode({ freePlayForRest: false }), 'none');
+  assert.equal(restMode({ freePlayForRest: true }), 'scored');
+  assert.equal(restMode({ freePlayForRest: false, rest: 'free' }), 'free');
+});
+
+test('side tables are reported like any other, and the round waits for them', () => {
+  const store = cutField(12, { rest: 'scored' });
+  const final = store.generateRound({ phase: 'final' });
+  assert.equal(final.sideTables, 2);
+  assert.equal(final.tablesTotal, 3);
+  const [main, ...sides] = final.tables;
+  assert.ok(!main.side && sides.every((x) => x.side));
+  const save = (tb) => store.saveTable(final.id, tb.tableNumber, tb.seats
+    .map((s, i) => ({ playerId: s.playerId, rawScore: [45000, 32000, 25000, 18000][i] })));
+  save(main);
+  assert.throws(() => store.closeRound(final.id), /no result yet: 2, 3/);
+  sides.forEach(save);
+  assert.equal(store.closeRound(final.id).status, 'complete');
+});
+
+test('side tables add to the total, and to nothing else', () => {
+  const store = cutField(12, { rest: 'scored' });
+  const before = store.standings('overall').map((s) => [s.rank, s.playerId]);
+  const qualifying = new Map(store.standings('qualifying')
+    .map((s) => [s.playerId, num(s.tournamentScore)]));
+  const missed = before.slice(4);
+  const final = store.generateRound({ phase: 'final' });
+  playRound(store, final.id);
+  store.closeRound(final.id);
+
+  assert.equal(store.standings('final').length, 4, 'only the finalists are in the finals');
+  assert.ok(store.standings('qualifying').every((s) => s.hanchanPlayed === 1));
+  const overall = store.standings('overall');
+  assert.deepEqual(overall.slice(4).map((s) => [s.rank, s.playerId]), missed,
+    'a side table moved somebody in the result');
+  // The total is qualifying plus this hanchan, for all twelve.
+  const scored = new Map(store.getRound(final.id).tables
+    .flatMap((x) => x.outcome.seats.map((o) => [o.playerId, Number(o.hanchanScore)])));
+  const total = store.standings('total');
+  assert.equal(total.length, 12);
+  for (const s of total) {
+    assert.equal(s.hanchanPlayed, 2);
+    const want = qualifying.get(s.playerId) + scored.get(s.playerId);
+    assert.ok(Math.abs(num(s.tournamentScore) - want) < 1e-9, s.name);
+    const row = overall.find((x) => x.playerId === s.playerId);
+    assert.equal(num(row.eventTotal), num(s.tournamentScore));
+  }
+  assert.ok(Math.abs(total.reduce((a, s) => a + num(s.tournamentScore), 0)) < 1e-9);
+});
+
+test('a carried score is not counted twice in the total', () => {
+  const store = cutField(8, { rest: 'scored' });
+  store.undoCut();
+  store.applyCut({ size: 4, carry: 'full', rounds: 1 });
+  const final = store.generateRound({ phase: 'final' });
+  playRound(store, final.id);
+  store.closeRound(final.id);
+  const carried = new Map(store.standings('final').map((s) => [s.playerId, num(s.tournamentScore)]));
+  for (const s of store.standings('total')) {
+    if (carried.has(s.playerId)) assert.equal(num(s.tournamentScore), carried.get(s.playerId));
+  }
+});
+
+test('nobody sits out beside the finals twice while others have not', () => {
+  const store = cutField(10, { rest: 'scored' });
+  const outs = [];
+  for (let i = 0; i < 2; i += 1) {
+    const final = store.generateRound({ phase: 'final' });
+    assert.equal(final.freePlayOut.length, 2);
+    outs.push(...final.freePlayOut.map((p) => p.playerId));
+    playRound(store, final.id);
+    store.closeRound(final.id);
+  }
+  const satBefore = new Set(store.doc.rounds[0].byes.map((x) => x.playerId));
+  assert.equal(new Set(outs).size, 4, 'the same people sat out both finals');
+  assert.ok(outs.slice(0, 2).every((id) => !satBefore.has(id)), 'someone with a bye already sat out again');
+});
+
+test('a penalty at a side table comes off the total only', () => {
+  const store = cutField(8, { rest: 'scored' });
+  const final = store.generateRound({ phase: 'final' });
+  const side = final.tables.find((x) => x.side);
+  const who = side.seats[0].playerId;
+  playRound(store, final.id);
+  const was = num(store.standings('total').find((s) => s.playerId === who).tournamentScore);
+  const place = store.standings('overall').find((s) => s.playerId === who).rank;
+  store.addPenalty(who, 30, { reason: 'chombo' });
+  assert.equal(num(store.standings('total').find((s) => s.playerId === who).tournamentScore), was - 30);
+  assert.equal(store.standings('overall').find((s) => s.playerId === who).rank, place);
+});
+
+test('the CSVs tell side tables from the final, and carry the total', () => {
+  const { buildAll } = require('../src/backup.js');
+  const store = cutField(12, { rest: 'scored' });
+  const final = store.generateRound({ phase: 'final' });
+  playRound(store, final.id);
+  store.closeRound(final.id);
+  const files = buildAll(store);
+  for (const name of ['seating.csv', 'results.csv']) {
+    const rows = files[name].slice(1).filter((r) => r[0] === 2);
+    assert.equal(rows.filter((r) => r[1] === 'final').length, 4, name);
+    assert.equal(rows.filter((r) => r[1] === 'side').length, 8, name);
+  }
+  assert.equal(files['standings.csv'][0].at(-1), 'event_total');
+  assert.ok(files['standings.csv'].slice(1).every((r) => r.at(-1) !== ''));
+  assert.equal(files['standings_total.csv'].length, 13);
+  assert.equal(files['ara_sheet.csv'][0].at(-1), 'Event total');
+});
+
+test('a finalist cannot be moved to a side table', () => {
+  const store = cutField(12, { rest: 'scored' });
+  const final = store.generateRound({ phase: 'final' });
+  assert.throws(() => store.swapSeats(final.id, final.tables[0].seats[0].playerId,
+    final.tables[1].seats[0].playerId), /cannot be moved to a side table/);
+});
+
+/* -------------------------------------------- free play, if they prefer it */
+
+test('everyone who missed the cut can play free play alongside the final', () => {
   const store = cutField(12);
   const final = store.generateRound({ phase: 'final' });
   const finalists = new Set(store.doc.config.cut.qualified);
@@ -814,7 +943,7 @@ test('free-play tables are not scored, and do not hold up the final', () => {
 });
 
 test('free play can be switched off', () => {
-  const store = cutField(12, { freePlayForRest: false });
+  const store = cutField(12, { rest: 'none' });
   const final = store.generateRound({ phase: 'final' });
   assert.equal(final.tables.length, 1);
   assert.ok(!final.tables.some((t) => t.freePlay));
@@ -885,7 +1014,7 @@ test('a cut that is not a multiple of four still gives byes, not stand-ins', () 
       t.seats.map((s, k) => ({ playerId: s.playerId, rawScore: patterns[i][k] })));
   }
   store.closeRound(round.id);
-  store.applyCut({ size: 6, carry: 'reset', rounds: 1, freePlayForRest: false });
+  store.applyCut({ size: 6, carry: 'reset', rounds: 1, rest: 'none' });
   const final = store.generateRound({ phase: 'final' });
   assert.equal(final.substitutes.length, 0);
   assert.equal(final.byes.length, 2);

@@ -7,6 +7,7 @@ const assert = require('node:assert/strict');
 const { TournamentStore } = require('../src/store.js');
 const {
   clockReading, formatClock, clockNote, displayBody, displayShell,
+  pieHtml,
 } = require('../src/display.js');
 
 const MIN = 60 * 1000;
@@ -28,7 +29,7 @@ test('a running clock counts down from when it started', () => {
   const r = clockReading(running(), T0 + 61 * MIN + 30 * 1000);
   assert.equal(formatClock(r.remainingMs), '28:30');
   assert.equal(r.running, true);
-  assert.equal(r.lastCall, 60, 'the 60-minute call has passed');
+  assert.doesNotMatch(pieHtml(r), /<line/, 'the disc is plain');
 });
 
 test('time banked before a pause is kept', () => {

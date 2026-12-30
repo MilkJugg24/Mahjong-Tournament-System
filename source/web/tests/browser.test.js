@@ -131,15 +131,14 @@ async function drawRound(page) {
   await page.waitForSelector('.tcard', { timeout: 30000 });
 }
 
+/* Scores typed on the table's own card, the way a round is normally entered. */
 async function enterTable(page, tableNumber, scores) {
-  await page.click(`.tcard[data-table="${tableNumber}"]`);
-  await page.waitForSelector('.entry-row input');
-  const inputs = await page.$$('.entry-row input');
-  for (let i = 0; i < inputs.length; i++) await inputs[i].fill(String(scores[i]));
-  await page.waitForTimeout(260);
-  await page.fill('#eBy', 'runner');
-  await page.click('#eSave');
-  await page.waitForSelector('#backdrop', { state: 'detached', timeout: 10000 });
+  const card = `.tcard[data-table="${tableNumber}"]`;
+  await page.waitForSelector(`${card} .ent`);
+  const boxes = await page.$$(`${card} .ent`);
+  for (let i = 0; i < boxes.length; i++) await boxes[i].fill(String(scores[i]));
+  await page.click(`${card} [data-tsave]`);
+  await page.waitForSelector(`${card} [data-tedit]`, { timeout: 10000 });
 }
 
 test('the built file runs a whole tournament from file://', { skip: SKIP }, async (t) => {
@@ -170,7 +169,7 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
     });
 
     await t.test('the checksum catches a table that does not add up', async () => {
-      await page.click('.tcard[data-table="1"]');
+      await page.click('[data-more="1"]');
       await page.waitForSelector('.entry-row input');
       const inputs = await page.$$('.entry-row input');
       for (const [i, v] of [45000, 32000, 25000, 19000].entries()) {
@@ -244,7 +243,7 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
       await page.click('#genBtn');
       await page.waitForSelector('.tcard', { timeout: 30000 });
       // The final table, and the four who missed the cut at a side table.
-      assert.equal((await page.$$('button.tcard')).length, 2);
+      assert.equal((await page.$$('.tcard.typing')).length, 2);
       assert.match(await page.textContent('#tableGrid'), /The final.*Side tables/s);
     });
 
@@ -315,7 +314,7 @@ test('it works at phone width', { skip: SKIP }, async () => {
       document.documentElement.scrollWidth > document.documentElement.clientWidth + 1);
     assert.equal(scrolls, false, 'the page scrolls sideways on a phone');
 
-    await page.click('.tcard[data-table="1"]');
+    await page.click('[data-more="1"]');
     await page.waitForSelector('.entry-row input');
     const box = await page.locator('.entry-row input').first().boundingBox();
     assert.ok(box.height >= 32, `score inputs are too small to tap: ${box.height}px`);
@@ -399,6 +398,120 @@ test('it starts while the browser is still asking about storage', { skip: SKIP }
   }
 });
 
+test('a round is typed in on the page, table after table', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await launch();
+  const { context, page, errors } = await openApp(browser);
+  const box = (table, i) => page.locator(`.tcard[data-table="${table}"] .ent`).nth(i);
+  const sum = (table) => page.textContent(`.tcard[data-table="${table}"] .tsum`);
+  const canSave = (table) => page.isEnabled(`[data-tsave="${table}"]`);
+  try {
+    await createTournament(page, 'Typing Cup');
+    await drawRound(page);
+
+    await t.test('a table that does not add up says so, and cannot be saved', async () => {
+      for (const [i, v] of ['45,200', '31400', '24 600', '19800'].entries()) await box(1, i).fill(v);
+      assert.match(await sum(1), /1,000 too many/);
+      assert.equal(await canSave(1), false);
+      await box(1, 3).press('Enter');
+      assert.match(await page.textContent('#toasts'), /Table 1 is 1,000 too many/);
+      await box(1, 3).fill('17800');
+      assert.match(await sum(1), /1,000 too few.*sticks left/);
+      await box(1, 3).fill('abc');
+      assert.match(await sum(1), /Numbers only/);
+      assert.equal(await canSave(1), false);
+    });
+
+    await t.test('the fourth score is offered', async () => {
+      await box(1, 3).fill('');
+      await page.click('.tcard[data-table="1"] [data-tfill]');
+      assert.equal(await box(1, 3).inputValue(), '18800');
+      assert.equal(await canSave(1), true);
+    });
+
+    await t.test('saving one table leaves what is typed at another', async () => {
+      await box(2, 0).fill('38000');
+      await box(2, 1).fill('33100');
+      await page.click('[data-tsave="1"]');
+      await page.waitForSelector('[data-tedit="1"]');
+      assert.equal(await box(2, 0).inputValue(), '38000');
+      assert.equal(await box(2, 1).inputValue(), '33100');
+      // ... and goes on to the first empty box there.
+      assert.ok(await box(2, 2).evaluate((e) => e === document.activeElement));
+    });
+
+    await t.test('Enter goes down the boxes, and saves after the last', async () => {
+      await page.keyboard.type('27900');
+      await page.keyboard.press('Enter');
+      await page.keyboard.type('21000');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('[data-tedit="2"]');
+      assert.match(await page.textContent('.tcard[data-table="2"]'), /38,000.*\+23\.0/s);
+    });
+
+    await t.test('a saved table can be edited, or left as it was', async () => {
+      await page.click('[data-tedit="1"]');
+      assert.equal(await box(1, 0).inputValue(), '45200');
+      await box(1, 0).fill('1');
+      await page.click('[data-tcancel="1"]');
+      await page.waitForSelector('[data-tedit="1"]');
+      assert.match(await page.textContent('.tcard[data-table="1"]'), /45,200/);
+    });
+
+    await t.test('an edit keeps the penalties and sticks already there', async () => {
+      await page.click('[data-more="1"]');
+      await page.fill('#eRiichi', '1');
+      await page.locator('.entry-row input').nth(3).fill('17800');
+      await page.click('#dialog summary');
+      await page.locator('[data-cb]').first().fill('1');
+      await page.click('#eSave');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+      await page.click('[data-tedit="1"]');
+      assert.match(await sum(1), /120,000 incl\. 1 stick/);
+      await box(1, 0).fill('44200');
+      await box(1, 1).fill('32400');
+      await page.click('[data-tsave="1"]');
+      await page.waitForSelector('[data-tedit="1"]');
+      await page.click('[data-more="1"]');
+      assert.equal(await page.inputValue('#eRiichi'), '1');
+      assert.equal(await page.locator('[data-cb]').first().inputValue(), '1');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+    });
+
+    await t.test('the sheet starts from what is typed on the card', async () => {
+      await page.click('[data-tedit="2"]');
+      await box(2, 0).fill('37000');
+      await page.click('[data-more="2"]');
+      assert.equal(await page.locator('.entry-row input').first().inputValue(), '37000');
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+    });
+
+    await t.test('closing the round warns about scores not saved', async () => {
+      await page.click('#closeBtn');
+      assert.match(await page.textContent('#askText'), /typed at table 2 are not saved/);
+      await page.click('#askCancel');
+    });
+
+    await t.test('four cells pasted from a spreadsheet fill the table', async () => {
+      await box(2, 0).evaluate((el) => {
+        const data = new DataTransfer();
+        data.setData('text', '40000\n30000\n28000\n22000\n');
+        const e = new Event('paste', { bubbles: true, cancelable: true });
+        Object.defineProperty(e, 'clipboardData', { value: data });
+        el.dispatchEvent(e);
+      });
+      assert.equal(await box(2, 3).inputValue(), '22000');
+      assert.equal(await canSave(2), true);
+    });
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t) => {
   build({ out: OUT });
   const browser = await launch();
@@ -412,7 +525,7 @@ test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t)
     await drawRound(page);
 
     await t.test('Tab never reaches the page behind the score sheet', async () => {
-      await page.focus('.tcard[data-table="1"]');
+      await page.focus('[data-more="1"]');
       await page.keyboard.press('Enter');
       await page.waitForSelector('.entry-row input');
       for (let i = 0; i < 30; i += 1) {
@@ -425,7 +538,7 @@ test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t)
     await t.test('closing it goes back to the table it was opened from', async () => {
       await page.focus('.entry-row input');
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => document.activeElement.dataset.table === '1', null, { timeout: 5000 });
+      await page.waitForFunction(() => document.activeElement.dataset.more === '1', null, { timeout: 5000 });
     });
 
     await t.test('so does saving, though the tables are drawn again', async () => {
@@ -435,7 +548,7 @@ test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t)
       for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
       await page.focus('#eSave');
       await page.keyboard.press('Enter');
-      await page.waitForFunction(() => document.activeElement.dataset.table === '1', null, { timeout: 5000 });
+      await page.waitForFunction(() => document.activeElement.dataset.more === '1', null, { timeout: 5000 });
       assert.match(await page.textContent('#toasts[role="status"]'), /Table 1 saved/);
     });
 
@@ -466,7 +579,7 @@ test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t)
         .map((e) => e.outerHTML.slice(0, 90)));
       assert.deepEqual(await unnamed(), []);
       await go(page, 'round');
-      await page.click('.tcard[data-table="1"]');
+      await page.click('[data-more="1"]');
       await page.waitForSelector('.entry-row input');
       assert.deepEqual(await unnamed(), []);
       await page.keyboard.press('Escape');
@@ -788,7 +901,7 @@ test('an MCR event runs on table points', { skip: SKIP }, async (t) => {
     await page.waitForSelector('#genBtn');
     await page.click('#genBtn');
     await page.waitForSelector('.tcard', { timeout: 20000 });
-    await page.click('.tcard[data-table="1"]');
+    await page.click('[data-more="1"]');
     await page.waitForSelector('.entry-row input');
 
     await t.test('score entry moves in ones, not hundreds', async () => {
@@ -1345,7 +1458,7 @@ test('the drawings follow the scores', { skip: SKIP }, async (t) => {
       assert.deepEqual(await state(), ['to play', 'st down']);
       await enterTable(page, 1, [45000, 32000, 25000, 18000]);
       assert.deepEqual(await state(), ['entered', 'st up']);
-      await page.click('.tcard[data-table="1"]');
+      await page.click('[data-more="1"]');
       await page.click('#eVerify');
       await page.fill('.ask input', 'Referee');
       await page.click('.ask-actions button.primary');
@@ -1505,7 +1618,7 @@ test('the tiles match in size, and no field sits behind Save', { skip: SKIP }, a
     const widths = await disp.$$eval('.tbl .wt', (els) => els.map((e) => e.offsetWidth));
     assert.equal(new Set(widths).size, 1, `tile widths differ: ${widths.join(', ')}`);
 
-    await page.click('.tcard[data-table="1"]');
+    await page.click('[data-more="1"]');
     const inputs = await page.$$('.entry-row input');
     for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
     await page.waitForTimeout(350);

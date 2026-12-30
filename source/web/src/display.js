@@ -19,10 +19,8 @@
 (function () {
 'use strict';
 
-/* The ARA calls the time remaining at these minutes into a 90-minute hanchan. */
-const CALLS = [30, 45, 60, 75];
-
-/* When the clock turns amber: the last call before time, 15 minutes out. */
+/* When the clock turns amber: 15 minutes out. It says so by its colour alone. The
+ * program never makes a sound; calling the time is for the organiser. */
 const WARN_MS = 15 * 60 * 1000;
 
 /* The drawings -- the wind tiles -- and their CSS, shared
@@ -59,7 +57,6 @@ function clockReading(clock, nowMs, { defaultMinutes = 90 } = {}) {
   const since = c.startedAt ? Math.max(0, nowMs - Date.parse(c.startedAt)) : 0;
   const elapsedMs = Math.max(0, Number(c.elapsedMs) || 0) + since;
   const remainingMs = durationMs - elapsedMs;
-  const passed = CALLS.filter((m) => elapsedMs >= m * 60000);
   return {
     running: Boolean(c.startedAt),
     started: Boolean(c.startedAt) || elapsedMs > 0,
@@ -68,7 +65,6 @@ function clockReading(clock, nowMs, { defaultMinutes = 90 } = {}) {
     remainingMs,
     over: durationMs > 0 && remainingMs <= 0,
     warn: remainingMs > 0 && remainingMs <= WARN_MS,
-    lastCall: passed.length ? passed[passed.length - 1] : null,
   };
 }
 
@@ -109,28 +105,7 @@ function pieHtml(reading) {
     + `<circle class="left" cx="16" cy="16" r="${r}" stroke-width="15"`
     + ` stroke-dasharray="${left} ${c.toFixed(3)}" stroke-dashoffset="-${gone}"`
     + ' transform="rotate(-90 16 16)"/>'
-    + callMarks(reading)
     + '</svg>';
-}
-
-/**
- * A short gold mark on the pie's rim at each of the ARA's calls -- 30, 45, 60
- * and 75 minutes into a 90-minute hanchan -- so the room can see the next one
- * coming. A call already made is dimmed. Marks past the end of a shorter
- * clock are left off.
- */
-function callMarks(reading) {
-  if (!(reading.durationMs > 0)) return '';
-  return CALLS.filter((m) => m * 60000 < reading.durationMs).map((m) => {
-    const turn = (m * 60000) / reading.durationMs;
-    const a = turn * 2 * Math.PI - Math.PI / 2;
-    const at = (radius) => [16 + radius * Math.cos(a), 16 + radius * Math.sin(a)]
-      .map((v) => v.toFixed(2));
-    const [x1, y1] = at(12.2);
-    const [x2, y2] = at(15.6);
-    const past = reading.elapsedMs >= m * 60000 ? ' past' : '';
-    return `<line class="call${past}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-  }).join('');
 }
 
 /**
@@ -331,8 +306,6 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .pie .left { fill: none; stroke: currentColor; }
 /* A large disc is a lot of light, so it is jade, not the text's off-white. */
 .clockline:not(.warn):not(.over) .pie .left { stroke: var(--jade-deep); }
-.pie .call { stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
-.pie .call.past { stroke-opacity: .35; }
 
 .modepick { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
   text-align: center; font-size: .75em; }
@@ -445,7 +418,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 }
 
 const API = {
-  CALLS, MODES, modesFor, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
+  MODES, modesFor, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
   displayShell, fitToScreen, eventFinished,
 };
 

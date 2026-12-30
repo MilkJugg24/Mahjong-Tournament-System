@@ -77,3 +77,10 @@ test('the font is inside the page, with its licence named', () => {
   assert.equal((page.match(/url\(data:font\/woff2;base64,/g) || []).length, 12);
   assert.match(page, /SIL Open Font License/);
 });
+
+test('nothing in the page can make a sound', () => {
+  // Calling the time is the organiser's job, not the program's.
+  const page = fs.readFileSync(COMMITTED, 'utf8').replace(/base64,[A-Za-z0-9+/=]+/g, '');
+  const noise = page.match(/<(audio|video|embed|object)\b|new Audio\b|AudioContext|speechSynthesis|\.vibrate\(|new Notification\b/g);
+  assert.equal(noise, null, `found: ${noise}`);
+});

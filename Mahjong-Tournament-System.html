@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1033  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1261  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2028  Seating and pairing engine.
-    RT:FILE store.js     line   2668  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4265  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5045  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5289  Printable pages.
-    RT:FILE discord.js   line   5609  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5925  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6123  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6578  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7586  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7712  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8179  The browser interface.
+    RT:FILE rational.js  line   1024  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1252  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2019  Seating and pairing engine.
+    RT:FILE store.js     line   2659  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4256  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5036  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5280  Printable pages.
+    RT:FILE discord.js   line   5600  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   5916  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6114  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6569  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7577  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7703  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8170  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -178,16 +178,19 @@ nav.tabs, .navsub { display: flex; flex-direction: column; gap: 2px; }
 /* Set in from their heading, with a rule beside them, so a heading does not
  * read as one more page. */
 .navsub { margin-left: 16px; padding-left: 6px; border-left: 1px solid var(--border-strong); }
-nav.tabs button, .navitem {
-  appearance: none; border: 0; background: none; text-align: left;
-  font: inherit; font-size: .94rem; color: var(--text);
-  padding: 8px 12px; border-radius: 8px; cursor: pointer;
+/* One row style for the menu and both Help lists. The text is centred in a row
+ * of fixed least height, so rows line up from one list to the next. The weight
+ * is the same whether or not a row is the current one: bold is wider, and
+ * would wrap a title again as it was chosen. */
+nav.tabs button, .navitem, .helpgroup, .helpnav-item {
+  appearance: none; border: 0; background: none; border-radius: 8px;
+  display: flex; align-items: center; min-height: 40px; padding: 7px 12px;
+  font: inherit; font-size: .94rem; font-weight: 500; line-height: 1.3;
+  text-align: left; text-wrap: balance; color: var(--text); cursor: pointer;
 }
-nav.tabs button:hover, .navitem:hover { background: var(--surface-2); }
-nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
-nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
-  background: var(--accent-soft); color: var(--jade); font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--accent);
+nav.tabs button:hover, .navitem:hover, .helpgroup:hover, .helpnav-item:hover { background: var(--surface-2); }
+nav.tabs button[aria-current], .navitem[aria-current], .helpgroup[aria-current], .helpnav-item[aria-current] {
+  background: var(--accent-soft); color: var(--jade); box-shadow: inset 3px 0 0 var(--accent);
 }
 
 .navgroup {
@@ -506,30 +509,12 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 
 /* The help page: topic list beside the topic. */
 /* Help: the groups, the subjects in the chosen group, then the subject. */
-.helpwrap { display: grid; grid-template-columns: 172px 206px minmax(0, 1fr); gap: 14px; align-items: start; }
+.helpwrap { display: grid; grid-template-columns: 184px 216px minmax(0, 1fr); gap: 12px; align-items: start; }
 .helpgroups, .helpnav {
   display: flex; flex-direction: column; gap: 2px;
   position: sticky; top: calc(var(--head) + 16px);
 }
-.helpnav { padding-left: 14px; border-left: 1px solid var(--border-strong); }
-.helpgroup {
-  text-align: left; padding: 7px 12px; font-size: .9rem; font-weight: 600;
-  border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer;
-}
-.helpgroup:hover { background: var(--surface-2); }
-.helpgroup.on, .helpgroup.on:hover {
-  background: var(--accent-soft); color: var(--jade); box-shadow: inset 3px 0 0 var(--accent);
-}
-.helpnav-item {
-  text-align: left; padding: 7px 10px; font-size: .9rem;
-  border: 1px solid transparent; border-radius: 8px;
-  background: none; color: var(--text); cursor: pointer;
-}
-.helpnav-item:hover { background: var(--surface-2); }
-.helpnav-item.on {
-  background: var(--accent-soft); color: var(--accent);
-  border-color: var(--accent); font-weight: 600;
-}
+.helpnav { padding-left: 11px; border-left: 1px solid var(--border-strong); }
 .helptopic { line-height: 1.55; }
 .helptopic h2 { margin-top: 0; }
 .helptopic p { margin: 0 0 11px; }
@@ -537,14 +522,20 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .helptopic table.data { width: auto; min-width: 60%; margin-bottom: 11px; }
 .helptopic table.data td { vertical-align: top; }
 .helptopic pre.helpcode { margin: 0 0 11px; }
-.helpturns { display: flex; gap: 10px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border); }
+/* Two equal halves, so neither depends on the length of its title. */
+.helpturns {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 12px;
+  margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--border);
+}
 .helpturn {
+  display: flex; flex-direction: column; justify-content: center; gap: 3px;
+  min-height: 64px; padding: 10px 16px; line-height: 1.3; text-align: left; text-wrap: balance;
   background: none; border: 1px solid var(--border-strong); border-radius: 8px;
-  padding: 8px 14px; font-size: .92rem; color: var(--jade); text-align: left; cursor: pointer;
+  font-size: .94rem; color: var(--jade); cursor: pointer;
 }
 .helpturn:hover { background: var(--surface-2); }
-.helpturn.next { margin-left: auto; text-align: right; }
-.helpturn span { display: block; font-size: .78rem; color: var(--muted); }
+.helpturn.next { grid-column: 2; text-align: right; }
+.helpturn span { font-size: .8rem; font-weight: 400; color: var(--muted); }
 /* A button that reads as a link: it goes to a help topic, not to a page. */
 .linkish {
   appearance: none; border: 0; background: none; padding: 0; font: inherit;
@@ -10457,8 +10448,8 @@ function renderHelp() {
       <article class="helptopic card">
         <h2>${esc(topic.title)}</h2>
         ${topic.body}
-        <nav class="helpturns" aria-label="More pages">${turn(TOPICS[at - 1], 'back', 'Previous')}${
-          turn(TOPICS[at + 1], 'next', 'Next')}</nav>
+        <nav class="helpturns" aria-label="More pages">${turn(TOPICS[at - 1], 'back', '&lsaquo; Previous')}${
+          turn(TOPICS[at + 1], 'next', 'Next &rsaquo;')}</nav>
       </article>
     </div>`;
 

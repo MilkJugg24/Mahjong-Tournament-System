@@ -360,7 +360,16 @@ div.tcard:not(.free) li { min-height: 44px; padding: 2px 0; }
 .tfoot { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 4px; min-height: 42px; }
 .tfoot .spacer { flex: 1 1 auto; }
 .tfoot button { padding: 6px 12px; min-height: 38px; }
-.tfoot .adv-open { font-size: .86rem; padding: 4px 10px; min-height: 32px; }
+/* Quiet until somebody is working on the table: pointing at it, or in it. */
+.tfoot .gear {
+  width: 38px; margin-left: -9px; padding: 9px; border: 0; background: none;
+  color: var(--border-strong); line-height: 0;
+}
+.gear svg { width: 20px; height: 20px; fill: currentColor; }
+.tcard:hover .gear, .tcard:focus-within .gear { color: var(--text); }
+.gear:hover { background: var(--surface-2); }
+/* A touch screen has no pointing, so there it is never faint. */
+@media (hover: none) { .tfoot .gear { color: var(--muted); } }
 .tsum { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tsum.good { color: var(--jade); font-weight: 600; }
 .tsum.bad { color: var(--danger); font-weight: 600; }

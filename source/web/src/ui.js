@@ -1655,14 +1655,16 @@ function tally(table, values) {
 const sticksNote = (table) => (num(table.riichiLeft)
   ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '');
 
+const GEAR = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M10.0 4.7L10.2 1.7L13.8 1.7L14.0 4.7L15.7 5.4L18.0 3.5L20.5 6.0L18.6 8.3L19.3 10.0L22.3 10.2L22.3 13.8L19.3 14.0L18.6 15.7L20.5 18.0L18.0 20.5L15.7 18.6L14.0 19.3L13.8 22.3L10.2 22.3L10.0 19.3L8.3 18.6L6.0 20.5L3.5 18.0L5.4 15.7L4.7 14.0L1.7 13.8L1.7 10.2L4.7 10.0L5.4 8.3L3.5 6.0L6.0 3.5L8.3 5.4ZM12 8.6a3.4 3.4 0 1 0 0 6.8a3.4 3.4 0 1 0 0-6.8Z"/></svg>';
+
 /* Every card ends the same way, so that a table does not change height as it is
- * saved: its total, then Advanced View on the left and its own buttons on the
+ * saved: its total, then the gear for the full sheet on the left and its own buttons on the
  * right. */
 function cardFoot(n, sum, buttons) {
   return `<div class="ttotal"><span class="lbl">Total</span><span class="tsum">${sum}</span></div>
-    <div class="tfoot"><button type="button" class="ghost adv-open" data-more="${n}"
-      aria-label="Advanced View, table ${n}"
-      title="Chombo, penalties, riichi sticks and verifying">Advanced View</button>
+    <div class="tfoot"><button type="button" class="gear" data-more="${n}"
+      aria-label="Advanced, table ${n}"
+      title="Advanced: chombo, penalties, riichi sticks and verifying">${GEAR}</button>
       <span class="spacer"></span>${buttons}</div>`;
 }
 
@@ -1745,7 +1747,7 @@ function attachEntryCards(rnd, typing) {
       toast(t.bad ? 'A score has to be a number.'
         : !t.full ? 'Every player at the table needs a score.'
           : `Table ${table.tableNumber} is ${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}. `
-            + `If riichi sticks were left, or the sheet really says that, use Advanced View.`, 'warn', 7000);
+            + `If riichi sticks were left, or the sheet really says that, use the gear at the bottom of the table.`, 'warn', 7000);
       return;
     }
     const values = read(card);

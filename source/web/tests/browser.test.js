@@ -937,8 +937,14 @@ test('test mode generates a field and says so on every page', { skip: SKIP }, as
     await t.test('the flag is stored, not just held in memory', async () => {
       // A reload lands on the events list -- there is no session restore -- so
       // what matters is that reopening the event brings the banner back.
+      // The box must not stay ticked, or the next event, a real one, would be
+      // a test as well and never be backed up. Firefox also restores ticked
+      // boxes on a reload, so it is checked on both sides of one.
+      assert.equal(await page.isChecked('#newTestMode'), false, 'still ticked after creating');
+      await page.$eval('#newTestMode', (box) => { box.checked = true; });
       await page.reload({ waitUntil: 'load' });
       await page.waitForSelector('#tournamentList [data-open]');
+      assert.equal(await page.isChecked('#newTestMode'), false, 'still ticked after a reload');
       assert.equal(await page.isVisible('#testBanner.on'), false,
         'the banner showed with no event open');
       await page.click('#tournamentList [data-open]');

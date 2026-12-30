@@ -3089,6 +3089,8 @@ async function init() {
       },
     });
     $('#newName').value = '';
+    // Left ticked, the next event would be a test too, and never backed up.
+    $('#newTestMode').checked = false;
     await loadTournaments();
     toast('Tournament created. Check the rules, then add your players.', 'ok', 6000);
     setView('setup');

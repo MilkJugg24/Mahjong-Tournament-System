@@ -913,7 +913,7 @@ table.data tr.below-cut td { color: var(--muted); }
         <input type="number" id="newFinalRounds" value="2" min="0" max="10">
       </label>
       <label class="field check" style="grid-column:1/-1">
-        <span><input type="checkbox" id="newTestMode"> Test mode
+        <span><input type="checkbox" id="newTestMode" autocomplete="off"> Test mode
           <button type="button" class="qmark" data-help="test-mode"
             aria-label="What is this?">?</button></span>
         <span class="hint">Practice with made-up players. Nothing is written to
@@ -10819,6 +10819,8 @@ async function init() {
       },
     });
     $('#newName').value = '';
+    // Left ticked, the next event would be a test too, and never backed up.
+    $('#newTestMode').checked = false;
     await loadTournaments();
     toast('Tournament created. Check the rules, then add your players.', 'ok', 6000);
     setView('setup');

@@ -526,11 +526,26 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
       assert.match(await page.textContent('.helptopic h2'), /Restoring/);
     });
 
+    await t.test('choosing a row never moves the rows around it', async () => {
+      const heights = () => page.$$eval('.helpgroup, .helpnav-item',
+        (b) => b.map((x) => x.getBoundingClientRect().height));
+      for (const group of new Set(TOPICS.map((x) => x.group))) {
+        await page.click(`.helpgroup[data-group="${group}"]`);
+        const before = await heights();
+        const last = page.locator('.helpnav-item').last();
+        await last.click();
+        assert.deepEqual(await heights(), before, `the rows under ${group} changed height`);
+      }
+    });
+
     await t.test('Next and Previous turn the pages in order', async () => {
       await page.click('.helpgroup[data-group="Getting started"]');
       assert.equal(await page.locator('.helpturn.back').count(), 0, 'nothing comes before the first');
       await page.click('.helpturn.next');
       assert.equal(await page.textContent('.helptopic h2'), TOPICS[1].title);
+      const [back, next] = await page.$$eval('.helpturn', (b) => b.map((x) => x.getBoundingClientRect()));
+      assert.ok(Math.abs(back.width - next.width) < 1 && back.height === next.height,
+        'Previous and Next are different sizes');
       await page.click('.helpturn.back');
       assert.equal(await page.textContent('.helptopic h2'), TOPICS[0].title);
     });

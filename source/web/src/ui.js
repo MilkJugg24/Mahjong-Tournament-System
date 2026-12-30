@@ -2277,8 +2277,8 @@ function renderHelp() {
       <article class="helptopic card">
         <h2>${esc(topic.title)}</h2>
         ${topic.body}
-        <nav class="helpturns" aria-label="More pages">${turn(TOPICS[at - 1], 'back', 'Previous')}${
-          turn(TOPICS[at + 1], 'next', 'Next')}</nav>
+        <nav class="helpturns" aria-label="More pages">${turn(TOPICS[at - 1], 'back', '&lsaquo; Previous')}${
+          turn(TOPICS[at + 1], 'next', 'Next &rsaquo;')}</nav>
       </article>
     </div>`;
 

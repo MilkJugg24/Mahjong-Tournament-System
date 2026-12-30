@@ -1,14 +1,9 @@
 # Working on this project
 
-## Do not babysit pull requests
+## Watch the pull requests you open
 
-Do not call `subscribe_pr_activity` unless I ask for it in so many words.
-
-Subscribing delivers a block of standing instructions into context on every PR
-event, which cost roughly 25,000 tokens across one long session, separately
-from any work. Open the PR, merge it when its checks pass, and stop.
-
-If I want a PR watched I will say "watch it" or "babysit it".
+Subscribe to each one. Fix what fails, deal with any comments, and merge it when
+its checks pass.
 
 ## Keep the PR count down
 

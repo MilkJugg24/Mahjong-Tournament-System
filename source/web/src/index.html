@@ -26,18 +26,27 @@
     <button type="button" data-view="home">Events</button>
     <div class="navevent" id="navEvent"></div>
 
-    <p class="navgroup" data-phase="config">Configuration</p>
-    <button type="button" data-view="setup">Setup</button>
-    <button type="button" data-view="players">Players</button>
+    <!-- The pages of an event, so hidden until one is open. -->
+    <div id="navPages" hidden>
+      <p class="navgroup" data-phase="config">Configuration</p>
+      <div class="navsub">
+        <button type="button" data-view="setup">Setup</button>
+        <button type="button" data-view="players">Players</button>
+      </div>
 
-    <p class="navgroup" data-phase="event">Event</p>
-    <button type="button" data-view="round">Run the round</button>
-    <button type="button" data-view="standings">Standings</button>
-    <button type="button" data-view="finals">Cut &amp; finals</button>
+      <p class="navgroup" data-phase="event">Event</p>
+      <div class="navsub">
+        <button type="button" data-view="round">Run the round</button>
+        <button type="button" data-view="standings">Standings</button>
+        <button type="button" data-view="finals">Cut &amp; finals</button>
+      </div>
 
-    <p class="navgroup">Extra</p>
-    <button type="button" data-view="backups">Backups &amp; print</button>
-    <button type="button" data-view="discord">Discord</button>
+      <p class="navgroup">Extra</p>
+      <div class="navsub">
+        <button type="button" data-view="backups">Backups &amp; print</button>
+        <button type="button" data-view="discord">Discord</button>
+      </div>
+    </div>
   </nav>
 
   <div class="navapp">
@@ -86,7 +95,7 @@
           <button type="button" class="qmark" data-help="test-mode"
             aria-label="What is this?">?</button></span>
         <span class="hint">Practice with made-up players. Nothing is written to
-          your backup folder and nothing is posted to Discord.</span>
+          your backup folder, and Discord posts are marked as a test.</span>
       </label>
     </div>
     <div class="btnrow">
@@ -158,8 +167,8 @@
 <!-- -------------------------------------------------------------- help -->
 <section class="view" id="view-help">
   <h1>Help</h1>
-  <p class="lede">How to run an event with this program, set up backups, and what to do when
-    something goes wrong. For a guided run through a made-up event, choose <b>Tutorial</b> in the menu.</p>
+  <p class="lede">New here? Read <b>Getting started</b>, or choose <b>Tutorial</b> in the menu
+    to see it done with made-up players.</p>
   <div id="helpBody"></div>
 </section>
 

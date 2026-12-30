@@ -40,17 +40,33 @@ test('the topics are grouped, and each group is in one piece', () => {
 test('every link to a help topic leads to one', () => {
   const ids = new Set(TOPICS.map((x) => x.id));
   const text = [read('index.html'), read('ui.js'), ...TOPICS.map((x) => x.body)].join('\n');
-  const links = [...text.matchAll(/data-gohelp="([^"]+)"/g)].map((m) => m[1]);
+  const links = [...text.matchAll(/data-gohelp="([^"$]+)"/g)].map((m) => m[1]);
   assert.ok(links.length >= 4, `only ${links.length} links`);
   assert.deepEqual(links.filter((id) => !ids.has(id)), []);
 });
 
 test('help covers running an event and its backups, since nothing else does', () => {
   const ids = TOPICS.map((x) => x.id);
-  for (const id of ['planning', 'sign-in', 'seating', 'scores', 'closing', 'cut',
-    'backup-setup', 'restore', 'trouble']) {
+  for (const id of ['tournaments', 'rulesets', 'scoring', 'players', 'sign-in', 'seating',
+    'scores', 'closing', 'standings', 'cut', 'backup-setup', 'restore', 'printing', 'discord',
+    'requirements', 'trouble']) {
     assert.ok(ids.includes(id), `no help topic "${id}"`);
   }
+});
+
+test('Getting started covers what the tutorial walks through, in its order', () => {
+  // The tutorial's steps, and the page that says the same thing in words.
+  const pages = {
+    welcome: 'start', create: 'start-create', players: 'start-players', draw: 'start-seating',
+    badscore: 'start-scores', goodscore: 'start-scores', saverest: 'start-scores',
+    close: 'start-close', standings: 'start-standings', rounds234: 'start-standings',
+    cut: 'start-finals', final: 'start-finals', backups: 'start-backup', done: null,
+  };
+  const { STEPS } = require('../src/tutorial.js');
+  assert.deepEqual(STEPS.map((s) => s.id), Object.keys(pages), 'a tutorial step has no page');
+  const wanted = [...new Set(Object.values(pages).filter(Boolean))];
+  assert.equal(TOPICS[0].group, 'Getting started');
+  assert.deepEqual(TOPICS.filter((x) => x.group === 'Getting started').map((x) => x.id), wanted);
 });
 
 test('help topics do not leave an unclosed tag', () => {

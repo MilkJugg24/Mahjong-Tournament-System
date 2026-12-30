@@ -266,7 +266,7 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
       const cards = await page.$$eval('[data-open]', (els) => els.length);
       assert.equal(cards, 1, 'the tournament should still be listed after a reload');
       await page.click('[data-open]');
-      await page.waitForSelector('nav.tabs button[data-view="round"]:not([disabled])');
+      await page.waitForSelector('nav.tabs button[data-view="round"]');
       await page.click('nav.tabs button[data-view="standings"]');
       await page.waitForSelector('#standingsBody table.data tbody tr');
       const first = await page.$eval('#standingsBody table.data tbody tr td:nth-child(4)',
@@ -347,7 +347,7 @@ test('a tournament can be restored from a backup file', { skip: SKIP }, async ()
       buffer: Buffer.from(json, 'utf8'),
     });
 
-    await second.page.waitForSelector('nav.tabs button[data-view="standings"]:not([disabled])',
+    await second.page.waitForSelector('nav.tabs button[data-view="standings"]',
       { timeout: 15000 });
     await second.page.click('nav.tabs button[data-view="standings"]');
     await second.page.waitForSelector('#standingsBody table.data tbody tr');
@@ -493,20 +493,24 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
     await page.click('#helpBtn');
     await page.waitForSelector('#view-help.active .helptopic');
 
-    const topics = await page.$$eval('.helpnav-item', (b) => b.map((x) => x.textContent.trim()));
-    await t.test('every topic is listed and opens', async () => {
-      assert.ok(topics.length >= 5, `only ${topics.length} help topics`);
-      for (let i = 0; i < topics.length; i += 1) {
-        await page.locator('.helpnav-item').nth(i).click();
-        await page.waitForFunction(
-          (title) => {
-            const h = document.querySelector('.helptopic h2');
-            return h && h.textContent.trim() === title;
-          },
-          topics[i], { timeout: 5000 },
-        );
-        const body = await page.textContent('.helptopic');
-        assert.ok(body.trim().length > 150, `topic "${topics[i]}" rendered almost nothing`);
+    const { TOPICS } = require('../src/help.js');
+    await t.test('every topic is listed under its group and opens', async () => {
+      const groups = [...new Set(TOPICS.map((x) => x.group))];
+      assert.deepEqual(await page.$$eval('.helpgroup', (b) => b.map((x) => x.textContent)), groups);
+      for (const group of groups) {
+        const mine = TOPICS.filter((x) => x.group === group);
+        await page.click(`.helpgroup[data-group="${group}"]`);
+        assert.equal(await page.textContent('.helpgroup.on'), group);
+        assert.deepEqual(await page.$$eval('.helpnav-item', (b) => b.map((x) => x.textContent)),
+          mine.map((x) => x.title));
+        // Choosing a group opens its first topic, so the page is never empty.
+        assert.equal(await page.textContent('.helptopic h2'), mine[0].title);
+        for (const { id, title } of mine) {
+          await page.click(`.helpnav-item[data-topic="${id}"]`);
+          assert.equal(await page.textContent('.helptopic h2'), title);
+          const body = await page.textContent('.helptopic');
+          assert.ok(body.trim().length > 150, `topic "${title}" rendered almost nothing`);
+        }
       }
     });
 
@@ -515,9 +519,20 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
       await page.click('#tournamentList [data-gohelp="restore"]');
       await page.waitForSelector('#view-help.active');
       assert.match(await page.textContent('.helptopic h2'), /Restoring/);
-      await page.locator('.helpnav-item[data-topic="trouble"]').click();
+      assert.equal(await page.textContent('.helpgroup.on'), 'Backups and printing');
+      await page.click('.helpgroup[data-group="Reference"]');
+      await page.click('.helpnav-item[data-topic="trouble"]');
       await page.click('.helptopic [data-gohelp="restore"]');
       assert.match(await page.textContent('.helptopic h2'), /Restoring/);
+    });
+
+    await t.test('Next and Previous turn the pages in order', async () => {
+      await page.click('.helpgroup[data-group="Getting started"]');
+      assert.equal(await page.locator('.helpturn.back').count(), 0, 'nothing comes before the first');
+      await page.click('.helpturn.next');
+      assert.equal(await page.textContent('.helptopic h2'), TOPICS[1].title);
+      await page.click('.helpturn.back');
+      assert.equal(await page.textContent('.helptopic h2'), TOPICS[0].title);
     });
 
     // Back out of help, then try the bubbles.
@@ -1257,6 +1272,13 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
       }
     });
 
+    await t.test('with no event open, only what works is shown', async () => {
+      const shown = await page.$$eval('#sidenav button',
+        (b) => b.filter((x) => x.offsetParent).map((x) => x.textContent.trim()));
+      assert.deepEqual(shown, ['Events', 'Tutorial', 'Help', 'About']);
+      assert.equal(await page.isVisible('#sidenav .navgroup'), false, 'an empty heading shows');
+    });
+
     await t.test('the group for where the event stands is marked now', async () => {
       assert.deepEqual(await now(), [], 'no event open, nothing is now');
       await createTournament(page, 'Nav Cup');
@@ -1266,6 +1288,19 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
       await drawRound(page);
       assert.deepEqual(await now(), ['event']);
       assert.match(await page.textContent('#navEvent'), /Hanchan 1 in play/);
+    });
+
+    await t.test('pages are set in from their heading', async () => {
+      const [head, item] = await page.evaluate(() => {
+        const left = (el) => {
+          const range = document.createRange();
+          range.selectNodeContents(el);
+          return range.getBoundingClientRect().left;
+        };
+        return [left(document.querySelector('#navPages .navgroup')),
+          left(document.querySelector('#navPages button'))];
+      });
+      assert.ok(item >= head + 12, `heading at ${head}, page at ${item}`);
     });
 
     await t.test('the page you are on is marked', async () => {
@@ -1301,6 +1336,7 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
       await page.waitForSelector('#navEvent #switchBtn');
       await page.click('#navEvent #switchBtn');
       await page.waitForSelector('#view-home.active');
+      assert.equal(await page.isVisible('#navPages'), false, 'the pages of a closed event still show');
       assert.equal(await page.textContent('#navEvent'), '');
     });
 

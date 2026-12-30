@@ -129,19 +129,21 @@ html.nav-open #sidenav { transform: none; visibility: visible; }
   #sidenav { transition: transform .2s ease, visibility .2s; }
 }
 
-nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs, .navsub { display: flex; flex-direction: column; gap: 2px; }
+/* Set in from their heading, with a rule beside them, so a heading does not
+ * read as one more page. */
+.navsub { margin-left: 16px; padding-left: 6px; border-left: 1px solid var(--border-strong); }
 nav.tabs button, .navitem {
   appearance: none; border: 0; background: none; text-align: left;
   font: inherit; font-size: .94rem; color: var(--text);
   padding: 8px 12px; border-radius: 8px; cursor: pointer;
 }
-nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button:hover, .navitem:hover { background: var(--surface-2); }
 nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
 nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
   background: var(--accent-soft); color: var(--jade); font-weight: 600;
   box-shadow: inset 3px 0 0 var(--accent);
 }
-nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
 
 .navgroup {
   display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
@@ -458,17 +460,20 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .helppop-close:hover { border-color: var(--accent); color: var(--accent); }
 
 /* The help page: topic list beside the topic. */
-.helpwrap { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
-.helpnav {
+/* Help: the groups, the subjects in the chosen group, then the subject. */
+.helpwrap { display: grid; grid-template-columns: 172px 206px minmax(0, 1fr); gap: 14px; align-items: start; }
+.helpgroups, .helpnav {
   display: flex; flex-direction: column; gap: 2px;
   position: sticky; top: calc(var(--head) + 16px);
-  max-height: calc(100vh - var(--head) - 32px); overflow-y: auto;
 }
-.helpnav > * { flex: none; }  /* scroll, rather than squash the rows */
-.helpnav .navgroup { margin: 10px 11px 2px; }
-.helpnav .navgroup:first-child { margin-top: 0; }
-@media (min-width: 761px) and (pointer: fine) {
-  .helpnav .helpnav-item { min-height: 0; padding-top: 5px; padding-bottom: 5px; }
+.helpnav { padding-left: 14px; border-left: 1px solid var(--border-strong); }
+.helpgroup {
+  text-align: left; padding: 7px 12px; font-size: .9rem; font-weight: 600;
+  border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer;
+}
+.helpgroup:hover { background: var(--surface-2); }
+.helpgroup.on, .helpgroup.on:hover {
+  background: var(--accent-soft); color: var(--jade); box-shadow: inset 3px 0 0 var(--accent);
 }
 .helpnav-item {
   text-align: left; padding: 7px 10px; font-size: .9rem;
@@ -485,6 +490,16 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .helptopic p { margin: 0 0 11px; }
 .helptopic h3 { margin: 18px 0 6px; font-size: 1rem; }
 .helptopic table.data { width: auto; min-width: 60%; margin-bottom: 11px; }
+.helptopic table.data td { vertical-align: top; }
+.helptopic pre.helpcode { margin: 0 0 11px; }
+.helpturns { display: flex; gap: 10px; margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border); }
+.helpturn {
+  background: none; border: 1px solid var(--border-strong); border-radius: 8px;
+  padding: 8px 14px; font-size: .92rem; color: var(--jade); text-align: left; cursor: pointer;
+}
+.helpturn:hover { background: var(--surface-2); }
+.helpturn.next { margin-left: auto; text-align: right; }
+.helpturn span { display: block; font-size: .78rem; color: var(--muted); }
 /* A button that reads as a link: it goes to a help topic, not to a page. */
 .linkish {
   appearance: none; border: 0; background: none; padding: 0; font: inherit;
@@ -503,8 +518,10 @@ pre.helpcode {
 }
 
 @media (max-width: 760px) {
-  .helpwrap { grid-template-columns: 1fr; }
-  .helpnav { position: static; max-height: none; }
+  .helpwrap { grid-template-columns: minmax(0, 1fr); }
+  .helpgroups, .helpnav { position: static; }
+  .helpgroups { flex-direction: row; flex-wrap: wrap; }
+  .helpnav { padding-left: 6px; }
   .helptopic { scroll-margin-top: calc(var(--head) + 12px); }
 }
 

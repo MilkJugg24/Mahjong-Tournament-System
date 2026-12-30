@@ -264,9 +264,7 @@ function setView(view) {
 
 function render() {
   const has = hasTournament();
-  $$('nav.tabs button[data-view]').forEach((b) => {
-    if (b.dataset.view !== 'home') b.disabled = !has;
-  });
+  $('#navPages').hidden = !has;
   renderNavEvent();
   $('#eventName').textContent = has
     ? state.store.doc.name + (state.store.doc.mode === 'online' ? ' · online' : '')
@@ -2260,39 +2258,47 @@ async function loadTournaments() {
 /* ---------------------------------------------------------------- help */
 
 function renderHelp() {
-  // The list is long enough to scroll on its own, so keep its place.
-  const oldNav = $('#helpBody .helpnav');
-  const scrolled = oldNav ? oldNav.scrollTop : 0;
-  const nav = TOPICS.map((t, i) => (i === 0 || TOPICS[i - 1].group !== t.group
-    ? `<p class="navgroup">${esc(t.group)}</p>` : '')
-    + `<button class="helpnav-item${t.id === state.helpTopic ? ' on' : ''}" data-topic="${
-      esc(t.id)}">${esc(t.title)}</button>`).join('');
   const topic = TOPICS.find((t) => t.id === state.helpTopic) || TOPICS[0];
+  const groups = [...new Set(TOPICS.map((t) => t.group))];
+  const current = (is) => (is ? ' on" aria-current="true' : '');
+  const at = TOPICS.indexOf(topic);
+  const turn = (to, side, label) => (to ? `<button type="button" class="helpturn ${side}"
+    data-gohelp="${esc(to.id)}"><span>${label}</span>${esc(to.title)}</button>` : '');
 
   $('#helpBody').innerHTML = `
     <div class="helpwrap">
-      <nav class="helpnav" aria-label="Help topics">${nav}</nav>
+      <nav class="helpgroups" aria-label="Help sections">${groups.map((g) =>
+        `<button type="button" class="helpgroup${current(g === topic.group)}" data-group="${
+          esc(g)}">${esc(g)}</button>`).join('')}</nav>
+      <nav class="helpnav" aria-label="${esc(topic.group)}">${TOPICS
+        .filter((t) => t.group === topic.group).map((t) =>
+          `<button type="button" class="helpnav-item${current(t.id === topic.id)}" data-topic="${
+            esc(t.id)}">${esc(t.title)}</button>`).join('')}</nav>
       <article class="helptopic card">
         <h2>${esc(topic.title)}</h2>
         ${topic.body}
+        <nav class="helpturns" aria-label="More pages">${turn(TOPICS[at - 1], 'back', 'Previous')}${
+          turn(TOPICS[at + 1], 'next', 'Next')}</nav>
       </article>
     </div>`;
 
-  const list = $('#helpBody .helpnav');
-  list.scrollTop = scrolled;
-  // A link can open a topic whose place in the list is out of sight.
-  const at = $('#helpBody .helpnav-item.on').getBoundingClientRect();
-  const box = list.getBoundingClientRect();
-  if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
-  else if (at.top < box.top) list.scrollTop -= box.top - at.top;
-  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => openHelp(b.dataset.topic)));
+  // Drawing the page again drops the keyboard's place, so put it back.
+  $$('#helpBody .helpgroup').forEach((b) => b.addEventListener('click', () => {
+    state.helpTopic = TOPICS.find((t) => t.group === b.dataset.group).id;
+    setView('help');
+    $('#helpBody .helpgroup.on').focus({ preventScroll: true });
+  }));
+  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => {
+    openHelp(b.dataset.topic);
+    $('#helpBody .helpnav-item.on').focus({ preventScroll: true });
+  }));
 }
 
 /** Open the help page at one topic, from its list or from anywhere else. */
 function openHelp(id) {
   state.helpTopic = id;
   setView('help');
-  // On a phone the list sits above the topic, so go past it.
+  // On a phone the lists sit above the topic, so go past them.
   const topic = $('#helpBody .helptopic');
   if (window.matchMedia('(max-width: 760px)').matches) topic.scrollIntoView();
 }

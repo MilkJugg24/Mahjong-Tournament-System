@@ -223,8 +223,8 @@ Player 02, Club B</pre>
     body: `
       <p>Closing a round locks it and writes a dated snapshot of everything to your
         backup folder. The next round can then be drawn.</p>
-      <p>If you need to change a score afterwards you reopen the round first -- the
-        app will not let a closed round be edited by accident, because by then the
+      <p>If you need to change a score afterwards, press <b>Correct</b> beside the round
+        in the list. A closed round cannot be edited by accident, because by then the
         standings have been read off it and the sheets have gone up on the wall.</p>`,
     run: ({ store }) => {
       const open = store.openRound();
@@ -323,8 +323,8 @@ Player 02, Club B</pre>
         "Tutorial — Demo Riichi Open". Poke at it as much as you like -- re-enter
         scores, undo the cut, print the sheets -- and delete it when you are done.
         None of it was written to your backup folder.</p>
-      <p><b>Help</b>, in the menu at the top left, has all of this written out, plus
-        what to do when something goes wrong mid-event. The "?" bubbles next to
+      <p><b>Help</b>, in the menu at the top left, has these steps written out under
+        Getting started, and every feature described in full. The "?" bubbles next to
         fields explain individual settings.</p>
       <p>Press <b>Finish</b> to close the tutorial.</p>`,
   },

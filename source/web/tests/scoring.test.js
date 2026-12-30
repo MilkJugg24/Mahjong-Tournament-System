@@ -310,29 +310,29 @@ test('WRC 2025 is 30,000 flat with uma 15/5/-5/-15 and chombo 30', () => {
   assert.equal(rules.tableTotal, 120000);
 });
 
-/* EMA Riichi Competition Rules, April 2016. Quotes in scoring.js. */
-test('EMA RCR matches the 2016 rulebook', () => {
+/* EMA riichi rules, 2025 edition. Quotes in scoring.js. */
+test('EMA matches the 2025 rulebook', () => {
   const rules = new ScoreRules(RULESET_PRESETS.ema_rcr.rules);
 
-  // "subtract the 30,000 points they began the game with"
+  // "subtract 30,000 points"
   assert.equal(rules.startingPoints, 30000);
-  assert.equal(rules.goalPoints, 30000, 'RCR has no oka, so goal == start');
+  assert.equal(rules.goalPoints, 30000, 'EMA has no oka, so goal == start');
 
   // "Winner receives 15,000 ... second 5,000 ... third -5,000 ... last -15,000"
   assert.deepEqual(rules.uma.map((u) => u.toString()), ['15', '5', '-5', '-15']);
 
   // "the chombo penalty is 20,000 points ... deducted from the player's
-  // overall tournament score ... after the uma is added"
+  // overall tournament score ... after the uma is applied"
   assert.equal(rules.chomboPenalty.toString(), '20',
-    'RCR deducts 20,000 for a chombo, not WRC 2025\'s 30,000');
+    'EMA deducts 20,000 for a chombo, not WRC 2025\'s 30,000');
   assert.equal(rules.chomboMode, 'tournament_penalty',
     'the deduction is from the tournament score, not paid at the table');
 
-  // "If there is a tie, the points for the relevant places are split"
+  // "the points for the relevant places are added together and evenly split"
   assert.equal(rules.tieMode, 'split');
 });
 
-test('RCR differs from WRC 2025 in exactly one number', () => {
+test('EMA differs from WRC 2025 in exactly one number', () => {
   const a = new ScoreRules(RULESET_PRESETS.wrc2025.rules).toJSON();
   const b = new ScoreRules(RULESET_PRESETS.ema_rcr.rules).toJSON();
   const differing = Object.keys(a).filter((k) => JSON.stringify(a[k]) !== JSON.stringify(b[k]));
@@ -340,7 +340,7 @@ test('RCR differs from WRC 2025 in exactly one number', () => {
     `expected only the chombo penalty to differ, got: ${differing.join(', ')}`);
 });
 
-test("the RCR tie split gives the rulebook's own worked figure", () => {
+test("the EMA tie split gives the rulebook's own worked figure", () => {
   // "if two players are tied at the first position, each gets a bonus of
   // 10,000 points" -- the 15 and the 5 pooled and halved.
   const rules = new ScoreRules(RULESET_PRESETS.ema_rcr.rules);
@@ -363,7 +363,20 @@ test("the RCR tie split gives the rulebook's own worked figure", () => {
   assert.equal(total.toString(), '0');
 });
 
-test('an RCR chombo takes 20 off the tournament score, not 30', () => {
+test("three tied for second share the rulebook's second worked figure", () => {
+  // "If three players tie for 2nd place ... each tied player receives a third
+  // of that, or -5,000 points" (3.7.1, example 2).
+  const rules = new ScoreRules(RULESET_PRESETS.ema_rcr.rules);
+  const out = scoreTable(rules, tableScore({
+    tableNumber: 1,
+    seats: [45000, 25000, 25000, 25000]
+      .map((rawScore, seat) => seatScore({ playerId: seat + 1, seat, rawScore })),
+  }));
+  const uma = out.seats.sort((a, b) => a.playerId - b.playerId).map((s) => s.uma.toString());
+  assert.deepEqual(uma, ['15', '-5', '-5', '-5']);
+});
+
+test('an EMA chombo takes 20 off the tournament score, not 30', () => {
   const rules = new ScoreRules(RULESET_PRESETS.ema_rcr.rules);
   const plain = scoreTable(rules, tableScore({
     tableNumber: 1,
@@ -391,7 +404,7 @@ test('an RCR chombo takes 20 off the tournament score, not 30', () => {
   assert.equal(after.scoreDelta.toString(), before.scoreDelta.toString(),
     'a chombo must not change the points in front of the players');
   assert.equal(after.penaltyPoints.toString(), '20',
-    'RCR takes 20 for a chombo');
+    'EMA takes 20 for a chombo');
 
   // And under WRC the same table takes 30, which is the whole difference.
   const wrc = new ScoreRules(RULESET_PRESETS.wrc2025.rules);

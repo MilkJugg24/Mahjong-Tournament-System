@@ -389,7 +389,7 @@ Player 02, Club B</pre></li>
         changed.</p>
       ${table(['Ruleset', 'Start', 'Goal', 'Uma', 'Chombo'], [
     ['WRC 2025', '30,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '30'],
-    ['EMA RCR 2016', '30,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '20'],
+    ['EMA 2025', '30,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '20'],
     ['Saikouisen', '30,000', '30,000', '+30 / +10 / &minus;10 / &minus;30', '20'],
     ['WRC with oka', '25,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '30'],
     ['Red fives', '30,000', '30,000', '+30 / +10 / &minus;10 / &minus;30', '30'],
@@ -472,7 +472,18 @@ tournament score = hanchan scores - penalties</pre>
     ['Missing a hanchan', '30'],
     ['Ten minutes late', '10'],
     ['Repeated minor offences', '5'],
-  ])}`,
+  ])}
+      <h3>EMA 2025 figures</h3>
+      ${table(['Offence', 'Points'], [
+    ['Chombo', '20'],
+    ['Late, up to 10 minutes', '1 for each minute, rounded up'],
+    ['Replaced by a substitute', '30 for each hanchan missed'],
+    ['Score sheet not signed, or wrong and cannot be fixed', '2'],
+    ['All-last sheet wrong, and it affected the game', '8'],
+    ['Deliberate obstruction', '8 or 12, up to 48 if serious or repeated'],
+  ])}
+      <p>EMA gives any riichi sticks left at the end to the winner, so add them to the winner's
+        score and leave the sticks box at 0.</p>`,
   },
   {
     id: 'tiebreaks',

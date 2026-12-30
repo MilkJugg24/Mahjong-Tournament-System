@@ -16,19 +16,19 @@
 
     RT:FILE rational.js  line   1140  Exact rational arithmetic.  <-- the arithmetic
     RT:FILE scoring.js   line   1368  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2135  Seating and pairing engine.
-    RT:FILE store.js     line   2775  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4399  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5189  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5437  Printable pages.
-    RT:FILE strips.js    line   5722  Score strips: a PDF of paper slips, six to a letter page, to cu...
-    RT:FILE discord.js   line   5968  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6289  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6487  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6923  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7990  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   8116  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8585  The browser interface.
+    RT:FILE seating.js   line   2138  Seating and pairing engine.
+    RT:FILE store.js     line   2778  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4402  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5192  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5440  Printable pages.
+    RT:FILE strips.js    line   5725  Score strips: a PDF of paper slips, six to a letter page, to cu...
+    RT:FILE discord.js   line   5971  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6292  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6490  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6926  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   8004  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   8130  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8599  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -1444,7 +1444,7 @@ const HALF_UP = 'half_up';
  * supports is riichi.
  *
  *   RIICHI        hanchan score = (points - goal) / divisor + uma [+ oka].
- *                 The table is zero-sum. WRC, EMA RCR, Saikouisen.
+ *                 The table is zero-sum. WRC, EMA, Saikouisen.
  *
  *   TABLE_POINTS  hanchan score = the placement bonus alone, 4/2/1/0 by rank.
  *                 The raw points still matter, but only as the tiebreak.
@@ -1477,26 +1477,29 @@ const RULESET_PRESETS = {
   },
 
   /* European Mahjong Association, "Riichi — Rules for Japanese Mahjong",
-   * April 2016. Identical to WRC 2025 but for the chombo penalty:
+   * 2025 edition (August 2025). Identical to WRC 2025 but for the chombo
+   * penalty:
    *
-   *   "the players count their scores and subtract the 30,000 points they
-   *    began the game with"
-   *   "Winner receives 15,000 points, second ranked player receives 5,000
-   *    points, third ranked player is penalized with -5,000 and the last
-   *    player is penalized with -15,000"
-   *   "If there is a tie, the points for the relevant places are split
-   *    between the tied players"
-   *   "In a tournament the chombo penalty is 20,000 points which are deducted
+   *   "the players count their scores (taking loans into account) and subtract
+   *    30,000 points"                                              (3.7)
+   *   "the winner receives 15,000 points, the second-ranked player receives
+   *    5,000 points, the third-ranked player is penalized with -5,000 points
+   *    and the last player is penalized with -15,000 points"       (3.7.1)
+   *   "If players tie for a position, the points for the relevant places are
+   *    added together and evenly split among them"                 (3.7.1)
+   *   "In a tournament, the chombo penalty is 20,000 points which are deducted
    *    from the player's overall tournament score after the game is finished,
-   *    and after the uma is added"
+   *    and after the uma is applied"                               (3.4.6)
    *
-   * One difference this program does not need to model: under RCR riichi bets
-   * left at the end of a hanchan go to the winner, where WRC 2025 leaves them
-   * on the table. Either way the scores plus any sticks still come to the
-   * table total, which is what gets checked. */
+   * Every one of those figures is the same as in the 2016 edition.
+   *
+   * One difference this program does not need to model: riichi bets left at the
+   * end of a hanchan go to the winner, where WRC 2025 leaves them on the table.
+   * Either way the scores plus any sticks still come to the table total, which
+   * is what gets checked. */
   ema_rcr: {
-    label: 'EMA RCR 2016',
-    source: 'EMA Riichi Competition Rules, April 2016',
+    label: 'EMA 2025',
+    source: 'EMA Riichi: Rules for Japanese Mahjong, 2025 edition',
     rules: {
       startingPoints: 30000,
       goalPoints: 30000,
@@ -7313,7 +7316,7 @@ Player 02, Club B</pre></li>
         changed.</p>
       ${table(['Ruleset', 'Start', 'Goal', 'Uma', 'Chombo'], [
     ['WRC 2025', '30,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '30'],
-    ['EMA RCR 2016', '30,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '20'],
+    ['EMA 2025', '30,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '20'],
     ['Saikouisen', '30,000', '30,000', '+30 / +10 / &minus;10 / &minus;30', '20'],
     ['WRC with oka', '25,000', '30,000', '+15 / +5 / &minus;5 / &minus;15', '30'],
     ['Red fives', '30,000', '30,000', '+30 / +10 / &minus;10 / &minus;30', '30'],
@@ -7396,7 +7399,18 @@ tournament score = hanchan scores - penalties</pre>
     ['Missing a hanchan', '30'],
     ['Ten minutes late', '10'],
     ['Repeated minor offences', '5'],
-  ])}`,
+  ])}
+      <h3>EMA 2025 figures</h3>
+      ${table(['Offence', 'Points'], [
+    ['Chombo', '20'],
+    ['Late, up to 10 minutes', '1 for each minute, rounded up'],
+    ['Replaced by a substitute', '30 for each hanchan missed'],
+    ['Score sheet not signed, or wrong and cannot be fixed', '2'],
+    ['All-last sheet wrong, and it affected the game', '8'],
+    ['Deliberate obstruction', '8 or 12, up to 48 if serious or repeated'],
+  ])}
+      <p>EMA gives any riichi sticks left at the end to the winner, so add them to the winner's
+        score and leave the sticks box at 0.</p>`,
   },
   {
     id: 'tiebreaks',
@@ -8208,7 +8222,7 @@ const STEPS = [
         of those numbers can be changed here, and you will not normally need to:
         the defaults are the ordinary ones.</p>
       <p>At the top is <b>Start from a published ruleset</b>. It fills this whole
-        page in from WRC 2025, EMA RCR, Saikouisen or MCR, tells you which document
+        page in from WRC 2025, EMA 2025, Saikouisen or MCR, tells you which document
         the numbers came from, and changes nothing until you press Save. The "?"
         bubbles explain individual fields.</p>`,
     run: ({ store }) => {
@@ -11977,7 +11991,7 @@ function openAbout() {
       <div class="sheet-body">
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
-          default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
+          default, with EMA 2025, Saikouisen and MCR available on the rules page.</p>
         <p><a href="${REPO}" target="_blank" rel="noopener noreferrer">${esc(REPO)}</a></p>
         <p class="small muted">The source, the guides and every scoring figure with
           the document it came from are all there. MIT licensed.</p>

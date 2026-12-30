@@ -11,9 +11,9 @@ Sources:
   and other variants.
 - **ARA** — the [Tournament-in-a-Box](https://arariichi.org/tournamentinabox)
   guide.
-- **EMA RCR 2016** — the European Mahjong Association's
-  [Riichi Competition Rules](https://mahjongeurope.org/), *"Riichi — Rules for
-  Japanese Mahjong"*, the revision effective 1 April 2016.
+- **EMA 2025** — the European Mahjong Association's
+  [riichi rules](https://mahjong-europe.org/), *"Riichi — Rules for Japanese
+  Mahjong"*, 2025 edition, August 2025.
 
 ---
 
@@ -25,7 +25,7 @@ Setup tab afterwards, so these are starting points rather than a closed list.
 | | Start | Goal | Uma | Chombo |
 |---|---|---|---|---|
 | **WRC 2025** (default) | 30,000 | 30,000 | +15/+5/−5/−15 | 30 |
-| **EMA RCR 2016** | 30,000 | 30,000 | +15/+5/−5/−15 | **20** |
+| **EMA 2025** | 30,000 | 30,000 | +15/+5/−5/−15 | **20** |
 | **Saikouisen** | 30,000 † | 30,000 | +30/+10/−10/−30 | 20 |
 | **MCR (Chinese Official)** | — | — | table points 4/2/1/0 | — |
 | **WRC with oka** | 25,000 | 30,000 | +15/+5/−5/−15 | 30 |
@@ -33,32 +33,36 @@ Setup tab afterwards, so these are starting points rather than a closed list.
 
 † not stated in the Saikouisen documents; see below.
 
-### EMA RCR 2016
+### EMA 2025
 
 The European ruleset is the same arithmetic as WRC 2025, with one number
-different: the chombo penalty. The rulebook is quoted directly in
-`web/src/scoring.js`, and the figures are pinned as tests.
+different: the chombo penalty. All of its scoring figures are the same as in the
+2016 edition. The rulebook is quoted in `web/src/scoring.js`, and the figures are
+pinned as tests.
 
-> the players count their scores and subtract the 30,000 points they began the
-> game with
+> the players count their scores (taking loans into account) and subtract 30,000
+> points. *(3.7)*
 
-> Winner receives 15,000 points, second ranked player receives 5,000 points,
-> third ranked player is penalized with -5,000 points and the last player is
-> penalized with -15,000 points.
+> the winner receives 15,000 points, the second-ranked player receives 5,000
+> points, the third-ranked player is penalized with -5,000 points and the last
+> player is penalized with -15,000 points. *(3.7.1)*
 
-> If there is a tie, the points for the relevant places are split between the
-> tied players. E.g. if two players are tied at the first position, each gets a
-> bonus of 10,000 points.
+> If players tie for a position, the points for the relevant places are added
+> together and evenly split among them. *(3.7.1)*
 
-> In a tournament the chombo penalty is 20,000 points which are deducted from
-> the player's overall tournament score after the game is finished, and after
-> the uma is added to the players' scores.
+> In a tournament, the chombo penalty is 20,000 points which are deducted from the
+> player's overall tournament score after the game is finished, and after the uma
+> is applied to the players' scores. *(3.4.6)*
 
-One RCR rule this program does not need to model: riichi bets left on the table
-at the end of a hanchan **go to the winner** under RCR, where WRC 2025 leaves
-them on the table. Either way the reported scores plus any remaining sticks come
-to the table total, which is what gets checked — so enter the scores as the
-players finished with them and the riichi-stick box takes care of the rest.
+**Riichi sticks left at the end go to the winner** (3.7), split if first place is
+tied, where WRC 2025 leaves them on the table. Add them to the winner's score and
+leave the riichi-stick box at 0.
+
+**A substituted player scores -30 for each session** (7.3): -15 and -15 uma. Seat the
+substitute as a sit-in, and give the missing player a penalty of 30. If the
+substitute came in before the game began, their score counts for the others' uma,
+which is what this program does. If they came in after it began, the rulebook
+always places them last. The program does not model that second case.
 
 ### Saikouisen
 
@@ -232,8 +236,8 @@ The alternative, *settled at the table*, is for events that use the traditional
 mangan payment — the transfer is already in the reported scores, so the system
 adds nothing further.
 
-Under **EMA RCR 2016** the same penalty is **20,000 points**, deducted the same
-way — from the tournament score, after the uma. Choosing the EMA RCR ruleset sets
+Under **EMA 2025** the same penalty is **20,000 points**, deducted the same
+way — from the tournament score, after the uma. Choosing the EMA ruleset sets
 that for you.
 
 The ARA runs WRC 2025 with an optional modification it calls **Lower

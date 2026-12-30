@@ -72,7 +72,7 @@ const HALF_UP = 'half_up';
  * supports is riichi.
  *
  *   RIICHI        hanchan score = (points - goal) / divisor + uma [+ oka].
- *                 The table is zero-sum. WRC, EMA RCR, Saikouisen.
+ *                 The table is zero-sum. WRC, EMA, Saikouisen.
  *
  *   TABLE_POINTS  hanchan score = the placement bonus alone, 4/2/1/0 by rank.
  *                 The raw points still matter, but only as the tiebreak.
@@ -105,26 +105,29 @@ const RULESET_PRESETS = {
   },
 
   /* European Mahjong Association, "Riichi — Rules for Japanese Mahjong",
-   * April 2016. Identical to WRC 2025 but for the chombo penalty:
+   * 2025 edition (August 2025). Identical to WRC 2025 but for the chombo
+   * penalty:
    *
-   *   "the players count their scores and subtract the 30,000 points they
-   *    began the game with"
-   *   "Winner receives 15,000 points, second ranked player receives 5,000
-   *    points, third ranked player is penalized with -5,000 and the last
-   *    player is penalized with -15,000"
-   *   "If there is a tie, the points for the relevant places are split
-   *    between the tied players"
-   *   "In a tournament the chombo penalty is 20,000 points which are deducted
+   *   "the players count their scores (taking loans into account) and subtract
+   *    30,000 points"                                              (3.7)
+   *   "the winner receives 15,000 points, the second-ranked player receives
+   *    5,000 points, the third-ranked player is penalized with -5,000 points
+   *    and the last player is penalized with -15,000 points"       (3.7.1)
+   *   "If players tie for a position, the points for the relevant places are
+   *    added together and evenly split among them"                 (3.7.1)
+   *   "In a tournament, the chombo penalty is 20,000 points which are deducted
    *    from the player's overall tournament score after the game is finished,
-   *    and after the uma is added"
+   *    and after the uma is applied"                               (3.4.6)
    *
-   * One difference this program does not need to model: under RCR riichi bets
-   * left at the end of a hanchan go to the winner, where WRC 2025 leaves them
-   * on the table. Either way the scores plus any sticks still come to the
-   * table total, which is what gets checked. */
+   * Every one of those figures is the same as in the 2016 edition.
+   *
+   * One difference this program does not need to model: riichi bets left at the
+   * end of a hanchan go to the winner, where WRC 2025 leaves them on the table.
+   * Either way the scores plus any sticks still come to the table total, which
+   * is what gets checked. */
   ema_rcr: {
-    label: 'EMA RCR 2016',
-    source: 'EMA Riichi Competition Rules, April 2016',
+    label: 'EMA 2025',
+    source: 'EMA Riichi: Rules for Japanese Mahjong, 2025 edition',
     rules: {
       startingPoints: 30000,
       goalPoints: 30000,

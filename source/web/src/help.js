@@ -250,8 +250,8 @@ Player 02, Club B</pre></li>
         right.</p>
       <p>Once three scores are in, the program offers the fourth. Press Enter to move from box
         to box: after the last one it saves, and goes to the next table.</p>
-      <p>For a chombo, a penalty or leftover riichi sticks, press <b>Advanced View</b> on
-        the table.</p>`,
+      <p>For a chombo, a penalty or leftover riichi sticks, press the gear at the
+        bottom left of the table.</p>`,
   },
   {
     id: 'start-close',
@@ -458,7 +458,7 @@ tournament score = hanchan scores - penalties</pre>
       <p>Penalties come off a player's tournament score. They never change what a table adds
         up to.</p>
       ${table(['Type', 'Where to enter it'], [
-    ['Chombo', 'On the round page, press <b>Advanced View</b> on the table. Enter how many under <b>Chombo and penalties</b>.'],
+    ['Chombo', 'On the round page, press the gear on the table. Enter how many under <b>Chombo and penalties</b>.'],
     ['Penalty during a hanchan', 'In the same place, with a note of the reason.'],
     ['Any other penalty', 'On the <b>Cut &amp; finals</b> page, under Penalties.'],
   ])}
@@ -617,8 +617,9 @@ tournament score = hanchan scores - penalties</pre>
   ])}
       <p>Scores you have not saved stay on the page while you save other tables, but are lost if
         you close the browser.</p>
-      <h3>Advanced View</h3>
-      <p><b>Advanced View</b>, on each table, opens a sheet for everything that is not a score:</p>
+      <h3>Advanced</h3>
+      <p>The gear at the bottom left of each table opens a sheet for everything that is not a
+        score. It is faint until you point at the table.</p>
       ${table(['Field', 'Description'], [
     ['Riichi sticks left on the table', 'Sticks nobody collected. They count towards the total.'],
     ['Chombo and penalties', `See ${see('penalties', 'Penalties and chombo')}.`],
@@ -629,7 +630,7 @@ tournament score = hanchan scores - penalties</pre>
       <h3>Total check</h3>
       <p>The scores and any riichi sticks must add up to the starting points times four, which
         is 120,000 under WRC. A table that does not cannot be saved with &#10003;. If the
-        signed sheet really is out, open <b>Advanced View</b> and use <b>Record as signed</b>. It asks you
+        signed sheet really is out, press the gear and use <b>Record as signed</b>. It asks you
         to confirm, and marks the table.</p>
       <h3>Table status</h3>
       ${table(['Status', 'Meaning'], [

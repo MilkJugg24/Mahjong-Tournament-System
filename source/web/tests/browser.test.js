@@ -429,6 +429,27 @@ test('a round is typed in on the page, table after table', { skip: SKIP }, async
       assert.equal(await canSave(1), true);
     });
 
+    await t.test('the gear is faint until its table is being worked on', async () => {
+      const colour = (n) => page.$eval(`[data-more="${n}"]`, (b) => getComputedStyle(b).color);
+      const token = (name) => page.evaluate((v) => {
+        const probe = document.body.appendChild(document.createElement('i'));
+        probe.style.color = `var(${v})`;
+        const c = getComputedStyle(probe).color;
+        probe.remove();
+        return c;
+      }, name);
+      const [faint, full] = [await token('--border-strong'), await token('--text')];
+      await page.evaluate(() => document.activeElement.blur());
+      await page.hover('h1#roundTitle');
+      assert.equal(await colour(1), faint);
+      await page.hover('.tcard[data-table="1"] .tnum');
+      assert.equal(await colour(1), full, 'pointing at the table');
+      assert.equal(await colour(2), faint, 'the table beside it');
+      await page.hover('h1#roundTitle');
+      await box(2, 0).focus();
+      assert.equal(await colour(2), full, 'typing in the table');
+    });
+
     await t.test('a table is the same size saved as it was being typed', async () => {
       // On a narrow window each table has a row to itself, so nothing stretches it.
       await page.setViewportSize({ width: 560, height: 900 });

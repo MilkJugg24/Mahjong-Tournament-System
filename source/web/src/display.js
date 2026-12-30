@@ -272,7 +272,7 @@ const CSS = `
   --surface: #19201d;
   --surface-2: #222b27;
   --border: #2e3934;
-  --border-strong: #55645d;
+  --border-strong: #66776f;
   --text: #eae8dd;
   --muted: #b9c3bc;
   --accent: #4fae86;
@@ -297,7 +297,7 @@ const CSS = `
 html { font-size: 2vw; overflow: hidden; }
 html, body { margin: 0; height: 100%; }
 body { background: var(--bg); color: var(--text); padding: .9em 1.3em;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
 header { display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5em;
   border-bottom: .12em solid var(--jade-deep); padding-bottom: .5em; margin-bottom: .8em; }
 h1 { margin: 0; font-size: 1.5em; line-height: 1.15; }

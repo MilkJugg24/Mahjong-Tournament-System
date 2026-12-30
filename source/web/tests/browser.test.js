@@ -385,6 +385,98 @@ test('it starts while the browser is still asking about storage', { skip: SKIP }
   }
 });
 
+test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await launch();
+  const { context, page, errors } = await openApp(browser);
+  const at = () => page.evaluate(() => {
+    const e = document.activeElement;
+    return { dialog: Boolean(e.closest('#dialog')), ask: Boolean(e.closest('#ask')), table: e.dataset.table, id: e.id };
+  });
+  try {
+    await createTournament(page, 'Keyboard Cup');
+    await drawRound(page);
+
+    await t.test('Tab never reaches the page behind the score sheet', async () => {
+      await page.focus('.tcard[data-table="1"]');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.entry-row input');
+      for (let i = 0; i < 30; i += 1) {
+        await page.keyboard.press('Tab');
+        const behind = await page.evaluate(() => Boolean(document.activeElement.closest('main, header.top, #sidenav')));
+        assert.equal(behind, false, `Tab ${i + 1} left the sheet`);
+      }
+    });
+
+    await t.test('closing it goes back to the table it was opened from', async () => {
+      await page.focus('.entry-row input');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement.dataset.table === '1', null, { timeout: 5000 });
+    });
+
+    await t.test('so does saving, though the tables are drawn again', async () => {
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.entry-row input');
+      const inputs = await page.$$('.entry-row input');
+      for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
+      await page.focus('#eSave');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement.dataset.table === '1', null, { timeout: 5000 });
+      assert.match(await page.textContent('#toasts[role="status"]'), /Table 1 saved/);
+    });
+
+    await t.test('a question over the sheet returns to the sheet', async () => {
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#eVerify');
+      await page.focus('#eVerify');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#askInput');
+      assert.ok((await at()).ask);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement.id === 'eVerify', null, { timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+    });
+
+    await t.test('About takes the focus too, and the page works afterwards', async () => {
+      await page.click('#aboutBtn');
+      await page.waitForFunction(() => Boolean(document.activeElement.closest('#dialog')), null, { timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement.id === 'aboutBtn', null, { timeout: 5000 });
+      await go(page, 'players');
+    });
+
+    await t.test('every field has a name', async () => {
+      const unnamed = () => page.$$eval('input, select, textarea', (els) => els
+        .filter((e) => !e.getAttribute('aria-label') && !(e.labels && e.labels.length))
+        .map((e) => e.outerHTML.slice(0, 90)));
+      assert.deepEqual(await unnamed(), []);
+      await go(page, 'round');
+      await page.click('.tcard[data-table="1"]');
+      await page.waitForSelector('.entry-row input');
+      assert.deepEqual(await unnamed(), []);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+    });
+
+    await t.test('the font is in the page and in the windows it opens', async () => {
+      const has = (p) => p.waitForFunction(() => [...document.fonts]
+        .some((f) => /IBM Plex Sans/.test(f.family) && f.status === 'loaded'), null, { timeout: 5000 });
+      await has(page);
+      const [shown] = await Promise.all([context.waitForEvent('page'), page.click('#dispOpen')]);
+      await has(shown);
+      await shown.close();
+      const [sheet] = await Promise.all([context.waitForEvent('page'), page.click('[data-print="seating"]')]);
+      await has(sheet);
+      await sheet.close();
+    });
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test('backups offer what this browser can do', { skip: SKIP }, async () => {
   build({ out: OUT });
   const browser = await launch();

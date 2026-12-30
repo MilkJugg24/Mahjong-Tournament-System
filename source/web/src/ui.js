@@ -17,7 +17,7 @@ const {
   parsePlayerCsv, downloadFile, slug, stamp, backupNotice, restoreConflict,
 } = window.RT.backup;
 const { Persistence } = window.RT.persist;
-const { printPage, openPrintWindow } = window.RT.printing;
+const { printPage, openPrintWindow, carryFont } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
   eventFinished,
@@ -343,7 +343,7 @@ function renderHome() {
     : '';
 
   const list = !state.tournaments.length
-    ? '<div class="card empty"><h3>No tournaments yet</h3>'
+    ? '<div class="card empty"><h2>No tournaments yet</h2>'
       + '<p class="muted">Create one below, or load a backup file from a previous event.</p></div>'
     : '<div class="grid two">' + state.tournaments.map((t) => {
       const cut = t.cut || {};
@@ -367,7 +367,7 @@ function renderHome() {
       backup folder. This is how you move an event to another laptop, or recover one.
       <button type="button" class="linkish" data-gohelp="restore">Step by step</button></p>
     <div class="btnrow">
-      <input type="file" id="restoreFile" accept=".json,application/json" style="max-width:22em">
+      <input type="file" id="restoreFile" aria-label="Backup file to load" accept=".json,application/json" style="max-width:22em">
     </div>
   </div>`;
 
@@ -477,7 +477,7 @@ function renderSetup() {
       + 'rank and then carry on only as the tiebreak.'
     : 'Hanchan score = (final points &minus; return) &divide; 1,000 + uma.'}</p>
     <div class="grid three">
-      <label class="field"><span>How a result is scored
+      <label for="sModel" class="field"><span>How a result is scored
         <button type="button" class="qmark" data-help="scoring-model"
           aria-label="What is this?">?</button></span>
         <select id="sModel">
@@ -488,14 +488,14 @@ function renderSetup() {
         <input type="number" id="sPpt" value="${num(r.playersPerTable) || 4}" readonly disabled
           title="Three-player rules are not implemented, so this is fixed.">
         <span class="hint">Fixed: three-player rules are not implemented.</span></label>
-      <label class="field"><span>Starting points <button type="button" class="qmark" data-help="table-total" aria-label="What is this?">?</button></span>
+      <label for="sStart" class="field"><span>Starting points <button type="button" class="qmark" data-help="table-total" aria-label="What is this?">?</button></span>
         <input type="number" id="sStart" step="${model === 'table_points' ? 1 : 1000}"
           value="${num(r.startingPoints)}"></label>
-      <label class="field"><span>Return / goal <span class="hint">(above start = oka)</span> <button type="button" class="qmark" data-help="goal-points" aria-label="What is this?">?</button></span>
+      <label for="sGoal" class="field"><span>Return / goal <span class="hint">(above start = oka)</span> <button type="button" class="qmark" data-help="goal-points" aria-label="What is this?">?</button></span>
         <input type="number" id="sGoal" step="${model === 'table_points' ? 1 : 1000}"
           value="${num(r.goalPoints)}"></label>
       ${model === 'table_points' ? `
-      <label class="field"><span>Table points 1st
+      <label for="sTp0" class="field"><span>Table points 1st
         <button type="button" class="qmark" data-help="table-points"
           aria-label="What is this?">?</button></span>
         <input type="number" id="sTp0" value="${tablePoints[0]}"></label>
@@ -505,7 +505,7 @@ function renderSetup() {
         <input type="number" id="sTp2" value="${tablePoints[2]}"></label>
       <label class="field"><span>Table points 4th</span>
         <input type="number" id="sTp3" value="${tablePoints[3]}"></label>` : `
-      <label class="field"><span>Uma 1st
+      <label for="sUma0" class="field"><span>Uma 1st
         <button type="button" class="qmark" data-help="uma" aria-label="What is this?">?</button></span>
         <input type="number" id="sUma0" value="${uma[0]}"></label>
       <label class="field"><span>Uma 2nd</span><input type="number" id="sUma1" value="${uma[1]}"></label>
@@ -541,7 +541,7 @@ function renderSetup() {
           </select></label>
         <label class="field"><span>Fixed sit-out score (P)</span>
           <input type="number" id="sByeScore" step="0.1" value="${num(r.byeScore)}"></label>
-        <label class="field"><span>Points divided by
+        <label for="sDivisor" class="field"><span>Points divided by
           <button type="button" class="qmark" data-help="point-divisor"
             aria-label="What is this?">?</button></span>
           <input type="number" id="sDivisor" min="1" value="${num(r.pointDivisor) || 1000}"></label>
@@ -560,7 +560,7 @@ function renderSetup() {
         <input type="number" id="sCutSize" min="0" max="128" value="${num(cut.size)}"></label>
       <label class="field"><span>Final hanchan</span>
         <input type="number" id="sCutRounds" min="0" max="20" value="${num(cut.rounds)}"></label>
-      <label class="field"><span>Points going in <button type="button" class="qmark" data-help="carry" aria-label="What is this?">?</button></span>
+      <label for="sCutCarry" class="field"><span>Points going in <button type="button" class="qmark" data-help="carry" aria-label="What is this?">?</button></span>
         <select id="sCutCarry">
           <option value="reset"${sel(cut.carry, 'reset')}>Reset to zero (ARA)</option>
           <option value="full"${sel(cut.carry, 'full')}>Carry the full score</option>
@@ -741,23 +741,23 @@ function renderPlayers() {
       class="${here && p.status === 'active' && !p.checkedIn ? 'absent' : ''}">
       <td><input type="checkbox" data-here="${p.id}"${p.checkedIn ? ' checked' : ''}
         aria-label="${esc(p.name)} is here"></td>
-      <td><input type="text" value="${esc(p.name)}" data-f="name" style="min-width:9em"></td>
-      <td><input type="text" value="${esc(p.club)}" data-f="club" style="min-width:7em"></td>
-      <td><input type="text" value="${esc(p.contact)}" data-f="contact" style="min-width:8em"></td>
-      <td><select data-f="role">
+      <td><input type="text" value="${esc(p.name)}" data-f="name" aria-label="Name of ${esc(p.name)}" style="min-width:9em"></td>
+      <td><input type="text" value="${esc(p.club)}" data-f="club" aria-label="Club of ${esc(p.name)}" style="min-width:7em"></td>
+      <td><input type="text" value="${esc(p.contact)}" data-f="contact" aria-label="Contact for ${esc(p.name)}" style="min-width:8em"></td>
+      <td><select data-f="role" aria-label="Role of ${esc(p.name)}">
         <option value="player"${sel(p.role, 'player')}>Ranked</option>
         <option value="sit_in"${sel(p.role, 'sit_in')}>Sit-in</option>
       </select></td>
-      <td><select data-f="status">
+      <td><select data-f="status" aria-label="Status of ${esc(p.name)}">
         <option value="active"${sel(p.status, 'active')}>Playing</option>
         <option value="withdrawn"${sel(p.status, 'withdrawn')}>Withdrawn</option>
         <option value="disqualified"${sel(p.status, 'disqualified')}>Disqualified</option>
       </select></td>
       <td><input type="number" step="0.001" value="${esc(p.manualTiebreak)}"
-        data-f="manualTiebreak" style="width:5.5em"></td>
+        data-f="manualTiebreak" aria-label="Tiebreak for ${esc(p.name)}" style="width:5.5em"></td>
       <td class="nowrap">
-        <button class="ghost" data-save="${p.id}">Save</button>
-        <button class="ghost danger" data-rm="${p.id}">&times;</button>
+        <button class="ghost" data-save="${p.id}" aria-label="Save ${esc(p.name)}">Save</button>
+        <button class="ghost danger" data-rm="${p.id}" aria-label="Remove ${esc(p.name)}">&times;</button>
       </td>
     </tr>`).join('');
 
@@ -766,7 +766,7 @@ function renderPlayers() {
     <h2>Add players <button type="button" class="qmark" data-help="bulk-players" aria-label="What is this?">?</button></h2>
     <p class="small muted">Paste one player per line. Add a club after a comma or tab:
       <span class="mono">Player 01, Club A</span>. A header row from a spreadsheet works too.</p>
-    <textarea id="bulkText" placeholder="Player 01, Club A&#10;Player 02, Club B&#10;Player 03"></textarea>
+    <textarea id="bulkText" aria-label="Players to add, one per line" placeholder="Player 01, Club A&#10;Player 02, Club B&#10;Player 03"></textarea>
     ${isTestEvent() ? `
     <div class="btnrow testtools" style="margin-top:10px">
       <span class="small muted">Test data:</span>
@@ -787,7 +787,7 @@ function renderPlayers() {
   <div class="card">
     <h2>Roster <span class="muted small">(${players.length})</span></h2>
     ${players.length ? `<div class="row signin" style="margin-bottom:10px;gap:10px;flex-wrap:wrap">
-      <label class="field" style="flex:1 1 280px;margin:0"><span>Find or sign in
+      <label for="rosterFind" class="field" style="flex:1 1 280px;margin:0"><span>Find or sign in
         <button type="button" class="qmark" data-help="sign-in" aria-label="What is this?">?</button></span>
         <input type="search" id="rosterFind" placeholder="Type a name, Enter to sign them in"
           autocomplete="off"></label>
@@ -797,7 +797,7 @@ function renderPlayers() {
     </div>
     <div class="scroll"><table class="data roster">
       <thead><tr><th title="Signed in">Here</th><th>Name</th><th>Club</th><th>Contact</th><th>Role <button type="button" class="qmark" data-help="player-role" aria-label="What is this?">?</button></th><th>Status <button type="button" class="qmark" data-help="player-status" aria-label="What is this?">?</button></th>
-      <th class="num" title="Used only to settle a tie a coin toss decided">Tiebreak</th><th></th></tr></thead>
+      <th class="num" title="Used only to settle a tie a coin toss decided">Tiebreak</th><th><span class="sr">Actions</span></th></tr></thead>
       <tbody>${rows}</tbody></table></div>
       <p class="small muted" style="margin-top:10px">A <strong>sit-in</strong> fills a table but is
       not ranked, and is only seated when they complete a table that would otherwise be
@@ -1047,7 +1047,7 @@ function renderRound() {
             <option value="optimise">Optimised (recommended)</option>
             <option value="wheel">ARA wheel (instant, large fields)</option>
           </select></label>
-        <label class="field"><span>Seed <span class="hint">(blank = automatic)</span> <button type="button" class="qmark" data-help="seed" aria-label="What is this?">?</button></span>
+        <label for="rSeed" class="field"><span>Seed <span class="hint">(blank = automatic)</span> <button type="button" class="qmark" data-help="seed" aria-label="What is this?">?</button></span>
           <input type="number" id="rSeed" placeholder="auto"></label>
       </div>
       <div class="btnrow"><button class="primary big" id="genBtn">Draw the seating</button></div>
@@ -1353,6 +1353,9 @@ function openDisplay() {
   });
   display.win = win;
   refreshDisplay();
+  // Sized again once the font is in, since its letters are not the same width.
+  win.document.fonts.addEventListener('loadingdone', () => { if (!win.closed) fitToScreen(win); });
+  carryFont(win);
 }
 
 /** Sit-ins playing no seat in `round`: free to sub, listed for the room. */
@@ -1515,13 +1518,13 @@ function renderRoundHistory(rounds) {
       <td class="nowrap">
         ${r.status === 'complete' ? `<button class="ghost" data-amend="${r.id}">Correct</button>
           <button class="ghost" data-reopen="${r.id}">Reopen</button>` : ''}
-        <button class="ghost danger" data-delround="${r.id}">&times;</button>
+        <button class="ghost danger" data-delround="${r.id}" aria-label="Delete ${esc(r.label)}">&times;</button>
       </td></tr>`;
   }).join('');
   return `<div class="card"><h2>Rounds so far</h2>
     <div class="scroll"><table class="data"><thead><tr>
     <th class="num">#</th><th>Label</th><th>Phase</th><th>Status</th>
-    <th class="num">Reported</th><th></th>
+    <th class="num">Reported</th><th><span class="sr">Actions</span></th>
     </tr></thead><tbody>${rows}</tbody></table></div></div>`;
 }
 
@@ -1572,30 +1575,30 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         <div class="meta">${esc(s.club || SEAT_WIND_NAMES[WINDS[s.seatIndex]] || '')}</div>
       </div>
       <input type="number" inputmode="numeric" step="${num(rules.scoreStep) || 100}"
-             data-pid="${s.playerId}"
+             data-pid="${s.playerId}" aria-label="Points for ${esc(s.name)}"
              value="${s.rawScore === null ? '' : s.rawScore}" placeholder="points">
     </div>`).join('');
 
   const penaltyRows = seated.map((s) => `<tr>
       <td>${esc(s.name)}</td>
-      <td><input type="number" min="0" max="9" style="width:4em" data-cb="${s.playerId}" value="${num(s.chombo)}"></td>
-      <td><input type="number" step="0.1" style="width:5.5em" data-pp="${s.playerId}" value="${esc(s.penaltyPoints)}"></td>
-      <td><input type="text" data-pn="${s.playerId}" value="${esc(s.penaltyNote)}" placeholder="reason"></td>
+      <td><input type="number" min="0" max="9" style="width:4em" data-cb="${s.playerId}" aria-label="Chombo by ${esc(s.name)}" value="${num(s.chombo)}"></td>
+      <td><input type="number" step="0.1" style="width:5.5em" data-pp="${s.playerId}" aria-label="Penalty for ${esc(s.name)}" value="${esc(s.penaltyPoints)}"></td>
+      <td><input type="text" data-pn="${s.playerId}" aria-label="Reason for the penalty for ${esc(s.name)}" value="${esc(s.penaltyNote)}" placeholder="reason"></td>
     </tr>`).join('');
 
   $('#dialog').innerHTML = `
   <div class="sheet-backdrop" id="backdrop">
     <div class="sheet" role="dialog" aria-modal="true" aria-label="Enter scores for table ${tableNumber}">
-      <header>
+      <div class="sheet-head">
         <div>
           <h2>Table ${tableNumber}</h2>
           <p class="small muted" style="margin:0">${esc(rnd.label)}${amend ? ' (closed) &middot; correcting' : ''} &middot; points must total ${fmtPoints(tableTotal)}</p>
         </div>
         <button class="ghost" id="closeSheet" aria-label="Close">&times;</button>
-      </header>
+      </div>
       ${rows}
       <div class="grid two" style="margin-top:12px">
-        <label class="field"><span>Riichi sticks left on the table <button type="button" class="qmark" data-help="riichi-left" aria-label="What is this?">?</button></span>
+        <label for="eRiichi" class="field"><span>Riichi sticks left on the table <button type="button" class="qmark" data-help="riichi-left" aria-label="What is this?">?</button></span>
           <input type="number" id="eRiichi" min="0" max="20" value="${num(table.riichiLeft)}"></label>
         <label class="field"><span>Entered by</span>
           <input type="text" id="eBy" value="${esc(table.enteredBy)}" placeholder="your name"></label>
@@ -1811,7 +1814,7 @@ function renderStandings() {
   $$('.scopeBtn').forEach((b) => b.classList.toggle('primary', b.dataset.scope === state.scope));
   const rows = state.standings;
   if (!rows.length) {
-    $('#standingsBody').innerHTML = '<div class="card empty"><h3>Nothing to show yet</h3>'
+    $('#standingsBody').innerHTML = '<div class="card empty"><h2>Nothing to show yet</h2>'
       + '<p class="muted">Standings appear once a table has been scored.</p></div>';
     return;
   }
@@ -1959,12 +1962,12 @@ function renderFinals() {
     </div>
     <div class="btnrow"><button id="pAdd">Add penalty</button></div>
     ${penalties.length ? `<div class="scroll" style="margin-top:12px"><table class="data">
-      <thead><tr><th>Player</th><th class="num">Points</th><th>Reason</th><th>Counts towards</th><th>When</th><th></th></tr></thead>
+      <thead><tr><th>Player</th><th class="num">Points</th><th>Reason</th><th>Counts towards</th><th>When</th><th><span class="sr">Actions</span></th></tr></thead>
       <tbody>${penalties.map((p) => `<tr><td>${esc(p.playerName)}</td>
         <td class="num">&minus;${esc(p.points)}</td><td>${esc(p.reason)}</td>
         <td>${p.phase === 'final' ? 'Finals' : 'Qualifying'}</td>
         <td class="small muted">${esc(when(p.createdAt))}</td>
-        <td><button class="ghost danger" data-pdel="${p.id}">&times;</button></td></tr>`).join('')}
+        <td><button class="ghost danger" data-pdel="${p.id}" aria-label="Remove the penalty for ${esc(p.playerName)}">&times;</button></td></tr>`).join('')}
       </tbody></table></div>` : ''}
   </div>`;
 
@@ -2546,7 +2549,19 @@ function trackCallout(bar, target) {
 /** Hand the page over to the tutorial, or give it back. */
 function lockPageForTutorial(on) {
   document.documentElement.classList.toggle('rt-locked', on);
-  LOCK_PARTS.forEach((sel) => {
+  tutorialLock = on;
+  applyInert();
+}
+
+/* A dialog has the page to itself: whatever is behind it cannot be reached by
+ * the keyboard either. The tutorial locks the page for its own reasons, so the
+ * two are worked out together, and closing one does not undo the other. */
+let tutorialLock = false;
+
+function applyInert() {
+  const asking = Boolean($('#ask').firstElementChild);
+  const open = asking || Boolean($('#dialog').firstElementChild);
+  const set = (sel, on) => {
     const el = $(sel);
     if (!el) return;
     // Set both: the property is what browsers act on, the attribute is what
@@ -2554,7 +2569,62 @@ function lockPageForTutorial(on) {
     el.inert = on;
     if (on) el.setAttribute('inert', '');
     else el.removeAttribute('inert');
-  });
+  };
+  LOCK_PARTS.forEach((sel) => set(sel, tutorialLock || open));
+  set('#backupBanner', open);
+  set('#dialog', asking);
+}
+
+/** How to find a control again, though the page may have been redrawn. */
+function finder(el) {
+  if (el.id) return () => document.getElementById(el.id);
+  const data = [...el.attributes].find((a) => a.name.startsWith('data-') && a.value);
+  if (!data) return () => (el.isConnected ? el : null);
+  const sel = `${el.tagName.toLowerCase()}[${data.name}="${CSS.escape(data.value)}"]`;
+  return () => (el.isConnected ? el : $(sel));
+}
+
+/* Focus goes into a dialog when it opens, and back to the control that opened
+ * it when it closes. Watched from here, so no dialog has to remember to. */
+function initDialogs() {
+  let used = null;
+  const note = (e) => {
+    const el = e.target.closest && e.target.closest('button, input, select, textarea, a, summary');
+    if (el && !el.closest('#helpPop, #ask')) used = el;
+  };
+  document.addEventListener('focusin', note);
+  document.addEventListener('pointerdown', note); // Safari does not focus a clicked button
+
+  for (const id of ['#dialog', '#ask']) {
+    const host = $(id);
+    let isOpen = false;
+    let back = null;
+    let opener = null;
+    // The control in use before this dialog took the focus for itself.
+    document.addEventListener('focusin', () => { if (used && !host.contains(used)) opener = used; });
+    document.addEventListener('pointerdown', () => { if (used && !host.contains(used)) opener = used; });
+    new MutationObserver(() => {
+      const now = Boolean(host.firstElementChild);
+      if (now === isOpen) return;
+      isOpen = now;
+      applyInert();
+      if (now) {
+        back = opener ? finder(opener) : null;
+        if (!host.contains(document.activeElement)) {
+          const box = $('[role$="dialog"]', host);
+          box.tabIndex = -1;
+          box.focus({ preventScroll: true });
+        }
+        return;
+      }
+      setTimeout(() => {
+        // Not if something has taken the focus since, or another dialog is up.
+        if (document.activeElement && document.activeElement !== document.body) return;
+        const el = back && back();
+        if (el && !el.closest('[inert]')) el.focus({ preventScroll: true });
+      }, 0);
+    }).observe(host, { childList: true });
+  }
 }
 
 /* ------------------------------------------------------------------------
@@ -2975,10 +3045,10 @@ function openAbout() {
   $('#dialog').innerHTML = `
   <div class="sheet-backdrop" id="backdrop">
     <div class="sheet about" role="dialog" aria-modal="true" aria-label="About">
-      <header>
+      <div class="sheet-head">
         <h2>Mahjong Tournament System</h2>
         <button class="ghost" id="closeAbout" aria-label="Close">&times;</button>
-      </header>
+      </div>
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
           default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
@@ -2988,7 +3058,8 @@ function openAbout() {
         <p class="small muted">Rules and worked examples from the World Riichi
           Championship 2025 rules. Format and paperwork from the American Riichi
           Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
-          riichi-mahjong-tiles, in the public domain.</p>
+          riichi-mahjong-tiles, in the public domain. Set in IBM Plex Sans, under the
+          SIL Open Font License.</p>
     </div>
   </div>`;
 
@@ -3004,6 +3075,7 @@ function openAbout() {
 async function init() {
   installLook();
   initNav();
+  initDialogs();
 
   const check = await persistence.check();
   state.storageOk = check.ok;

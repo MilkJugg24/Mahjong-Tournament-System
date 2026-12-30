@@ -224,6 +224,16 @@ audited outside the program. `ara_sheet.csv` matches the ARA spreadsheet layout.
 
 ---
 
+## The font
+
+The page carries IBM Plex Sans inside it, so it looks the same on every computer
+and downloads nothing. `web/src/fonts.css` names the files in
+`web/src/fonts/`, and the build writes them into the page. The print and room
+display windows are given a copy when they open. The font is under the SIL Open
+Font License, whose text is beside the files and has to stay there.
+
+---
+
 ## Tests
 
 `node source/web/run-tests.js` prints the current count. Without Playwright the browser

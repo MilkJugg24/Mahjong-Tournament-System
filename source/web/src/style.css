@@ -23,7 +23,7 @@
   --surface: #19201d;
   --surface-2: #222b27;
   --border: #2e3934;
-  --border-strong: #55645d;
+  --border-strong: #66776f;
   --text: #eae8dd;
   --muted: #b9c3bc;
 
@@ -63,8 +63,8 @@ html, body { margin: 0; padding: 0; }
 body {
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: 16px;
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: 1rem;  /* follows the text size set in the browser */
   line-height: 1.5;
   -webkit-text-size-adjust: 100%;
 }
@@ -150,12 +150,12 @@ nav.tabs button[aria-current], .navitem[aria-current], .helpgroup[aria-current],
 
 .navgroup {
   display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
-  font-size: .7rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
+  font-size: .82rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em;
   color: var(--muted);
 }
 .navgroup.now::after {
   content: 'now'; padding: 0 7px; border-radius: 999px;
-  font-size: .64rem; letter-spacing: .06em;
+  font-size: .82rem; letter-spacing: .06em;
   color: var(--gold-text); background: var(--gold-soft); border: 1px solid var(--gold);
 }
 
@@ -166,11 +166,12 @@ nav.tabs button[aria-current], .navitem[aria-current], .helpgroup[aria-current],
 }
 .navevent:empty { display: none; }
 .navevent .nm { font-weight: 700; overflow-wrap: anywhere; }
-.navevent .meta { margin: 1px 0 5px; font-size: .8rem; color: var(--muted); }
+.navevent .meta { margin: 1px 0 5px; font-size: .82rem; color: var(--muted); }
 .navevent .prow { font-size: 1.05rem; }
 .navevent #switchBtn {
   appearance: none; border: 0; background: none; padding: 0; margin-top: 6px;
   font: inherit; font-size: .82rem; color: var(--jade); text-decoration: underline; cursor: pointer;
+  display: inline; min-height: 0; font-weight: 400;
 }
 
 .navapp {
@@ -235,8 +236,8 @@ input[type="password"], select, textarea {
 input:focus, select:focus, textarea:focus {
   outline: 2px solid var(--accent); outline-offset: -1px; border-color: var(--accent);
 }
-textarea { min-height: 120px; resize: vertical; font-family: var(--mono); font-size: .92rem; }
-input[type="number"] { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+textarea { min-height: 120px; resize: vertical; }
+input[type="number"] { font-variant-numeric: tabular-nums; }
 input:disabled, select:disabled, textarea:disabled { opacity: .55; }
 
 button {
@@ -261,11 +262,11 @@ a { color: var(--jade); }
 table.data { width: 100%; border-collapse: collapse; font-size: .94rem; }
 table.data th, table.data td { padding: 8px 10px; text-align: left; border-bottom: 1px solid var(--border); }
 table.data th {
-  font-size: .78rem; text-transform: uppercase; letter-spacing: .05em;
+  font-size: .82rem; text-transform: uppercase; letter-spacing: .05em;
   color: var(--muted); font-weight: 600; white-space: nowrap;
   position: sticky; top: 0; background: var(--surface);
 }
-table.data td.num, table.data th.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+table.data td.num, table.data th.num { text-align: right; font-variant-numeric: tabular-nums; }
 table.data tbody tr:hover { background: var(--surface-2); }
 table.data tr.me { background: var(--accent-soft); }
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
@@ -275,7 +276,7 @@ table.data tr.me { background: var(--accent-soft); }
 
 .chip {
   display: inline-flex; align-items: center; gap: 5px;
-  font-size: .76rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
+  font-size: .82rem; font-weight: 600; padding: 2px 8px; border-radius: 999px;
   border: 1px solid var(--border-strong); color: var(--muted); background: var(--surface-2);
   text-transform: uppercase; letter-spacing: .04em; white-space: nowrap;
 }
@@ -284,7 +285,7 @@ table.data tr.me { background: var(--accent-soft); }
 .chip.bad { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 
 .stat { background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); padding: 12px 14px; }
-.stat .k { font-size: .78rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.stat .k { font-size: .82rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .stat .v { font-size: 1.5rem; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.2; }
 .stat .n { font-size: .82rem; color: var(--muted); }
 .grid.four { grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); }
@@ -294,7 +295,7 @@ table.data tr.me { background: var(--accent-soft); }
 /* The round clock, as the fourth tile in the round's stat row. */
 .stat.clockstat .clockrow { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .stat.clockstat .clockrow button { padding: 4px 10px; font-size: .85rem; }
-.roundclock { font-family: var(--mono); font-size: 1.5rem; font-weight: 700;
+.roundclock { font-variant-numeric: tabular-nums; font-size: 1.5rem; font-weight: 700;
   font-variant-numeric: tabular-nums; line-height: 1.2; }
 .roundclock.warn { color: var(--warn); }
 .roundclock.over { color: var(--danger); }
@@ -333,8 +334,8 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .tcard li { display: flex; gap: 8px; align-items: center; padding: 3px 0; font-size: .92rem; }
 .tcard li .w { flex: none; display: inline-flex; align-items: center; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tcard li .sc { font-family: var(--mono); font-variant-numeric: tabular-nums; color: var(--muted); }
-.tcard li .hs { font-family: var(--mono); font-weight: 600; min-width: 3.4em; text-align: right; }
+.tcard li .sc { font-variant-numeric: tabular-nums; color: var(--muted); }
+.tcard li .hs { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.4em; text-align: right; }
 
 /* ------------------------------------------------------------- questions */
 
@@ -362,14 +363,16 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
   border-radius: 14px 14px 0 0; padding: 18px; border: 1px solid var(--border);
 }
 @media (min-width: 700px) { .sheet { border-radius: 14px; } }
-.sheet header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
+/* It takes the focus when it opens, for the keyboard, not to be outlined. */
+.sheet:focus { outline: none; }
+.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
 .sheet-actions {
   /* Down over the sheet's own bottom padding, or a strip of what is
    * scrolling behind shows beneath the buttons. */
   position: sticky; bottom: -18px; background: var(--surface); padding: 11px 0 18px;
   margin: 4px 0 -18px; border-top: 1px solid var(--border); z-index: 2;
 }
-.sheet header h2 { margin: 0; }
+.sheet-head h2 { margin: 0; }
 
 /* -------------------------------------------------- score entry layout */
 
@@ -380,7 +383,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .entry-row .wind { display: flex; align-items: center; font-size: 1.15rem; }
 .entry-row .who { min-width: 0; }
 .entry-row .who .nm { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry-row .who .meta { font-size: .78rem; color: var(--muted); }
+.entry-row .who .meta { font-size: .82rem; color: var(--muted); }
 .entry-row input { text-align: right; font-size: 1.1rem; padding: 10px 11px; }
 
 .checksum {
@@ -390,12 +393,12 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 }
 .checksum.good { border-color: var(--ok); background: var(--ok-soft); color: var(--ok); }
 .checksum.bad { border-color: var(--danger); background: var(--danger-soft); color: var(--danger); }
-.checksum .v { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.checksum .v { font-variant-numeric: tabular-nums; }
 
 .preview { font-size: .9rem; border-top: 1px solid var(--border); padding-top: 10px; margin-top: 4px; }
 .preview table { width: 100%; border-collapse: collapse; }
 .preview td { padding: 3px 4px; }
-.preview td.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.preview td.num { text-align: right; font-variant-numeric: tabular-nums; }
 
 /* -------------------------------------------------------------- toasts */
 
@@ -412,7 +415,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .issue.warning { color: var(--warn); background: var(--warn-soft); border-color: var(--warn); }
 
 .empty { text-align: center; padding: 34px 18px; color: var(--muted); }
-.empty h3 { color: var(--text); }
+.empty h2 { color: var(--text); }
 
 details.adv { margin-top: 8px; }
 details.adv > summary { cursor: pointer; color: var(--jade); font-size: .9rem; font-weight: 500; padding: 6px 0; }
@@ -441,7 +444,7 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
   width: 17px; height: 17px; padding: 0; margin-left: 2px;
   border: 1px solid var(--border-strong); border-radius: 50%;
   background: transparent; color: var(--jade);
-  font-size: .72rem; font-weight: 700; line-height: 1; cursor: help;
+  font-size: .82rem; font-weight: 700; line-height: 1; cursor: help;
   vertical-align: middle;
 }
 .qmark:hover, .qmark:focus-visible {
@@ -490,14 +493,14 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 }
 .helpturn:hover { background: var(--surface-2); }
 .helpturn.next { grid-column: 2; text-align: right; }
-.helpturn span { font-size: .8rem; font-weight: 400; color: var(--muted); }
+.helpturn span { font-size: .82rem; font-weight: 400; color: var(--muted); }
 /* A button that reads as a link: it goes to a help topic, not to a page. */
 .linkish {
   appearance: none; border: 0; background: none; padding: 0; font: inherit;
   color: var(--jade); text-decoration: underline; cursor: pointer;
 }
 .helptopic code {
-  font-family: var(--mono); font-size: .86em;
+  font-family: var(--mono); font-size: .96em;
   background: var(--surface-2); padding: 1px 4px; border-radius: 4px;
 }
 ol.helplist, ul.helplist { margin: 0 0 11px; padding-left: 22px; }
@@ -580,7 +583,7 @@ pre.helpcode {
 }
 .tut-head { display: flex; align-items: baseline; gap: 8px; }
 .tut-count {
-  font-size: .64rem; text-transform: uppercase; letter-spacing: .06em;
+  font-size: .82rem; text-transform: uppercase; letter-spacing: .06em;
   color: var(--accent); font-weight: 700; white-space: nowrap;
 }
 .tut-title { margin: 0; font-size: .94rem; line-height: 1.25; flex: 1; }
@@ -591,19 +594,19 @@ pre.helpcode {
 .tut-x:hover { color: var(--danger); }
 .tut-body {
   overflow-y: auto; margin: 5px 0 8px;
-  font-size: .8rem; line-height: 1.45;
+  font-size: .82rem; line-height: 1.45;
 }
 .tut-body p { margin: 0 0 7px; }
 .tut-body p:last-child { margin-bottom: 0; }
-.tut-body pre.helpcode { font-size: .72rem; padding: 5px 7px; margin: 0 0 7px; }
+.tut-body pre.helpcode { font-size: .82rem; padding: 5px 7px; margin: 0 0 7px; }
 .tut-body code {
-  font-family: var(--mono); font-size: .86em;
+  font-family: var(--mono); font-size: .96em;
   background: var(--surface-2); padding: 1px 4px; border-radius: 4px;
 }
-.tut-body table.data { font-size: .72rem; }
+.tut-body table.data { font-size: .82rem; }
 .tutorial-preview { margin: 0 0 8px; }
 .tut-foot { display: flex; align-items: center; gap: 7px; }
-.tut-foot button { padding: 4px 10px; font-size: .78rem; }
+.tut-foot button { padding: 4px 10px; font-size: .82rem; }
 .tut-bar { width: 86px; height: 5px; accent-color: var(--accent); }
 
 @media (max-width: 760px) {
@@ -779,7 +782,7 @@ header.top { border-bottom: 2px solid var(--jade-deep); }
  * once its scores are in, ticked once they are checked. The word is beside it. */
 .tstat {
   display: inline-flex; align-items: center; gap: .45em; white-space: nowrap;
-  font-size: .76rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
+  font-size: .82rem; font-weight: 600; text-transform: uppercase; letter-spacing: .04em;
   color: var(--muted);
 }
 .tstat .st { width: 1.2em; height: 1.5em; }
@@ -789,7 +792,7 @@ header.top { border-bottom: 2px solid var(--jade-deep); }
 /* The event's hanchan as tiles, and the count in words. */
 .evprogress { margin: 0 0 10px; font-size: 1.3rem; line-height: 1; }
 .evprogress:empty { display: none; }
-.lcount { margin-left: .6em; font-size: .8rem; color: var(--muted); }
+.lcount { margin-left: .6em; font-size: .82rem; color: var(--muted); }
 .navevent .lcount { display: block; margin: 3px 0 0; }
 
 .checksum .lbl { flex: 1 1 auto; }

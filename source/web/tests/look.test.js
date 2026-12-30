@@ -146,6 +146,8 @@ test('every colour pair text stands on is readable', () => {
   // WCAG: 7 is AAA and 4.5 AA for text; 3 for shapes.
   const PAIRS = [
     ['text', 'bg', 7], ['text', 'surface', 7], ['text', 'surface-2', 7],
+    // The outline of a field or a button.
+    ['border-strong', 'bg', 3], ['border-strong', 'surface', 3], ['border-strong', 'surface-2', 3],
     ['muted', 'bg', 4.5], ['muted', 'surface', 4.5], ['muted', 'surface-2', 4.5],
     ['accent-text', 'accent', 4.5], ['accent', 'accent-soft', 4.5], ['jade', 'surface', 4.5],
     ['jade', 'accent-soft', 4.5], ['ok', 'ok-soft', 4.5], ['gold-text', 'surface', 4.5],
@@ -177,4 +179,10 @@ test('the print views stay plain', () => {
   const printing = fs.readFileSync(path.join(SRC, 'printing.js'), 'utf8');
   assert.doesNotMatch(printing, /RT\.look|require\('\.\/look/);
   assert.doesNotMatch(printing, /class="wt"|class="st /);
+});
+
+test('no text in the app is set smaller than 13 pixels', () => {
+  const small = [...css.matchAll(/font-size: (\.\d+)rem/g)].filter((m) => Number(m[1]) * 16 < 13);
+  assert.deepEqual(small.map((m) => m[0]), []);
+  assert.ok(!/font-size: \d+px/.test(css), 'a size in px ignores the text size set in the browser');
 });

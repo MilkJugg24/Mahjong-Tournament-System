@@ -56,8 +56,10 @@ only shows a licence it finds there) and what git and GitHub need there:
 `.github/`, `.gitignore`, `.gitattributes`. Everything else lives under
 `source/`. A new file goes in there too, wherever it belongs.
 
-The root README is for organisers. Developer and agent material goes in
-`source/README.md`, which the root README points to in small print at the end.
+The root README is the steps to download the program and little else. Keep it
+that short: anything about using the program goes in
+`docs/ORGANIZER_GUIDE.md`, and developer and agent material in
+`source/README.md`. Its small print sends agents here.
 
 Paths in the docs under `source/` are written from that folder, and commands
 from the root of the repository.

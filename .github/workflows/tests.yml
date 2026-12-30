@@ -100,10 +100,21 @@ jobs:
             exit 1
           fi
 
+  # The four browsers the README says are supported, side by side. Chrome and
+  # Edge are the real ones, already on the runner. Safari itself needs a Mac,
+  # so WebKit, its engine, stands in for it.
   browser:
-    name: Browser · the built file on file://
+    name: Browser · ${{ matrix.name }}
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: Chrome, browser: chrome }
+          - { name: Edge, browser: edge }
+          - { name: Firefox, browser: firefox, install: firefox }
+          - { name: Safari (WebKit), browser: safari, install: webkit }
     steps:
       - uses: actions/checkout@v4
 
@@ -113,17 +124,21 @@ jobs:
 
       # Playwright is the one dev-only dependency, and only this job needs it.
       - name: Install Playwright
-        run: |
-          npm install --no-save playwright@1.49.1
-          npx playwright install --with-deps chromium
+        run: npm install --no-save playwright@1.63.0
+
+      - name: Install the browser
+        if: matrix.install
+        run: npx playwright install --with-deps ${{ matrix.install }}
 
       - name: Drive the built file through a whole tournament
         run: node source/web/run-tests.js browser
+        env:
+          RT_BROWSER: ${{ matrix.browser }}
 
       - name: Upload the built page if something failed
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: built-page
+          name: built-page-${{ matrix.browser }}
           path: Mahjong-Tournament-System.html
           if-no-files-found: ignore

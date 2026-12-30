@@ -347,16 +347,24 @@ button.tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
   font-size: 1rem; font-variant-numeric: tabular-nums;
 }
 .tcard.typing .nm { flex: 1 1 0; }
-.tfoot { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 38px; }
+/* Saved or being typed, a card has rows of one height, and its foot at the bottom
+ * even when a card beside it is taller. */
+div.tcard:not(.free) { display: flex; flex-direction: column; }
+div.tcard:not(.free) li { min-height: 44px; padding: 2px 0; }
+.ttotal {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 38px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border);
+}
+.ttotal .lbl { font-size: .9rem; color: var(--muted); }
+.ttotal:has(.bad) .lbl { display: none; }
+.tfoot { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 4px; min-height: 42px; }
 .tfoot .spacer { flex: 1 1 auto; }
-.tfoot button { padding: 6px 12px; }
-.tcard.typing li { padding: 2px 0; }
-.tfoot .linkish, .textra .linkish { padding: 0; font-size: .86rem; text-align: left; }
-.textra { margin-top: 5px; }
+.tfoot button { padding: 6px 12px; min-height: 38px; }
+.tfoot .adv-open { font-size: .86rem; padding: 4px 10px; min-height: 32px; }
 .tsum { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tsum.good { color: var(--jade); font-weight: 600; }
 .tsum.bad { color: var(--danger); font-weight: 600; }
-.tsum button { padding: 5px 10px; font-size: .88rem; }
+.tsum button { padding: 4px 10px; min-height: 0; font-size: .88rem; }
 .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
 .tick:disabled { background: transparent; border-color: var(--border-strong); color: var(--muted); }
 

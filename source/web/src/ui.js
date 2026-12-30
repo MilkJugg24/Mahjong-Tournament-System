@@ -1611,17 +1611,28 @@ function tally(table, values) {
   };
 }
 
-const extrasLabel = 'Chombo, penalties, riichi sticks';
+const sticksNote = (table) => (num(table.riichiLeft)
+  ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '');
+
+/* Every card ends the same way, so that a table does not change height as it is
+ * saved: its total, then Advanced View on the left and its own buttons on the
+ * right. */
+function cardFoot(n, sum, buttons) {
+  return `<div class="ttotal"><span class="lbl">Total</span><span class="tsum">${sum}</span></div>
+    <div class="tfoot"><button type="button" class="ghost adv-open" data-more="${n}"
+      aria-label="Advanced View, table ${n}"
+      title="Chombo, penalties, riichi sticks and verifying">Advanced View</button>
+      <span class="spacer"></span>${buttons}</div>`;
+}
 
 function entryCard(rnd, table) {
   if (table.freePlay) return tableCard(table);
   const n = table.tableNumber;
   const draft = drafts.get(draftKey(rnd, n));
-  const extras = `<button type="button" class="linkish" data-more="${n}"
-    aria-label="${extrasLabel} at table ${n}">${extrasLabel}</button>`;
   if (table.status !== 'pending' && !draft) {
-    return tableCard(table, `<div class="tfoot">${extras}<span class="spacer"></span>
-      <button type="button" class="ghost" data-tedit="${n}" aria-label="Edit table ${n}">Edit</button></div>`);
+    const sum = table.seats.reduce((a, s) => a + num(s.rawScore), 0) + 1000 * num(table.riichiLeft);
+    return tableCard(table, cardFoot(n, `${fmtPoints(sum)}${sticksNote(table)}`,
+      `<button type="button" class="ghost" data-tedit="${n}" aria-label="Edit table ${n}">Edit</button>`));
   }
   const values = draft || {};
   const seats = table.seats.map((s) => `<li>
@@ -1634,13 +1645,11 @@ function entryCard(rnd, table) {
   return `<div class="tcard typing ${table.status}" data-table="${n}" role="group" aria-label="Table ${n}">
     <div class="thead"><span class="tnum">Table ${n}</span>${tableChip(table)}</div>
     <ul>${seats}</ul>
-    <div class="tfoot"><span class="tsum"></span><span class="spacer"></span>
-      <button type="button" class="tick" data-tsave="${n}" aria-label="Save table ${n}" title="Save">&#10003;</button>
+    ${cardFoot(n, '', `<button type="button" class="tick" data-tsave="${n}" aria-label="Save table ${n}" title="Save">&#10003;</button>
       <button type="button" class="ghost cross" data-tcancel="${n}" aria-label="${
         table.status === 'pending' ? 'Clear' : 'Cancel the changes to'} table ${n}" title="${
-        table.status === 'pending' ? 'Clear' : 'Cancel'}">&#10005;</button></div>
+        table.status === 'pending' ? 'Clear' : 'Cancel'}">&#10005;</button>`)}
     ${table.lobby ? `<p class="small muted" style="margin:6px 0 0">Lobby ${esc(table.lobby)}</p>` : ''}
-    <div class="textra">${extras}</div>
   </div>`;
 }
 
@@ -1660,8 +1669,7 @@ function attachEntryCards(rnd, typing) {
   const refresh = (card) => {
     const table = tableOf(card.dataset.table);
     const t = tally(table, read(card));
-    const sticks = num(table.riichiLeft)
-      ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '';
+    const sticks = sticksNote(table);
     const out = $('.tsum', card);
     const good = t.full && !t.bad && t.off === 0;
     out.className = `tsum${good ? ' good' : (t.bad || (t.full && t.off) ? ' bad' : '')}`;
@@ -1696,7 +1704,7 @@ function attachEntryCards(rnd, typing) {
       toast(t.bad ? 'A score has to be a number.'
         : !t.full ? 'Every player at the table needs a score.'
           : `Table ${table.tableNumber} is ${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}. `
-            + `If riichi sticks were left, or the sheet really says that, use "${extrasLabel}".`, 'warn', 7000);
+            + `If riichi sticks were left, or the sheet really says that, use Advanced View.`, 'warn', 7000);
       return;
     }
     const values = read(card);

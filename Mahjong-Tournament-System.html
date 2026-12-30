@@ -20,14 +20,14 @@
     RT:FILE store.js     line   2765  Tournament operations -- the layer the interface sits on.
     RT:FILE backup.js    line   4389  Backups: the CSV files, the folder on disk, and restore points.
     RT:FILE persist.js   line   5179  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5423  Printable pages.
-    RT:FILE discord.js   line   5762  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6083  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6281  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6717  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7767  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7893  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8362  The browser interface.
+    RT:FILE printing.js  line   5427  Printable pages.
+    RT:FILE discord.js   line   5766  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6087  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6285  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6721  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7774  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7900  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8369  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -5242,6 +5242,10 @@ function runTx(db, storeName, mode, work) {
     let result;
     try {
       result = work(store);
+      // Commit now. Left alone, a transaction commits only once the page has
+      // heard back about the write, and closing the window straight after a
+      // click could get in first and lose it.
+      if (mode === 'readwrite' && tx.commit) tx.commit();
     } catch (err) {
       reject(err);
       return;
@@ -7388,6 +7392,9 @@ tournament score = hanchan scores - penalties</pre>
         <li>It turns amber with 15 minutes left.</li>
         <li>At zero, the hand in play finishes and no new one starts.</li>
         <li>Closing the round stops it.</li>
+        <li>It keeps time while the program is closed. The moment you pressed Start is saved, and
+          the time left is worked out from the computer's own clock. To stop it, press
+          <b>Pause</b>.</li>
       </ul>
       <p>On the room display, the disc beside the time empties as the round runs down. The
         program makes no sound, so call the time out yourself. The ARA does so at 30, 45, 60
@@ -8390,7 +8397,7 @@ const {
 } = window.RT.look;
 
 /* The room display window, if open, and what it is showing. */
-const display = { win: null, mode: 'seating' };
+const display = { win: null, mode: 'seating', tick: null };
 const {
   DiscordPoster, pairingsMessage, standingsMessage, parseWebhook, postIdFor, withPostId,
 } = window.RT.discord;
@@ -8655,6 +8662,9 @@ function render() {
   if (state.view === 'backups') renderBackups();
   if (state.view === 'discord') renderDiscord();
   if (state.view === 'help') renderHelp();
+  // The clock may have just been drawn, started or stopped: set the next tick by it.
+  if (mainClock) mainClock();
+  if (display.tick && display.win && !display.win.closed) display.tick();
 }
 
 /** The backups notice, on every page: paused, failed or overdue. */
@@ -9733,6 +9743,7 @@ function openDisplay() {
   // Sized again once the font is in, since its letters are not the same width.
   win.document.fonts.addEventListener('loadingdone', () => { if (!win.closed) fitToScreen(win); });
   carryFont(win);
+  display.tick = clockLoop(win);
 }
 
 /** Sit-ins playing no seat in `round`: free to sub, listed for the room. */
@@ -9769,6 +9780,43 @@ function refreshDisplay() {
 }
 
 /** Once a second: move both clocks on, without redrawing anything else. */
+/* Keeping the clocks on the second.
+ *
+ * The time comes from the moment Start was pressed, so it is right however long
+ * the program has been closed. What can be late is the drawing of it. Ticking
+ * once a second from whenever the page opened left the figure up to a second
+ * behind, by a different amount each time. So each tick is set for the moment
+ * the figure next changes.
+ *
+ * Each window ticks on its own timer, because browsers slow a hidden page's
+ * timers right down, to once a minute after a while. The main page is often
+ * hidden while the room display is on the projector. Coming back into view
+ * redraws at once. */
+let mainClock = null;
+
+/** Milliseconds until the time shown changes. */
+function untilNextSecond() {
+  const open = state.store.doc && state.store.openRound();
+  const reading = open && readClock(open.clock);
+  if (!reading || !reading.running || reading.over) return 1000;
+  return Math.max(1, reading.remainingMs % 1000);
+}
+
+/** Tick for as long as `win` is open. Returns a way to tick now and start again. */
+function clockLoop(win) {
+  let timer = null;
+  const tick = () => {
+    if (win.closed) return;
+    win.clearTimeout(timer);
+    tickClocks();
+    // A hair late rather than early, when the old figure would still be right.
+    timer = win.setTimeout(tick, untilNextSecond() + 5);
+  };
+  win.document.addEventListener('visibilitychange', tick);
+  tick();
+  return tick;
+}
+
 function tickClocks() {
   if (!state.store.doc) return;
   const open = state.store.openRound();
@@ -11747,8 +11795,7 @@ async function init() {
     if (link) openHelp(link.dataset.gohelp);
   });
 
-  // The round clock, here and on the room display, moves once a second.
-  setInterval(tickClocks, 1000);
+  mainClock = clockLoop(window);
 
   $('#helpBtn').addEventListener('click', () => {
     navPicked();

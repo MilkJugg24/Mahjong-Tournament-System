@@ -27,7 +27,7 @@ const {
 } = window.RT.look;
 
 /* The room display window, if open, and what it is showing. */
-const display = { win: null, mode: 'seating' };
+const display = { win: null, mode: 'seating', tick: null };
 const {
   DiscordPoster, pairingsMessage, standingsMessage, parseWebhook, postIdFor, withPostId,
 } = window.RT.discord;
@@ -292,6 +292,9 @@ function render() {
   if (state.view === 'backups') renderBackups();
   if (state.view === 'discord') renderDiscord();
   if (state.view === 'help') renderHelp();
+  // The clock may have just been drawn, started or stopped: set the next tick by it.
+  if (mainClock) mainClock();
+  if (display.tick && display.win && !display.win.closed) display.tick();
 }
 
 /** The backups notice, on every page: paused, failed or overdue. */
@@ -1370,6 +1373,7 @@ function openDisplay() {
   // Sized again once the font is in, since its letters are not the same width.
   win.document.fonts.addEventListener('loadingdone', () => { if (!win.closed) fitToScreen(win); });
   carryFont(win);
+  display.tick = clockLoop(win);
 }
 
 /** Sit-ins playing no seat in `round`: free to sub, listed for the room. */
@@ -1406,6 +1410,43 @@ function refreshDisplay() {
 }
 
 /** Once a second: move both clocks on, without redrawing anything else. */
+/* Keeping the clocks on the second.
+ *
+ * The time comes from the moment Start was pressed, so it is right however long
+ * the program has been closed. What can be late is the drawing of it. Ticking
+ * once a second from whenever the page opened left the figure up to a second
+ * behind, by a different amount each time. So each tick is set for the moment
+ * the figure next changes.
+ *
+ * Each window ticks on its own timer, because browsers slow a hidden page's
+ * timers right down, to once a minute after a while. The main page is often
+ * hidden while the room display is on the projector. Coming back into view
+ * redraws at once. */
+let mainClock = null;
+
+/** Milliseconds until the time shown changes. */
+function untilNextSecond() {
+  const open = state.store.doc && state.store.openRound();
+  const reading = open && readClock(open.clock);
+  if (!reading || !reading.running || reading.over) return 1000;
+  return Math.max(1, reading.remainingMs % 1000);
+}
+
+/** Tick for as long as `win` is open. Returns a way to tick now and start again. */
+function clockLoop(win) {
+  let timer = null;
+  const tick = () => {
+    if (win.closed) return;
+    win.clearTimeout(timer);
+    tickClocks();
+    // A hair late rather than early, when the old figure would still be right.
+    timer = win.setTimeout(tick, untilNextSecond() + 5);
+  };
+  win.document.addEventListener('visibilitychange', tick);
+  tick();
+  return tick;
+}
+
 function tickClocks() {
   if (!state.store.doc) return;
   const open = state.store.openRound();
@@ -3384,8 +3425,7 @@ async function init() {
     if (link) openHelp(link.dataset.gohelp);
   });
 
-  // The round clock, here and on the room display, moves once a second.
-  setInterval(tickClocks, 1000);
+  mainClock = clockLoop(window);
 
   $('#helpBtn').addEventListener('click', () => {
     navPicked();

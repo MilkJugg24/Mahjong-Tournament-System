@@ -386,6 +386,24 @@ at once and expect them to merge; they will not.
 
 ---
 
+## Good to know
+
+- **It runs on one computer.** Score runners cannot enter results from their
+  phones, and a phone's screen is too small to run a room from.
+- **Choosing a backup folder needs Chrome or Edge.** In Safari and Firefox you
+  save a backup file by hand after each round, and the app says when one is
+  overdue.
+- **It is below version 1.0** until it has run a real tournament from start to
+  finish.
+- **Two events at once** are fine. They are listed on the Events page.
+- **If it says it cannot save**, you are probably in a private window, where
+  browsers refuse storage. Open the file in a normal one.
+- **To update**, download the file again. Your tournaments are in the browser and
+  the backup folder, not in the file.
+- **Nothing leaves your computer** unless you turn on Discord posting.
+
+---
+
 ## Reference
 
 - Every setting and the rule behind it: [RULES.md](RULES.md).
@@ -394,3 +412,14 @@ at once and expect them to merge; they will not.
 - Every score ever entered, including corrections: `log/results_log.csv`. This
   file is only ever appended to, so it is the last thing to trust if anything
   else looks wrong.
+
+## Credits
+
+- Rules and worked examples: [World Riichi Championship Rules 2025](https://www.worldriichi.org/wrc-rules)
+  and the WRC Optional Rules extension.
+- Format, paperwork and the pairing model: the
+  [ARA Tournament-in-a-Box](https://arariichi.org/tournamentinabox) guide and its
+  pairing tool.
+- The characters on the tiles: FluffyStuff's
+  [riichi-mahjong-tiles](https://github.com/FluffyStuff/riichi-mahjong-tiles), in
+  the public domain.

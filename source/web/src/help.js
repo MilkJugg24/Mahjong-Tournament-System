@@ -128,7 +128,7 @@ const FIELD_HELP = {
 };
 
 /* The help page, and the whole of the organiser's documentation: there is no
- * other copy. Topics are listed in this order, under their group's heading. */
+ * other copy. Topics are listed in this order, within their group. */
 const TOPICS = [
   {
     id: 'start',
@@ -526,7 +526,7 @@ const TOPICS = [
       <ol class="helplist">
         <li>In Discord, open the channel's settings: <b>Integrations</b>, then
           <b>Webhooks</b>, then <b>New Webhook</b>. Press <b>Copy Webhook URL</b>.</li>
-        <li>In this app, open <b>Discord</b> in the menu, paste it in and press
+        <li>In this app, open your tournament, then <b>Discord</b> in the menu. Paste it in and press
           <b>Save</b>.</li>
       </ol>
       <p>The posts then update by themselves as you draw rounds and enter scores. Each

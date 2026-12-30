@@ -26,18 +26,27 @@
     <button type="button" data-view="home">Events</button>
     <div class="navevent" id="navEvent"></div>
 
-    <p class="navgroup" data-phase="config">Configuration</p>
-    <button type="button" data-view="setup">Setup</button>
-    <button type="button" data-view="players">Players</button>
+    <!-- The pages of an event, so hidden until one is open. -->
+    <div id="navPages" hidden>
+      <p class="navgroup" data-phase="config">Configuration</p>
+      <div class="navsub">
+        <button type="button" data-view="setup">Setup</button>
+        <button type="button" data-view="players">Players</button>
+      </div>
 
-    <p class="navgroup" data-phase="event">Event</p>
-    <button type="button" data-view="round">Run the round</button>
-    <button type="button" data-view="standings">Standings</button>
-    <button type="button" data-view="finals">Cut &amp; finals</button>
+      <p class="navgroup" data-phase="event">Event</p>
+      <div class="navsub">
+        <button type="button" data-view="round">Run the round</button>
+        <button type="button" data-view="standings">Standings</button>
+        <button type="button" data-view="finals">Cut &amp; finals</button>
+      </div>
 
-    <p class="navgroup">Extra</p>
-    <button type="button" data-view="backups">Backups &amp; print</button>
-    <button type="button" data-view="discord">Discord</button>
+      <p class="navgroup">Extra</p>
+      <div class="navsub">
+        <button type="button" data-view="backups">Backups &amp; print</button>
+        <button type="button" data-view="discord">Discord</button>
+      </div>
+    </div>
   </nav>
 
   <div class="navapp">

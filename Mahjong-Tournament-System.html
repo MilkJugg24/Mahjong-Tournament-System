@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1007  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1235  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2002  Seating and pairing engine.
-    RT:FILE store.js     line   2642  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4239  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5007  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5251  Printable pages.
-    RT:FILE discord.js   line   5571  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5887  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6085  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6540  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7136  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7262  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7729  The browser interface.
+    RT:FILE rational.js  line   1023  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1251  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2018  Seating and pairing engine.
+    RT:FILE store.js     line   2658  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4255  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5023  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5267  Printable pages.
+    RT:FILE discord.js   line   5587  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   5903  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6101  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6556  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7152  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7278  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7745  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -174,19 +174,21 @@ html.nav-open #sidenav { transform: none; visibility: visible; }
   #sidenav { transition: transform .2s ease, visibility .2s; }
 }
 
-nav.tabs { display: flex; flex-direction: column; gap: 2px; }
+nav.tabs, .navsub { display: flex; flex-direction: column; gap: 2px; }
+/* Set in from their heading, with a rule beside them, so a heading does not
+ * read as one more page. */
+.navsub { margin-left: 16px; padding-left: 6px; border-left: 1px solid var(--border-strong); }
 nav.tabs button, .navitem {
   appearance: none; border: 0; background: none; text-align: left;
   font: inherit; font-size: .94rem; color: var(--text);
   padding: 8px 12px; border-radius: 8px; cursor: pointer;
 }
-nav.tabs button:hover:not(:disabled), .navitem:hover { background: var(--surface-2); }
+nav.tabs button:hover, .navitem:hover { background: var(--surface-2); }
 nav.tabs button[aria-current="page"], .navitem[aria-current="page"],
 nav.tabs button[aria-current="page"]:hover, .navitem[aria-current="page"]:hover {
   background: var(--accent-soft); color: var(--jade); font-weight: 600;
   box-shadow: inset 3px 0 0 var(--accent);
 }
-nav.tabs button:disabled { opacity: .4; cursor: not-allowed; }
 
 .navgroup {
   display: flex; align-items: center; gap: 7px; margin: 14px 12px 4px;
@@ -503,17 +505,20 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .helppop-close:hover { border-color: var(--accent); color: var(--accent); }
 
 /* The help page: topic list beside the topic. */
-.helpwrap { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
-.helpnav {
+/* Help: the groups, the subjects in the chosen group, then the subject. */
+.helpwrap { display: grid; grid-template-columns: 140px 215px minmax(0, 1fr); gap: 14px; align-items: start; }
+.helpgroups, .helpnav {
   display: flex; flex-direction: column; gap: 2px;
   position: sticky; top: calc(var(--head) + 16px);
-  max-height: calc(100vh - var(--head) - 32px); overflow-y: auto;
 }
-.helpnav > * { flex: none; }  /* scroll, rather than squash the rows */
-.helpnav .navgroup { margin: 10px 11px 2px; }
-.helpnav .navgroup:first-child { margin-top: 0; }
-@media (min-width: 761px) and (pointer: fine) {
-  .helpnav .helpnav-item { min-height: 0; padding-top: 5px; padding-bottom: 5px; }
+.helpnav { padding-left: 14px; border-left: 1px solid var(--border-strong); }
+.helpgroup {
+  text-align: left; padding: 7px 12px; font-size: .9rem; font-weight: 600;
+  border: 0; border-radius: 8px; background: none; color: var(--muted); cursor: pointer;
+}
+.helpgroup:hover { background: var(--surface-2); }
+.helpgroup.on, .helpgroup.on:hover {
+  background: var(--accent-soft); color: var(--jade); box-shadow: inset 3px 0 0 var(--accent);
 }
 .helpnav-item {
   text-align: left; padding: 7px 10px; font-size: .9rem;
@@ -549,7 +554,9 @@ pre.helpcode {
 
 @media (max-width: 760px) {
   .helpwrap { grid-template-columns: 1fr; }
-  .helpnav { position: static; max-height: none; }
+  .helpgroups, .helpnav { position: static; }
+  .helpgroups { flex-direction: row; flex-wrap: wrap; }
+  .helpnav { padding-left: 6px; }
   .helptopic { scroll-margin-top: calc(var(--head) + 12px); }
 }
 
@@ -857,18 +864,27 @@ table.data tr.below-cut td { color: var(--muted); }
     <button type="button" data-view="home">Events</button>
     <div class="navevent" id="navEvent"></div>
 
-    <p class="navgroup" data-phase="config">Configuration</p>
-    <button type="button" data-view="setup">Setup</button>
-    <button type="button" data-view="players">Players</button>
+    <!-- The pages of an event, so hidden until one is open. -->
+    <div id="navPages" hidden>
+      <p class="navgroup" data-phase="config">Configuration</p>
+      <div class="navsub">
+        <button type="button" data-view="setup">Setup</button>
+        <button type="button" data-view="players">Players</button>
+      </div>
 
-    <p class="navgroup" data-phase="event">Event</p>
-    <button type="button" data-view="round">Run the round</button>
-    <button type="button" data-view="standings">Standings</button>
-    <button type="button" data-view="finals">Cut &amp; finals</button>
+      <p class="navgroup" data-phase="event">Event</p>
+      <div class="navsub">
+        <button type="button" data-view="round">Run the round</button>
+        <button type="button" data-view="standings">Standings</button>
+        <button type="button" data-view="finals">Cut &amp; finals</button>
+      </div>
 
-    <p class="navgroup">Extra</p>
-    <button type="button" data-view="backups">Backups &amp; print</button>
-    <button type="button" data-view="discord">Discord</button>
+      <p class="navgroup">Extra</p>
+      <div class="navsub">
+        <button type="button" data-view="backups">Backups &amp; print</button>
+        <button type="button" data-view="discord">Discord</button>
+      </div>
+    </div>
   </nav>
 
   <div class="navapp">
@@ -6669,7 +6685,7 @@ const FIELD_HELP = {
 };
 
 /* The help page, and the whole of the organiser's documentation: there is no
- * other copy. Topics are listed in this order, under their group's heading. */
+ * other copy. Topics are listed in this order, within their group. */
 const TOPICS = [
   {
     id: 'start',
@@ -7067,7 +7083,7 @@ const TOPICS = [
       <ol class="helplist">
         <li>In Discord, open the channel's settings: <b>Integrations</b>, then
           <b>Webhooks</b>, then <b>New Webhook</b>. Press <b>Copy Webhook URL</b>.</li>
-        <li>In this app, open <b>Discord</b> in the menu, paste it in and press
+        <li>In this app, open your tournament, then <b>Discord</b> in the menu. Paste it in and press
           <b>Save</b>.</li>
       </ol>
       <p>The posts then update by themselves as you draw rounds and enter scores. Each
@@ -7994,9 +8010,7 @@ function setView(view) {
 
 function render() {
   const has = hasTournament();
-  $$('nav.tabs button[data-view]').forEach((b) => {
-    if (b.dataset.view !== 'home') b.disabled = !has;
-  });
+  $('#navPages').hidden = !has;
   renderNavEvent();
   $('#eventName').textContent = has
     ? state.store.doc.name + (state.store.doc.mode === 'online' ? ' · online' : '')
@@ -9990,39 +10004,42 @@ async function loadTournaments() {
 /* ---------------------------------------------------------------- help */
 
 function renderHelp() {
-  // The list is long enough to scroll on its own, so keep its place.
-  const oldNav = $('#helpBody .helpnav');
-  const scrolled = oldNav ? oldNav.scrollTop : 0;
-  const nav = TOPICS.map((t, i) => (i === 0 || TOPICS[i - 1].group !== t.group
-    ? `<p class="navgroup">${esc(t.group)}</p>` : '')
-    + `<button class="helpnav-item${t.id === state.helpTopic ? ' on' : ''}" data-topic="${
-      esc(t.id)}">${esc(t.title)}</button>`).join('');
   const topic = TOPICS.find((t) => t.id === state.helpTopic) || TOPICS[0];
+  const groups = [...new Set(TOPICS.map((t) => t.group))];
+  const current = (is) => (is ? ' on" aria-current="true' : '');
 
   $('#helpBody').innerHTML = `
     <div class="helpwrap">
-      <nav class="helpnav" aria-label="Help topics">${nav}</nav>
+      <nav class="helpgroups" aria-label="Help sections">${groups.map((g) =>
+        `<button type="button" class="helpgroup${current(g === topic.group)}" data-group="${
+          esc(g)}">${esc(g)}</button>`).join('')}</nav>
+      <nav class="helpnav" aria-label="${esc(topic.group)}">${TOPICS
+        .filter((t) => t.group === topic.group).map((t) =>
+          `<button type="button" class="helpnav-item${current(t.id === topic.id)}" data-topic="${
+            esc(t.id)}">${esc(t.title)}</button>`).join('')}</nav>
       <article class="helptopic card">
         <h2>${esc(topic.title)}</h2>
         ${topic.body}
       </article>
     </div>`;
 
-  const list = $('#helpBody .helpnav');
-  list.scrollTop = scrolled;
-  // A link can open a topic whose place in the list is out of sight.
-  const at = $('#helpBody .helpnav-item.on').getBoundingClientRect();
-  const box = list.getBoundingClientRect();
-  if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
-  else if (at.top < box.top) list.scrollTop -= box.top - at.top;
-  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => openHelp(b.dataset.topic)));
+  // Drawing the page again drops the keyboard's place, so put it back.
+  $$('#helpBody .helpgroup').forEach((b) => b.addEventListener('click', () => {
+    state.helpTopic = TOPICS.find((t) => t.group === b.dataset.group).id;
+    setView('help');
+    $('#helpBody .helpgroup.on').focus({ preventScroll: true });
+  }));
+  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => {
+    openHelp(b.dataset.topic);
+    $('#helpBody .helpnav-item.on').focus({ preventScroll: true });
+  }));
 }
 
 /** Open the help page at one topic, from its list or from anywhere else. */
 function openHelp(id) {
   state.helpTopic = id;
   setView('help');
-  // On a phone the list sits above the topic, so go past it.
+  // On a phone the lists sit above the topic, so go past them.
   const topic = $('#helpBody .helptopic');
   if (window.matchMedia('(max-width: 760px)').matches) topic.scrollIntoView();
 }

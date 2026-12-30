@@ -57,9 +57,9 @@ only shows a licence it finds there) and what git and GitHub need there:
 `source/`. A new file goes in there too, wherever it belongs.
 
 The root README is the steps to download the program and little else. Keep it
-that short: anything about using the program goes in
-`docs/ORGANIZER_GUIDE.md`, and developer and agent material in
-`source/README.md`. Its small print sends agents here.
+that short. Everything about using the program, running an event and backups
+is in the program's own Help, `web/src/help.js`, and nowhere else. Developer and
+agent material goes in `source/README.md`. Its small print sends agents here.
 
 Paths in the docs under `source/` are written from that folder, and commands
 from the root of the repository.

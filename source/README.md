@@ -17,7 +17,6 @@ source/
 ├── docs/
 │   ├── CODE_MAP.md         where things are, by the question you arrived with
 │   ├── TECHNICAL.md        how it is built and why, and the tests
-│   ├── ORGANIZER_GUIDE.md  running an event, start to finish
 │   └── RULES.md            every scoring setting and the rule behind it
 ├── tools/
 │   └── prose-check.js      flags machine-sounding habits in the docs

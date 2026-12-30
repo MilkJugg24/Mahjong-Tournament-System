@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line    989  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1217  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   1984  Seating and pairing engine.
-    RT:FILE store.js     line   2624  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4221  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   4989  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5232  Printable pages.
-    RT:FILE discord.js   line   5552  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5868  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6066  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6521  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   6835  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   6961  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7428  The browser interface.
+    RT:FILE rational.js  line   1007  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1235  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2002  Seating and pairing engine.
+    RT:FILE store.js     line   2642  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4239  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5007  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5250  Printable pages.
+    RT:FILE discord.js   line   5570  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   5886  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6084  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6539  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7133  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7259  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7726  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -504,7 +504,17 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 
 /* The help page: topic list beside the topic. */
 .helpwrap { display: grid; grid-template-columns: 220px 1fr; gap: 16px; align-items: start; }
-.helpnav { display: flex; flex-direction: column; gap: 2px; position: sticky; top: 100px; }
+.helpnav {
+  display: flex; flex-direction: column; gap: 2px;
+  position: sticky; top: calc(var(--head) + 16px);
+  max-height: calc(100vh - var(--head) - 32px); overflow-y: auto;
+}
+.helpnav > * { flex: none; }  /* scroll, rather than squash the rows */
+.helpnav .navgroup { margin: 10px 11px 2px; }
+.helpnav .navgroup:first-child { margin-top: 0; }
+@media (min-width: 761px) and (pointer: fine) {
+  .helpnav .helpnav-item { min-height: 0; padding-top: 5px; padding-bottom: 5px; }
+}
 .helpnav-item {
   text-align: left; padding: 7px 10px; font-size: .9rem;
   border: 1px solid transparent; border-radius: 8px;
@@ -518,6 +528,13 @@ table.data.compact th, table.data.compact td { padding: 4px 8px; font-size: .88r
 .helptopic { line-height: 1.55; }
 .helptopic h2 { margin-top: 0; }
 .helptopic p { margin: 0 0 11px; }
+.helptopic h3 { margin: 18px 0 6px; font-size: 1rem; }
+.helptopic table.data { width: auto; min-width: 60%; margin-bottom: 11px; }
+/* A button that reads as a link: it goes to a help topic, not to a page. */
+.linkish {
+  appearance: none; border: 0; background: none; padding: 0; font: inherit;
+  color: var(--jade); text-decoration: underline; cursor: pointer;
+}
 .helptopic code {
   font-family: var(--mono); font-size: .86em;
   background: var(--surface-2); padding: 1px 4px; border-radius: 4px;
@@ -532,7 +549,8 @@ pre.helpcode {
 
 @media (max-width: 760px) {
   .helpwrap { grid-template-columns: 1fr; }
-  .helpnav { position: static; flex-direction: row; flex-wrap: wrap; }
+  .helpnav { position: static; max-height: none; }
+  .helptopic { scroll-margin-top: calc(var(--head) + 12px); }
 }
 
 /* The tutorial callout.
@@ -955,7 +973,8 @@ table.data tr.below-cut td { color: var(--muted); }
 <section class="view" id="view-backups">
   <h1>Backups &amp; print</h1>
   <p class="lede">Your results live in this browser while you work. Point the app at a folder and
-    they are written to disk too &mdash; that copy is the one that survives.</p>
+    they are written to disk too &mdash; that copy is the one that survives.
+    <button type="button" class="linkish" data-gohelp="backup-setup">How to set up backups</button></p>
   <div id="backupsBody"></div>
 </section>
 
@@ -970,9 +989,8 @@ table.data tr.below-cut td { color: var(--muted); }
 <!-- -------------------------------------------------------------- help -->
 <section class="view" id="view-help">
   <h1>Help</h1>
-  <p class="lede">How the app works, and what to do when something goes wrong. For a
-    guided run through a whole event with demo data, use the
-    <b>Tutorial</b> button at the top.</p>
+  <p class="lede">How to run an event with this program, set up backups, and what to do when
+    something goes wrong. For a guided run through a made-up event, choose <b>Tutorial</b> in the menu.</p>
   <div id="helpBody"></div>
 </section>
 
@@ -6524,7 +6542,7 @@ if (typeof window !== 'undefined') {
  *
  * Pure data, no DOM. Kept apart from ui.js so the wording can be checked by a
  * test -- every "?" in the markup has to resolve to a key in FIELD_HELP, and
- * every help topic has to be reachable.
+ * every link between topics has to lead to one.
  */
 (function () {
 'use strict';
@@ -6573,7 +6591,7 @@ const FIELD_HELP = {
 
   'sign-in': 'Tick people off as they arrive: the Here box, or type part of a name '
     + 'and press Enter when only one matches. When everyone who is coming is here, '
-    + '"Withdraw the ones not signed in" marks the rest withdrawn in one go, so they '
+    + '"Withdraw the ... not signed in" marks the rest withdrawn in one go, so they '
     + 'are left out of the draw. Clear sign-in starts again for another day.',
 
   'player-status': 'Withdrawn players keep the results they have already earned but '
@@ -6649,174 +6667,454 @@ const FIELD_HELP = {
     + 'to reproduce a particular seating, or need to re-draw and want a different one.',
 };
 
-/* The help page. Each topic is a heading and some paragraphs. */
+/* The help page, and the whole of the organiser's documentation: there is no
+ * other copy. Topics are listed in this order, under their group's heading. */
 const TOPICS = [
   {
     id: 'start',
-    title: 'Running an event, start to finish',
+    group: 'Start here',
+    title: 'Running an event',
     body: `
       <ol class="helplist">
-        <li><b>Create the tournament.</b> Name it, choose how many hanchan and how big
-          the cut is. The defaults are the ordinary ones.</li>
-        <li><b>Pick a backup folder</b> on the Backups &amp; print tab. Do this before
-          the players arrive, not after something has gone wrong.</li>
+        <li><b>Create the tournament</b> on the Events page. Name it, choose how many
+          hanchan and how big the cut is.</li>
+        <li><b>Check the rules</b> on the Setup page. The defaults are WRC 2025. You can
+          start from another published ruleset instead.</li>
+        <li><b>Choose a backup folder</b> on the Backups &amp; print page. Do this before
+          the players arrive. See
+          <button type="button" class="linkish" data-gohelp="backup-setup">setting up backups</button>.</li>
         <li><b>Add the players.</b> Paste the list in, one per line, with a comma
           before the club.</li>
-        <li><b>Draw the seating</b> for round one, and print the sheets.</li>
+        <li><b>Draw the seating</b> on the Run the round page, and print the sheets.</li>
         <li><b>Enter the scores</b> as the tables finish.</li>
         <li><b>Close the round</b>, then draw the next one.</li>
         <li><b>Make the cut</b> when the qualifying rounds are done, and play the
           finals.</li>
+        <li><b>Collect the results</b> from your backup folder, where they already
+          are.</li>
       </ol>
-      <p>There is nothing to undo at the end: every change has already been written to
-        the backup folder as it happened.</p>`,
+      <p>Never used it before? <b>Tutorial</b>, in the menu, plays through a small
+        made-up event and explains each step. <b>Test mode</b>, on the box where you
+        create a tournament, lets you practise on your own with made-up players.</p>`,
   },
   {
-    id: 'storage',
-    title: 'Where your tournament lives',
+    id: 'good-to-know',
+    group: 'Start here',
+    title: 'Good to know',
     body: `
-      <p>Your event is saved on this computer as you work. It survives closing the
-        lid, reloading the page and the browser crashing.</p>
-      <p>What it does not survive is moving. <b>Copying the program to another laptop
-        does not take the tournament with it.</b> Nor does emailing it to someone.</p>
-      <p>That is what the backup folder is for. The files written there are the real
-        record, and the one thing that makes your event portable and recoverable. If
-        this laptop dies mid-event, you open the file on another machine, load the
-        backup, and carry on from the last round.</p>
-      <p>Two things will wipe an unsaved event: running in a private window, and
-        "clear browsing data". Pick a backup folder and neither matters.</p>`,
-  },
-  {
-    id: 'backups',
-    title: 'Backups',
-    body: `
-      <p>Once you have chosen a folder, everything is written there as it happens --
-        you never have to remember to save.</p>
       <ul class="helplist">
-        <li><code>live/</code> &mdash; the full set of CSVs, rewritten after every
-          change.</li>
-        <li><code>log/</code> &mdash; append-only. <code>audit.csv</code> records every
-          action; <code>results_log.csv</code> every score ever entered, including ones
-          later corrected.</li>
-        <li><code>snapshots/</code> &mdash; a dated copy of everything each time a round
-          closes.</li>
-        <li><code>restore/tournament.json</code> &mdash; the restore point. This is the
-          file that puts the event back.</li>
-      </ul>
-      <p>Put that folder inside OneDrive, Google Drive or Dropbox and the sync app you
-        already have copies each round off the laptop. No account, no setup, no network
-        code in this app at all.</p>
-      <p>Choosing a folder needs Chrome or Edge. In Safari and Firefox the app asks you
-        to save a backup file by hand instead, and tells you when one is overdue.</p>`,
+        <li><b>It runs on one computer.</b> Use a laptop or desktop you can leave open
+          for the day. Score runners cannot enter results from their phones.</li>
+        <li><b>It needs no internet</b>, except to post to Discord. Nothing else leaves
+          your computer.</li>
+        <li><b>Choosing a backup folder needs Chrome or Edge.</b> In Safari and Firefox
+          you save a backup file by hand after each round. See
+          <button type="button" class="linkish" data-gohelp="backup-setup">setting up backups</button>.</li>
+        <li><b>Two events at once</b> are fine. They are listed on the Events page.</li>
+        <li><b>Closed the page by mistake?</b> Open the file again in the same browser.
+          Your event is still there.</li>
+        <li><b>To update</b>, download the file again. Your tournaments are kept in the
+          browser and the backup folder, not in the file.</li>
+        <li><b>Spot-check the results.</b> The scoring is tested against the rulebook's
+          own examples, but check the final scores of each round against the signed
+          sheets.</li>
+      </ul>`,
+  },
+  {
+    id: 'planning',
+    group: 'Before the day',
+    title: 'Equipment and staff',
+    body: `
+      <p>These figures are from the American Riichi Association's
+        <a href="https://arariichi.org/tournamentinabox" target="_blank" rel="noopener noreferrer">Tournament-in-a-Box</a>
+        guide.</p>
+      <div class="scroll"><table class="data">
+        <thead><tr><th>Item</th><th>How many</th></tr></thead>
+        <tbody>
+          <tr><td>Mahjong set, mat, compass</td><td>1 each per table, plus 1 spare</td></tr>
+          <tr><td>Table</td><td>1 per 4 players, about 6 ft &times; 6 ft of space</td></tr>
+          <tr><td>Chairs</td><td>4 to 6 per table</td></tr>
+          <tr><td>Report sheet</td><td>1 per table per round</td></tr>
+          <tr><td>Points reference sheet</td><td>1 per table, plus 10%</td></tr>
+          <tr><td>Pens</td><td>1 per 2 players</td></tr>
+          <tr><td>Water</td><td>2 bottles per player per day, plus 20%</td></tr>
+          <tr><td>Coffee</td><td>1 carafe per 12 players</td></tr>
+          <tr><td>First aid kit</td><td>1</td></tr>
+        </tbody></table></div>
+      <h3>Cost and time</h3>
+      <p>The ARA put this at about <b>$101.50 per person</b> in 2024 buying materials, or
+        <b>$78.50 per person</b> renting tables and chairs. Allow two months to prepare,
+        or six or more if you need a hotel. Hotels size rooms at about 10 ft &times;
+        10 ft per table.</p>
+      <h3>Staff</h3>
+      <p>The ARA suggests <b>1 organiser</b>, <b>1 judge per 8 tables</b> and <b>1
+        runner</b>, plus <b>3 sit-in players</b> to fill tables when the field is
+        uneven.</p>
+      <p>Add sit-ins to the roster with the role <b>Sit-in</b>. They are seated only when
+        there are enough of them to complete the last table. They never take a seat from
+        a ranked player and never appear in the standings. When a round needs fewer than
+        you have, the ones who have played least go in first.</p>
+      <h3>The night before</h3>
+      <p>Create the tournament, paste the roster and choose the backup folder. Then on
+        the day you only have to sign people in and draw the first round.</p>`,
+  },
+  {
+    id: 'schedule',
+    group: 'Before the day',
+    title: 'A sample day',
+    body: `
+      <p>The ARA's four-round schedule:</p>
+      <div class="scroll"><table class="data">
+        <thead><tr><th>Time</th><th></th></tr></thead>
+        <tbody>
+          <tr><td>08:30 to 09:15</td><td>Sign-in</td></tr>
+          <tr><td>09:15 to 09:30</td><td>Announcements</td></tr>
+          <tr><td>09:30</td><td>Hanchan 1</td></tr>
+          <tr><td>11:30</td><td>Hanchan 2</td></tr>
+          <tr><td>13:00</td><td>Lunch</td></tr>
+          <tr><td>14:30</td><td>Hanchan 3</td></tr>
+          <tr><td>16:30</td><td>Hanchan 4</td></tr>
+          <tr><td>18:00</td><td>Free play</td></tr>
+        </tbody></table></div>
+      <p>Hanchan are <b>90 minutes</b> with <b>no extra hands</b> once time is called.
+        Allow about 15 minutes to play out and report, and 15 minutes of break. Call the
+        time remaining at 30, 45, 60 and 75 minutes.</p>`,
+  },
+  {
+    id: 'sign-in',
+    group: 'On the day',
+    title: 'Signing players in',
+    body: `
+      <ol class="helplist">
+        <li>On the Players page, tick <b>Here</b> beside each person as they arrive. Or
+          type part of a name in the find box and press Enter once only one matches.</li>
+        <li>When everyone who is coming is here, press
+          <b>Withdraw the … not signed in</b>. It shows you the names first, then leaves them out of the draw.</li>
+        <li>Check the count above the roster. It says how many tables you have, how many
+          players sit out each round, and how many more would fill the last table.</li>
+      </ol>
+      <p>Withdraw people rather than deleting them. Deleting loses a player's history, and
+        is blocked once they have played.</p>
+      <p>On a second day, <b>Clear sign-in</b> starts again. If you prefer paper at the
+        door, print the sign-in sheet from the Backups &amp; print page.</p>`,
   },
   {
     id: 'seating',
-    title: 'How the draw works',
+    group: 'On the day',
+    title: 'Drawing and changing seats',
     body: `
-      <p>The draw tries, in order of importance, to avoid sitting the same two people
-        together twice, to even out how often each player sits East, to move people
-        between tables rather than leaving them in one corner all day, and to keep
-        club-mates apart in the early rounds.</p>
-      <p>With 100 players over 6 rounds it finds a draw where nobody meets the same
-        opponent twice, in about a fifth of a second.</p>
-      <p>Repeats are sometimes unavoidable -- 16 players over 6 rounds cannot avoid
-        them, and the app finds the best possible compromise rather than pretending
-        otherwise. Rounds are drawn one at a time, as a real event does, so an early
-        round can leave a later one with fewer options.</p>
-      <p>If the field is not a multiple of four, the players left over sit the round out
-        and the app rotates who that is, so the same people are not always waiting. A
-        sit-in player can fill a seat to make a table up to four without being ranked.</p>`,
-  },
-  {
-    id: 'scores',
-    title: 'Entering scores',
-    body: `
-      <p>Tap a table and type the four scores. The running total is checked against the
-        table total as you type, including any riichi sticks left on the table, and a
-        table that does not balance <b>cannot be saved</b>. That single check is what
-        stops a mistyped score reaching the standings.</p>
-      <p>Once three scores are in, the app offers the fourth, since it is the only value
-        that can balance.</p>
-      <p>Before you commit, you see the placements, the uma and the hanchan score each
-        player will get. Chombo and other penalties go in on the same sheet.</p>
-      <p>A saved table can be corrected while the round is open. Once the round is
-        closed it is locked -- reopen the round first. Every version is kept in
-        <code>results_log.csv</code>, so a correction never hides what was there
-        before.</p>`,
-  },
-  {
-    id: 'scoring',
-    title: 'How the scoring works',
-    body: `
-      <p>Under WRC 2025 a player's hanchan score is their points minus the goal,
-        divided by 1,000, plus the uma for their placement. With the usual settings a
-        table is zero-sum: the four hanchan scores add up to nothing.</p>
-      <p>When players tie, the uma for the places they share is pooled and split
-        between them, and the result is truncated to one decimal place without
-        rounding. That truncation is in the rules, and it is why a tied table can come
-        out a tenth or two away from zero. The app reproduces both of the worked
-        examples in the WRC Optional Rules exactly.</p>
-      <p>With the oka variant the goal is set above the starting points, so every player
-        pays in and the winner collects. The oka is added to the uma before the split,
-        which is the order the rulebook gives.</p>
-      <p>A chombo is a tournament penalty, not a payment at the table -- the points in
-        front of the players do not change.</p>`,
-  },
-  {
-    id: 'cut',
-    title: 'The cut and the finals',
-    body: `
-      <p>When the qualifying rounds are done, the Cut &amp; finals tab takes the top
-        players through. You choose how many go through, how many hanchan they play,
-        and what they start with: nothing, their full qualifying score, or half of it.</p>
-      <p>Only players still in the event go through. A withdrawn player keeps their
-        qualifying place but is passed over, and the next player takes their seat.</p>
-      <p>If a finalist withdraws once the finals have started, the next final still
-        draws: a sit-in takes their seat, or else the best-placed player who missed
-        the cut, playing unranked.</p>
-      <p>If two players are level across the cut line, the app <b>stops and asks you</b>
-        rather than picking one. Breaking that tie is a tournament decision, and the
-        rules put it in your hands.</p>
-      <p>Everyone who did not make the cut is seated at free-play tables beside each
-        final, unless you untick that on the Cut &amp; finals tab. Those tables are
-        printed and posted like any other, but never scored.</p>
-      <p>A cut can be undone if you made it too early, and the qualifying standings are
-        kept separately from the finals throughout.</p>`,
+      <p>Open <b>Run the round</b> and press <b>Draw the seating</b>. In order of
+        importance, the draw tries to:</p>
+      <ol class="helplist">
+        <li>avoid sitting the same two people together twice;</li>
+        <li>even out how often each player sits East;</li>
+        <li>move people between tables;</li>
+        <li>keep club-mates apart in the early rounds.</li>
+      </ol>
+      <p>The round page shows how many pairings repeat and the worst seat-wind gap. If you
+        do not like the draw, <b>Redraw seating</b> tries again, until the first score is
+        entered. With 100 players over 6 rounds nobody needs to meet the same opponent
+        twice. A small field cannot always avoid it: 16 players over 6 rounds will have
+        some repeats, and the draw keeps them as few as it can.</p>
+      <p>If the field is not a multiple of four, some players sit out. Nobody sits out
+        twice before everybody has sat out once. For a very large field, the <b>ARA
+        wheel</b> option is instant, though the normal draw is better.</p>
+      <h3>Changing seats after the draw</h3>
+      <p><b>Change seats</b>, on the round page, moves people without redrawing:</p>
+      <ul class="helplist">
+        <li><b>Two seated players</b> swap seats.</li>
+        <li><b>Someone sitting out</b> takes a seat, and the player they replace sits out
+          on the same bye score.</li>
+        <li><b>Someone not in this round</b> takes a seat: a late arrival, or a sit-in for
+          a no-show. The player they replace leaves the round with no score. If your rules
+          penalise a missed hanchan, add the penalty on the Cut &amp; finals page.</li>
+      </ul>
+      <p>Nobody else moves, and a player whose table already has a score stays put. If the
+        seating and report sheets are already out, print them again.</p>`,
   },
   {
     id: 'printing',
-    title: 'Paperwork',
+    group: 'On the day',
+    title: 'Printing',
     body: `
-      <p>Everything printable comes off the Backups &amp; print tab, and opens in a new
-        window ready for the browser's own print dialog.</p>
+      <p>Everything prints from the Backups &amp; print page, and the seating and report
+        sheets from the round page too. Each opens in a new window, ready for your
+        browser's print dialog.</p>
       <ul class="helplist">
-        <li><b>Seating lists</b> -- who is at which table, by table and by name.</li>
-        <li><b>Report sheets</b> -- one per table, with the riichi-stick row and
-          signature lines, matching the ARA Tournament-in-a-Box paperwork.</li>
-        <li><b>Table numbers</b> -- big enough to read across a hall.</li>
-        <li><b>Sign-in sheet</b> -- for the door.</li>
-        <li><b>Standings</b> -- current, qualifying or finals.</li>
+        <li><b>Seating lists</b>: one by table and one by player. Put the by-player list
+          where people queue.</li>
+        <li><b>Report sheets</b>: one per table, with the seat winds, the riichi-stick
+          row, the required total, and lines for the players and referee to sign.</li>
+        <li><b>Table numbers</b>: big enough to read across a hall. Print them once, at
+          the start.</li>
+        <li><b>Sign-in sheet</b>: for the door.</li>
+        <li><b>Standings</b>: overall, qualifying or finals.</li>
+      </ul>`,
+  },
+  {
+    id: 'clock',
+    group: 'On the day',
+    title: 'Clock and room display',
+    body: `
+      <p>Press <b>Start</b> on the round page when play begins. The clock runs for the
+        <i>Minutes per hanchan</i> set on the Setup page. <b>Pause</b> and <b>Resume</b>
+        lose nothing. It turns amber with fifteen minutes left. At zero, the hand in play
+        finishes and no new one starts. Closing the round stops it.</p>
+      <h3>Showing it to the room</h3>
+      <ol class="helplist">
+        <li>Press <b>Open the room display</b> on the round page. It opens in a new
+          tab.</li>
+        <li>Drag that tab onto the projector or big screen and make it full screen.</li>
+        <li>Choose what it shows from the round page, or from the faint &#9662; at the top
+          of the display.</li>
+      </ol>
+      <ul class="helplist">
+        <li><b>Seating</b>: every table with its four players in seat order. Subs are
+          tagged, and players sitting out are listed underneath.</li>
+        <li><b>Standings</b>: with a line at the cut.</li>
+        <li><b>Clock only</b>: as large as it will go.</li>
+      </ul>
+      <p>The disc beside the time empties as the round runs down, and its marks are the
+        30, 45, 60 and 75 minute calls. The text sizes itself to the screen and keeps up
+        with your changes, so leave the main tab open.</p>`,
+  },
+  {
+    id: 'scores',
+    group: 'On the day',
+    title: 'Entering scores',
+    body: `
+      <p>The players fill in the paper sheet and a referee signs it. Then:</p>
+      <ol class="helplist">
+        <li>Tap the table and type the four final scores. Once three are in, the app
+          offers the fourth.</li>
+        <li>Enter any riichi sticks left on the table. They count towards the total.</li>
+        <li>Add any chombo or penalties under <b>Chombo and penalties</b>.</li>
+        <li>Check the placements and scores shown, then press <b>Save scores</b>.</li>
+        <li>Once a judge has checked the sheet, press <b>Mark verified</b>.</li>
+      </ol>
+      <p>A table that does not add up <b>cannot be saved</b> by mistake, and the message
+        says how far out it is. If the signed sheet really says that, <b>Record as
+        signed</b> saves it anyway. It asks you to confirm, and the table is marked.</p>
+      <p>Each table shows a tile that says where it stands: face down is still <i>to
+        play</i>, face up is <i>entered</i>, and ticked is <i>verified</i>.</p>`,
+  },
+  {
+    id: 'closing',
+    group: 'On the day',
+    title: 'Closing and correcting',
+    body: `
+      <p><b>Close this round</b> locks the scores, takes a dated backup and lets you draw
+        the next hanchan. If a table has no result, the button says so and asks you to
+        confirm.</p>
+      <h3>Correcting a score</h3>
+      <ul class="helplist">
+        <li><b>While the round is open</b>, tap the table and type it again.</li>
+        <li><b>After it has closed</b>, press <b>Correct</b> beside the round in the round
+          list, tap the table and say why. This works even after later rounds are seated,
+          and nobody's seat changes.</li>
+        <li><b>After the cut</b>, qualifying tables cannot be corrected, because it could
+          change who should have gone through. Undo the cut first, which is possible until
+          a final is seated.</li>
+      </ul>
+      <p>The log always keeps the original scores beside the new ones. <b>Reopen</b> is
+        there for anything else, as long as no later round has been seated.</p>`,
+  },
+  {
+    id: 'cut',
+    group: 'On the day',
+    title: 'The cut and the finals',
+    body: `
+      <ol class="helplist">
+        <li>When the qualifying rounds are done, open <b>Cut &amp; finals</b>.</li>
+        <li>Set how many go through and how many final hanchan they play.</li>
+        <li>Choose what they start with: <b>zero</b> (the ARA format), their <b>full</b>
+          qualifying score, or <b>half</b> of it.</li>
+        <li>Make the cut, then draw the finals from the round page as usual.</li>
+      </ol>
+      <p>A single final table takes ranks 1 to 4. With more tables the seeds are spread,
+        and later finals are re-paired. A cut made too early can be undone until a final
+        is seated.</p>
+      <h3>If the cut line is tied</h3>
+      <p>The app <b>stops and tells you who is level</b> rather than picking one. WRC
+        breaks ties by most firsts, then fewest fourths, then best single hanchan, then a
+        coin toss. The app does all but the toss. Give the winner of the toss a higher
+        <b>Tiebreak</b> number on the Players page, then make the cut again.</p>
+      <h3>Withdrawals</h3>
+      <p>A withdrawn player keeps their qualifying place but is passed over, and the next
+        player goes through. If a finalist withdraws once the finals have started, mark
+        them <b>Withdrawn</b> and draw the next final. A sit-in takes the seat, or else
+        the best-placed player who missed the cut, playing unranked. Use <b>Change
+        seats</b> to put someone else there.</p>
+      <h3>Free play for everyone else</h3>
+      <p>Everyone who missed the cut is seated at free-play tables beside each final. These
+        are printed and posted like any other table but never scored, and the final does
+        not wait for them. Untick the box on the Cut &amp; finals page to seat the
+        finalists only. You can also draw a whole round with its phase set to <b>Free
+        play</b>.</p>
+      <h3>Reading the standings</h3>
+      <p><b>Qualifying</b> and <b>Finals</b> show each stage alone. <b>Overall</b> is how
+        the event finished: the finalists in their finals order, then everyone else by
+        qualifying score. The printout, the CSV and Discord all use Overall. A star means
+        two players are still level.</p>`,
+  },
+  {
+    id: 'backup-setup',
+    group: 'Backups',
+    title: 'Setting up backups',
+    body: `
+      <p>Do this <b>before your event</b>. It is the one setup step that protects you if
+        the laptop fails.</p>
+      <h3>In Chrome or Edge</h3>
+      <ol class="helplist">
+        <li>Make a folder for your event. Inside OneDrive, Google Drive or Dropbox is best:
+          each round is then copied off the laptop by itself.</li>
+        <li>Open your tournament, then <b>Backups &amp; print</b> in the menu.</li>
+        <li>Choose that folder, and allow the browser to save to it when it asks.</li>
+      </ol>
+      <p>That is all. Every change is written there as it happens, and a dated copy is
+        kept each time a round closes. Press <b>Take a snapshot now</b> before anything
+        risky, such as changing a scoring setting mid-event.</p>
+      <h3>In Safari or Firefox</h3>
+      <p>These browsers cannot write to a folder. Press <b>Save a restore point</b> on the
+        Backups &amp; print page after each round, and keep the file somewhere off the
+        laptop. The app tells you when one is overdue.</p>
+      <h3>If a notice says backups are paused</h3>
+      <p>After a restart the browser forgets its permission to write to the folder. Press
+        <b>Reconnect</b> in the notice and allow it. The app then writes everything it
+        missed. Your work is safe in the browser meanwhile.</p>
+      <p>A red notice means a backup failed, usually because the disk is full or the
+        folder is read-only. It stays until that is fixed.</p>`,
+  },
+  {
+    id: 'restore',
+    group: 'Backups',
+    title: 'Restoring or moving',
+    body: `
+      <p>Do this if the laptop dies, or to carry on from another computer.</p>
+      <ol class="helplist">
+        <li>Open <code>Mahjong-Tournament-System.html</code> on the other computer.</li>
+        <li>On the <b>Events</b> page, find <b>Load a backup</b>.</li>
+        <li>Pick <code>tournament.json</code> from the <code>restore</code> folder inside
+          your backup folder, or the restore point you saved by hand.</li>
+      </ol>
+      <p>You are back at the last backup. Choose the backup folder again on this computer
+        before you carry on.</p>
+      <p>If the event is already in this browser, the app shows when each copy was last
+        changed and asks before replacing it. Take care if it says the copy here is
+        <b>newer</b>: loading the backup would lose what was done since.</p>
+      <p>Do not run the same event on two computers at once. They will not merge.</p>`,
+  },
+  {
+    id: 'storage',
+    group: 'Backups',
+    title: 'Where it is saved',
+    body: `
+      <p>Your event is saved in this browser, on this computer, as you work. It survives
+        closing the lid, reloading the page and the browser crashing.</p>
+      <p><b>Copying the program to another laptop does not take the tournament with
+        it.</b> Only the backup does that.</p>
+      <p>Two things lose an event that has no backup: working in a private window, and
+        clearing your browsing data.</p>`,
+  },
+  {
+    id: 'backups',
+    group: 'Backups',
+    title: 'What the folder holds',
+    body: `
+      <ul class="helplist">
+        <li><code>live/</code>: the full set of CSVs, rewritten after every change and
+          safe to open mid-event. <code>ara_sheet.csv</code> is one row per player and one
+          column per round, for the ARA spreadsheet. <code>results.csv</code> has a
+          <code>table_total_check</code> column, so the arithmetic can be checked
+          elsewhere.</li>
+        <li><code>log/</code>: only ever added to. <code>audit.csv</code> records every
+          action with its time. <code>results_log.csv</code> records every score ever
+          entered, corrections included, and is the one to trust if anything else looks
+          wrong.</li>
+        <li><code>snapshots/</code>: a dated copy of everything from each time a round
+          closed.</li>
+        <li><code>restore/tournament.json</code>: the file that puts the event back.</li>
+      </ul>`,
+  },
+  {
+    id: 'scoring',
+    group: 'More',
+    title: 'How the scoring works',
+    body: `
+      <p>Under <a href="https://www.worldriichi.org/wrc-rules" target="_blank" rel="noopener noreferrer">WRC 2025</a>
+        a player's hanchan score is their points minus the goal, divided by 1,000, plus
+        the uma for their placement. With the usual settings the four scores at a table
+        add up to zero.</p>
+      <p>When players tie, the uma for the places they share is pooled and split between
+        them, then cut to one decimal place without rounding. That is in the rules, and it
+        is why a tied table can come out a tenth or two away from zero. The app reproduces
+        both worked examples in the WRC Optional Rules exactly.</p>
+      <p>With the oka variant the goal is set above the starting points, so every player
+        pays in and the winner collects. The oka is added to the uma before the split.</p>
+      <p>A chombo takes points off the player's tournament score, 30 under WRC. It does not
+        change the points on the table, and there is no mangan payment.</p>`,
+  },
+  {
+    id: 'discord',
+    group: 'More',
+    title: 'Posting to Discord',
+    body: `
+      <p>The app can keep one pairings post and one standings post up to date in a Discord
+        channel, so players can find their table on their phones.</p>
+      <ol class="helplist">
+        <li>In Discord, open the channel's settings: <b>Integrations</b>, then
+          <b>Webhooks</b>, then <b>New Webhook</b>. Press <b>Copy Webhook URL</b>.</li>
+        <li>In this app, open <b>Discord</b> in the menu, paste it in and press
+          <b>Save</b>.</li>
+      </ol>
+      <p>The posts then update by themselves as you draw rounds and enter scores. Each
+        update edits the same two messages. <b>Post now</b> sends both straight away. Every
+        event has its own two posts, so a new event never overwrites the last one's.</p>
+      <ul class="helplist">
+        <li><b>Players' names leave this computer</b> when you post. Make sure your players
+          are happy with that.</li>
+        <li><b>The webhook URL is a password</b> for that channel. It is kept in this
+          browser only, never in your backups, so a new laptop needs it pasted again.</li>
+        <li><b>It can only post.</b> It cannot read messages or see your members.</li>
+        <li><b>Test tournaments post too</b>, labelled as a test, so you can rehearse.</li>
       </ul>`,
   },
   {
     id: 'trouble',
-    title: 'When something goes wrong',
+    group: 'More',
+    title: 'If something goes wrong',
     body: `
-      <p><b>A score was entered wrong.</b> Tap the table and correct it while the round
-        is open. If the round is closed, press <b>Correct</b> beside it in the round
-        list, even if later rounds are already seated, and give the reason. The
-        original entry stays in the log.</p>
-      <p><b>Someone has to leave mid-event.</b> Set them to withdrawn on the Players
-        tab. They keep the results they earned and drop out of future draws. Do not
-        delete a player who has played.</p>
-      <p><b>The draw looks wrong.</b> Re-draw the round -- that is allowed until a score
-        has been entered. After that, seats are fixed, because the results already refer
-        to them.</p>
-      <p><b>The laptop died.</b> Open the file on another computer, go to Backups &amp;
-        print, and load <code>restore/tournament.json</code> from your folder. You are
-        back at the last saved state.</p>
-      <p><b>The app says it cannot save.</b> You are almost certainly in a private
-        window. Open the file in a normal window, and keep backups either way.</p>`,
+      <p><b>A score was entered wrong.</b> Tap the table and correct it. If the round is
+        closed, press <b>Correct</b> beside it in the round list.</p>
+      <p><b>Someone has to leave.</b> Set them to <b>Withdrawn</b> on the Players page.
+        They keep their results and drop out of future draws.</p>
+      <p><b>Someone has not turned up.</b> Use <b>Change seats</b> on the round page to put
+        a sit-in or a late arrival in their place.</p>
+      <p><b>The draw looks wrong.</b> Redraw it, which is allowed until a score has been
+        entered.</p>
+      <p><b>The laptop died.</b> Open the file on another computer, go to the Events page
+        and use <b>Load a backup</b>. See <button type="button" class="linkish" data-gohelp="restore">the steps</button>.</p>
+      <p><b>The app says it cannot save.</b> You are probably in a private window. Open the
+        file in a normal one.</p>
+      <p><b>Backups are paused.</b> Press <b>Reconnect</b> in the notice at the top of the
+        page.</p>`,
+  },
+  {
+    id: 'credits',
+    group: 'More',
+    title: 'Credits',
+    body: `
+      <ul class="helplist">
+        <li><b>Rules and worked examples</b>:
+          <a href="https://www.worldriichi.org/wrc-rules" target="_blank" rel="noopener noreferrer">World Riichi Championship Rules 2025</a>
+          and the WRC Optional Rules extension.</li>
+        <li><b>Format, paperwork and the pairing model</b>: the
+          <a href="https://arariichi.org/tournamentinabox" target="_blank" rel="noopener noreferrer">ARA Tournament-in-a-Box</a>
+          guide and its pairing tool.</li>
+        <li><b>The characters on the tiles</b>: FluffyStuff's
+          <a href="https://github.com/FluffyStuff/riichi-mahjong-tiles" target="_blank" rel="noopener noreferrer">riichi-mahjong-tiles</a>,
+          in the public domain.</li>
+      </ul>`,
   },
 ];
 
@@ -7795,7 +8093,8 @@ function renderHome() {
   <div class="card">
     <h2>Load a backup</h2>
     <p class="small muted">Open a <span class="mono">tournament.json</span> restore point from a
-      backup folder. This is how you move an event to another laptop, or recover one.</p>
+      backup folder. This is how you move an event to another laptop, or recover one.
+      <button type="button" class="linkish" data-gohelp="restore">Step by step</button></p>
     <div class="btnrow">
       <input type="file" id="restoreFile" accept=".json,application/json" style="max-width:22em">
     </div>
@@ -9688,9 +9987,13 @@ async function loadTournaments() {
 /* ---------------------------------------------------------------- help */
 
 function renderHelp() {
-  const nav = TOPICS.map((t) => `<button class="helpnav-item${
-    t.id === state.helpTopic ? ' on' : ''}" data-topic="${esc(t.id)}">${esc(t.title)}</button>`)
-    .join('');
+  // The list is long enough to scroll on its own, so keep its place.
+  const oldNav = $('#helpBody .helpnav');
+  const scrolled = oldNav ? oldNav.scrollTop : 0;
+  const nav = TOPICS.map((t, i) => (i === 0 || TOPICS[i - 1].group !== t.group
+    ? `<p class="navgroup">${esc(t.group)}</p>` : '')
+    + `<button class="helpnav-item${t.id === state.helpTopic ? ' on' : ''}" data-topic="${
+      esc(t.id)}">${esc(t.title)}</button>`).join('');
   const topic = TOPICS.find((t) => t.id === state.helpTopic) || TOPICS[0];
 
   $('#helpBody').innerHTML = `
@@ -9702,10 +10005,23 @@ function renderHelp() {
       </article>
     </div>`;
 
-  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => {
-    state.helpTopic = b.dataset.topic;
-    renderHelp();
-  }));
+  const list = $('#helpBody .helpnav');
+  list.scrollTop = scrolled;
+  // A link can open a topic whose place in the list is out of sight.
+  const at = $('#helpBody .helpnav-item.on').getBoundingClientRect();
+  const box = list.getBoundingClientRect();
+  if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
+  else if (at.top < box.top) list.scrollTop -= box.top - at.top;
+  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => openHelp(b.dataset.topic)));
+}
+
+/** Open the help page at one topic, from its list or from anywhere else. */
+function openHelp(id) {
+  state.helpTopic = id;
+  setView('help');
+  // On a phone the list sits above the topic, so go past it.
+  const topic = $('#helpBody .helptopic');
+  if (window.matchMedia('(max-width: 760px)').matches) topic.scrollIntoView();
 }
 
 /* The "?" bubbles. One delegated listener, so markup rendered later still
@@ -10440,6 +10756,10 @@ async function init() {
   }));
 
   initFieldHelp();
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-gohelp]');
+    if (link) openHelp(link.dataset.gohelp);
+  });
 
   // The round clock, here and on the room display, moves once a second.
   setInterval(tickClocks, 1000);

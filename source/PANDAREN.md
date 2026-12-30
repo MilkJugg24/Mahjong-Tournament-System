@@ -5,29 +5,6 @@
 Subscribe to each one. Fix what fails, deal with any comments, and merge it when
 its checks pass.
 
-## Keep the PR count down
-
-Every PR costs about 5,000 tokens before any code is written: the description,
-arming a watch, polling checks, the merge. That is the same whether the change
-is one line or a thousand.
-
-Group related work into one PR. Several features I asked for in one sitting can
-land together. Split only when the parts are genuinely unrelated or one needs to
-ship before the other.
-
-## Filter every API call
-
-`gh api ... --jq '...'` to pull out the lines you need. One unfiltered
-check-runs response is about 4,700 tokens; filtered it is about 70. The same
-goes for job logs, which run to 12,000 tokens whole.
-
-## Verify once, not twice
-
-The test suite runs locally in about 13 seconds. Run it, and trust CI to
-confirm. Do not sit watching a green run re-prove what you just proved, unless
-the change is one CI can catch and local tests cannot: the browser test and the
-cross-platform legs.
-
 ## The built page is committed, and must not go stale
 
 `Mahjong-Tournament-System.html` at the root is what people download — there

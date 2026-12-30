@@ -38,35 +38,6 @@ test('escaping keeps player names out of the markup', () => {
 
 /* ---------------------------------------------------------------- views */
 
-test('the report sheet states the uma and the required total', () => {
-  const s = store();
-  s.generateRound();
-  const html = printPage(s, 'scoresheets');
-  assert.match(html, /\+15 \/ \+5 \/ -5 \/ -15/);
-  assert.match(html, /120,000/);
-  assert.match(html, /Riichi sticks left/);
-  assert.match(html, /Referee signature/);
-});
-
-test('the report sheet shows oka when configured', () => {
-  const s = store();
-  s.update({ rules: { startingPoints: 25000, goalPoints: 30000 } });
-  s.generateRound();
-  const html = printPage(s, 'scoresheets');
-  assert.match(html, /oka 20P/);
-  assert.match(html, /100,000/);
-});
-
-test('one report sheet per table', () => {
-  const s = store(12); // 3 tables
-  s.generateRound();
-  const html = printPage(s, 'scoresheets');
-  // Count the table headings, not the words "report sheet" -- the page title
-  // says "report sheets" and would be counted too.
-  assert.equal((html.match(/<h2>Table /g) || []).length, 3);
-  for (const n of [1, 2, 3]) assert.match(html, new RegExp(`<h2>Table ${n}</h2>`));
-});
-
 test('seating lists by table and by player', () => {
   const s = store();
   s.generateRound();
@@ -145,18 +116,8 @@ function finalWithFreePlay(rest = 'free') {
   return { s, final: s.generateRound({ phase: 'final' }) };
 }
 
-test('free-play tables get no report sheet', () => {
-  const { s, final } = finalWithFreePlay();
-  const html = printPage(s, 'scoresheets', { roundId: final.id });
-  assert.equal((html.match(/<h2>Table \d+<\/h2>/g) || []).length, 1,
-    'only the final table has anything to report');
-});
-
-test('side tables get a report sheet, marked as one', () => {
+test('the printed seating marks side tables, and the standings carry the total', () => {
   const { s, final } = finalWithFreePlay('scored');
-  const html = printPage(s, 'scoresheets', { roundId: final.id });
-  assert.equal((html.match(/<h2>Table \d+ &mdash; side table<\/h2>/g) || []).length, 2);
-  assert.equal((html.match(/<h2>Table \d+<\/h2>/g) || []).length, 1);
   assert.match(printPage(s, 'seating', { roundId: final.id }), /2 \(side table\)/);
   assert.match(printPage(s, 'standings'), /Total \+\/&minus;/);
 });

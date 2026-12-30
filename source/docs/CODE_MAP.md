@@ -92,6 +92,7 @@ RT:FILE scoring.js
 | The colours, and why the text is not white | `style.css`, at the top; the room display's in `display.js` |
 | Who has signed in, and withdrawing the rest | `store.js` → `withdrawAbsent()` |
 | The printable sheets | `printing.js` |
+| The score strips PDF | `strips.js` |
 | Help topics and the "?" text | `help.js` — plain data, no DOM |
 | The guided tutorial | `tutorial.js` — the steps and the engine |
 | How the one file is assembled | `build.js` |

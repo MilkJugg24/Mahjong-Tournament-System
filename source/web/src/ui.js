@@ -17,6 +17,7 @@ const {
   parsePlayerCsv, downloadFile, slug, stamp, backupNotice, restoreConflict,
 } = window.RT.backup;
 const { Persistence } = window.RT.persist;
+const { PER_PAGE, stripsFor, stripsPdf } = window.RT.strips;
 const { printPage, openPrintWindow, carryFont } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
@@ -1132,7 +1133,7 @@ function renderRound() {
       <h2 style="margin:0">Tables</h2>
       <span class="spacer"></span>
       <button class="ghost" data-print="seating">Print seating</button>
-      <button class="ghost" data-print="scoresheets">Print report sheets</button>
+      <button class="ghost" data-strips="round">Score strips (PDF)</button>
       ${reported === 0 ? '<button class="ghost" id="reseatBtn">Redraw seating</button>' : ''}
     </div>
     <p class="small muted" style="margin-top:0">Type the four scores at each table and press
@@ -1177,6 +1178,7 @@ function renderRound() {
   ${renderRoundHistory(rounds)}`;
 
   attachEntryCards(rnd, typing);
+  attachStrips();
   $$('[data-print]').forEach((b) => b.addEventListener('click', () =>
     guard(() => openPrintWindow(
       printPage(state.store, b.dataset.print, { roundId: rnd.id }), state.store.doc.name))));
@@ -1204,7 +1206,7 @@ function renderRound() {
     mv.addEventListener('click', () => guard(() => {
       state.round = state.store.swapSeats(rnd.id, num($('#mvA').value), num($('#mvB').value));
       render();
-      toast('Seats changed. Reprint the seating and report sheets if they are already out.');
+      toast('Seats changed. Reprint the seating and score strips if they are already out.');
     }));
   }
 
@@ -2344,6 +2346,25 @@ function renderFinals() {
   }));
 }
 
+/** The buttons that save score strips: for the open round, or the last one. */
+function attachStrips() {
+  $$('[data-strips]').forEach((b) => b.addEventListener('click', () => guard(async () => {
+    const rounds = state.store.listRounds();
+    const chosen = b.dataset.strips === 'blank' ? null
+      : state.store.openRound() || rounds[rounds.length - 1];
+    const round = chosen && state.store.getRound(chosen.id);
+    const strips = stripsFor(state.store.doc, round);
+    b.disabled = true;
+    try {
+      downloadFile(`score-strips-${slug(state.store.doc.name)}-${
+        round ? slug(round.label) : 'blank'}.pdf`, await stripsPdf(strips));
+    } finally { b.disabled = false; }
+    const pages = strips.length / PER_PAGE;
+    toast(`Saved to your downloads: ${pages} page${pages === 1 ? '' : 's'}, ${PER_PAGE} strips to a page. `
+      + 'Print at actual size, and cut along the dashed lines.', 'ok', 9000);
+  })));
+}
+
 /* ------------------------------------------------------------- backups */
 
 function renderBackups() {
@@ -2421,10 +2442,16 @@ function renderBackups() {
     <h2>Print</h2>
     <div class="btnrow">
       <button class="ghost" data-print2="seating">Seating</button>
-      <button class="ghost" data-print2="scoresheets">Table report sheets</button>
       <button class="ghost" data-print2="standings">Standings</button>
       <button class="ghost" data-print2="signin">Sign-in sheet</button>
       <button class="ghost" data-print2="tablecards">Table numbers</button>
+    </div>
+    <h3>Score strips</h3>
+    <p class="small muted">A PDF for the players to write their scores on: six strips to a letter
+      page, to cut apart. With names, or blank to photocopy.</p>
+    <div class="btnrow">
+      <button class="ghost" data-strips="round"${state.store.listRounds().length ? '' : ' disabled'}>Strips for this round (PDF)</button>
+      <button class="ghost" data-strips="blank">Blank strips (PDF)</button>
     </div>
   </div>`;
 
@@ -2476,6 +2503,7 @@ function renderBackups() {
 
   $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
     guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
+  attachStrips();
   $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
     guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
 }

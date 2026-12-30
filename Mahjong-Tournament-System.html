@@ -10,24 +10,25 @@
 
   WHAT IS IN HERE
 
-    This page is the whole program: 14 source files inlined in the order
+    This page is the whole program: 15 source files inlined in the order
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1139  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1367  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2134  Seating and pairing engine.
-    RT:FILE store.js     line   2774  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4398  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5188  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5436  Printable pages.
-    RT:FILE discord.js   line   5775  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6096  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6294  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6730  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7784  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7910  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8379  The browser interface.
+    RT:FILE rational.js  line   1140  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1368  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2135  Seating and pairing engine.
+    RT:FILE store.js     line   2775  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4399  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5189  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5437  Printable pages.
+    RT:FILE strips.js    line   5722  Score strips: a PDF of paper slips, six to a letter page, to cu...
+    RT:FILE discord.js   line   5968  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6289  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6487  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6923  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7990  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   8116  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8585  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -5438,8 +5439,8 @@ if (typeof window !== 'undefined') {
 /* Printable pages.
  *
  * A port of mahjong/printing.py. In-person events run on paper: a seating list
- * for the door, a report sheet per table for the players to fill in and a
- * referee to sign, table numbers to stand on the tables, and a sign-in sheet.
+ * for the door, table numbers to stand on the tables, and a sign-in sheet. The
+ * slips the players write their scores on are a PDF: see strips.js.
  *
  * These are plain HTML pages styled for A4 and Letter, opened in a new window
  * so the browser's own print dialog does the rest.
@@ -5451,7 +5452,7 @@ if (typeof window !== 'undefined') {
 const _scoring = (typeof require === 'function') ? require('./scoring.js') : window.RT.scoring;
 const { SEAT_WINDS, SEAT_WIND_NAMES, ScoreRules } = _scoring;
 
-const PRINT_KINDS = ['seating', 'scoresheets', 'standings', 'signin', 'tablecards'];
+const PRINT_KINDS = ['seating', 'standings', 'signin', 'tablecards'];
 
 const CSS = `
 :root { color-scheme: light; }
@@ -5475,11 +5476,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   page-break-after: always; break-after: page; }
 .tablenum .n { font-size: 150pt; font-weight: 800; line-height: .9; }
 .tablenum .label { font-size: 16pt; letter-spacing: .3em; text-transform: uppercase; color: #444; }
-.meta { display: flex; gap: 10mm; flex-wrap: wrap; font-size: 10pt; margin-bottom: 4mm; }
-.meta div { border-bottom: 1px solid #999; min-width: 42mm; padding-bottom: 1mm; }
 .rules { font-size: 9pt; color: #444; border-top: 1px solid #ccc; padding-top: 2mm; margin-top: 2mm; }
-.sign { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; font-size: 9.5pt; }
-.sign div { border-top: 1px solid #333; padding-top: 1.5mm; }
 .toolbar { position: fixed; top: 8px; right: 8px; }
 .toolbar button {
   font: inherit; padding: 6px 14px; border: 1px solid #333; background: #fff;
@@ -5521,18 +5518,6 @@ function header(tournament, subtitle) {
   if (venue) bits.push(esc(venue));
   bits.push(`generated ${when}`);
   return `<h1>${esc(tournament.name)}</h1><p class="sub">${bits.join(' &middot; ')}</p>`;
-}
-
-function rulesLine(rules, tournament) {
-  const label = (tournament.config || {}).rulesetLabel || '';
-  const parts = [
-    `start ${commas(rules.startingPoints)}`,
-    `return ${commas(rules.goalPoints)}`,
-    `uma ${rules.uma.map((u) => signed(u.toString())).join(' / ')}`,
-  ];
-  if (!rules.oka.isZero) parts.push(`oka ${rules.oka.toString()}P`);
-  parts.push(`table must total ${commas(rules.tableTotal)}`);
-  return `<p class="rules">${esc(label)} &mdash; ${parts.join(' &middot; ')}</p>`;
 }
 
 /* --------------------------------------------------------------- seating */
@@ -5588,38 +5573,6 @@ function seatingPage(tournament, round) {
     + '</div><div class="sheet">'
     + header(tournament, `${esc(round.label)} &mdash; seating`)
     + byName + '</div>';
-}
-
-/* ---------------------------------------------------------- score sheets */
-
-function scoreSheet(tournament, rules, round, table) {
-  const rows = table.seats.map((seat) => '<tr>'
-    + `<td class="wind">${esc(SEAT_WINDS[seat.seatIndex] ?? '?')}</td>`
-    + `<td>${esc(seat.name || '')}</td>`
-    + '<td class="fill"></td><td class="fill"></td><td class="fill"></td>'
-    + '</tr>').join('');
-  const lobby = table.lobby ? `<div>Lobby: ${esc(table.lobby)}</div>` : '';
-
-  return '<div class="sheet">'
-    + header(tournament, `${esc(round.label)} &mdash; report sheet`)
-    + `<h2>Table ${table.tableNumber}${table.side ? ' &mdash; side table' : ''}</h2>`
-    + `<div class="meta"><div>Round: ${esc(round.label)}</div>`
-    + '<div>Start time:</div><div>End time:</div>' + lobby + '</div>'
-    + '<table><thead><tr><th>Seat</th><th>Player</th><th>Final points</th>'
-    + '<th>Place</th><th>Signature</th></tr></thead><tbody>'
-    + rows
-    + '</tbody><tfoot>'
-    + '<tr><td colspan="2"><strong>Riichi sticks left on the table</strong>'
-    + ' (&times; 1,000)</td><td class="fill"></td><td colspan="2"></td></tr>'
-    + `<tr><td colspan="2"><strong>Total (must be ${commas(rules.tableTotal)})`
-    + '</strong></td><td class="fill"></td><td colspan="2"></td></tr>'
-    + '<tr><td colspan="2">Chombo / penalties</td>'
-    + '<td class="fill" colspan="3"></td></tr>'
-    + '</tfoot></table>'
-    + '<div class="sign"><div>Players agree the scores above</div>'
-    + '<div>Referee signature</div></div>'
-    + rulesLine(rules, tournament)
-    + '</div>';
 }
 
 /* ------------------------------------------------------------- standings */
@@ -5726,13 +5679,7 @@ function printPage(store, kind, { roundId = null, scope = 'overall' } = {}) {
     : roundId;
   const round = store.getRound(chosenId);
 
-  if (kind === 'seating') {
-    return shell(`${tournament.name} seating`, seatingPage(tournament, round));
-  }
-  // Free-play tables have nothing to report, so they get no sheet.
-  return shell(`${tournament.name} report sheets`,
-    round.tables.filter((t) => !t.freePlay)
-      .map((t) => scoreSheet(tournament, rules, round, t)).join(''));
+  return shell(`${tournament.name} seating`, seatingPage(tournament, round));
 }
 
 /** Open a printable page in a new window. */
@@ -5766,6 +5713,252 @@ if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined') {
   window.RT = window.RT || {};
   window.RT.printing = API;
+}
+}());
+
+</script>
+<script>
+/* ======================================================================
+ * RT:FILE strips.js
+ * ====================================================================== */
+/* Score strips: a PDF of paper slips, six to a letter page, to cut and hand out.
+ *
+ * One strip per table, for the players to write their points on. Filled in with
+ * the seating of a round, or blank to photocopy.
+ *
+ * It is a file rather than a page to print from, so there is no pop-up to be
+ * blocked and nothing for a browser to rescale. Each page is drawn on a canvas,
+ * which can show any name the computer has letters for, and wrapped in the
+ * smallest PDF that will hold it. The top of this file is plain data and bytes
+ * and runs anywhere; the drawing needs a browser.
+ */
+(function () {
+'use strict';
+
+/* eslint-disable no-undef */
+const _scoring = (typeof require === 'function') ? require('./scoring.js') : window.RT.scoring;
+const { SEAT_WINDS, SEAT_WIND_NAMES, ScoreRules } = _scoring;
+
+/* US Letter, in points, of which there are 72 to an inch. */
+const PAGE = { width: 612, height: 792 };
+const PER_PAGE = 6;
+const STRIP = PAGE.height / PER_PAGE;
+const MARGIN = 32;
+
+const commas = (n) => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+
+/**
+ * What goes on each strip. With a round, one per scored table and blanks to fill
+ * the last page, as spares. Without one, a page of blanks.
+ */
+function stripsFor(tournament, round = null) {
+  const rules = ScoreRules.fromJSON(tournament.rules);
+  const strip = (table) => ({
+    event: tournament.name,
+    round: round ? round.label : '',
+    table: table ? String(table.tableNumber) : '',
+    side: Boolean(table && table.side),
+    seats: SEAT_WINDS.map((w, i) => ({
+      wind: SEAT_WIND_NAMES[w],
+      name: ((table && table.seats.find((s) => s.seatIndex === i)) || {}).name || '',
+    })),
+    total: commas(rules.tableTotal),
+    // Riichi has sticks to leave on the table; Chinese Official does not.
+    sticks: rules.scoringModel !== 'table_points',
+  });
+  const strips = round ? round.tables.filter((t) => !t.freePlay).map(strip) : [];
+  do strips.push(strip(null)); while (strips.length % PER_PAGE);
+  // Only as spares: not a page of nothing but blanks after a full one.
+  if (round && strips.length > PER_PAGE && strips.slice(-PER_PAGE).every((s) => !s.table)) {
+    strips.length -= PER_PAGE;
+  }
+  return strips;
+}
+
+/**
+ * A PDF with one image to a page, each filling it.
+ * @param images  { width, height, filter, color, bytes }, the bytes packed as `filter` says
+ */
+function pdfOf(images) {
+  const encoder = new TextEncoder();
+  const parts = [];
+  const offsets = [];
+  let length = 0;
+  const put = (x) => {
+    const bytes = typeof x === 'string' ? encoder.encode(x) : x;
+    parts.push(bytes);
+    length += bytes.length;
+  };
+  const object = (n, head, stream = null) => {
+    offsets[n] = length;
+    put(`${n} 0 obj\n`);
+    if (stream === null) put(`<< ${head} >>\n`);
+    else {
+      put(`<< ${head} /Length ${stream.length} >>\nstream\n`);
+      put(stream);
+      put('\nendstream\n');
+    }
+    put('endobj\n');
+  };
+
+  put('%PDF-1.4\n');
+  put(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])); // says the file is not plain text
+  const first = 3; // each page takes three objects: the page, its drawing, its image
+  object(1, '/Type /Catalog /Pages 2 0 R /ViewerPreferences << /PrintScaling /None >>');
+  object(2, `/Type /Pages /Count ${images.length} /Kids [${
+    images.map((_, i) => `${first + i * 3} 0 R`).join(' ')}]`);
+  images.forEach((im, i) => {
+    const n = first + i * 3;
+    object(n, `/Type /Page /Parent 2 0 R /MediaBox [0 0 ${PAGE.width} ${PAGE.height}] `
+      + `/Contents ${n + 1} 0 R /Resources << /XObject << /P ${n + 2} 0 R >> >>`);
+    object(n + 1, '', encoder.encode(`q ${PAGE.width} 0 0 ${PAGE.height} 0 0 cm /P Do Q`));
+    object(n + 2, `/Type /XObject /Subtype /Image /Width ${im.width} /Height ${im.height} `
+      + `/ColorSpace /${im.color} /BitsPerComponent 8 /Filter /${im.filter}`, im.bytes);
+  });
+  const start = length;
+  const count = offsets.length;
+  put(`xref\n0 ${count}\n0000000000 65535 f \n`);
+  for (let n = 1; n < count; n += 1) put(`${String(offsets[n]).padStart(10, '0')} 00000 n \n`);
+  put(`trailer\n<< /Size ${count} /Root 1 0 R >>\nstartxref\n${start}\n%%EOF\n`);
+
+  const out = new Uint8Array(length);
+  let at = 0;
+  for (const p of parts) { out.set(p, at); at += p.length; }
+  return out;
+}
+
+/* --------------------------------------------------------------- drawing */
+
+const FONT = '"IBM Plex Sans", "Segoe UI", Helvetica, Arial, sans-serif';
+
+/** One strip, with its top left corner at (0, top). */
+function drawStrip(ctx, s, top) {
+  const left = MARGIN;
+  const right = PAGE.width - MARGIN;
+  const write = (text, x, y, { size = 9, weight = 400, align = 'left', max = undefined } = {}) => {
+    ctx.font = `${weight} ${size}px ${FONT}`;
+    ctx.textAlign = align;
+    ctx.fillText(text, x, y, max);
+    return ctx.measureText(text).width;
+  };
+  const line = (x1, y1, x2, y2, w = 0.6) => {
+    ctx.lineWidth = w;
+    ctx.beginPath();
+    ctx.moveTo(x1, y1);
+    ctx.lineTo(x2, y2);
+    ctx.stroke();
+  };
+
+  // Which table, round and event, and what it has to add up to. All on one line:
+  // at six to a page, the height is for the boxes that are written in.
+  const y = top + 26;
+  let x = left + write('Table', left, y, { size: 13, weight: 700 }) + 5;
+  if (s.table) x += write(s.table, x, y, { size: 13, weight: 700 });
+  else { line(x, y + 2, x + 34, y + 2); x += 34; }
+  if (s.side) x += 5 + write('side table', x + 5, y, { size: 8 });
+  x += 14;
+  if (s.round) x += Math.min(110, write(s.round, x, y, { size: 10, weight: 500, max: 110 }));
+  else {
+    x += write('Round', x, y, { size: 10, weight: 500 }) + 4;
+    line(x, y + 2, x + 40, y + 2);
+    x += 40;
+  }
+  let r = right - write(`must total ${s.total}`, right, y, { size: 9, weight: 600, align: 'right' }) - 14;
+  if (s.sticks) {
+    r -= write('\u00d7 1,000', r, y, { size: 8.5, align: 'right' }) + 4;
+    ctx.lineWidth = 0.8;
+    ctx.strokeRect(r - 28, y - 11, 28, 14);
+    r -= 33;
+    r -= write('Riichi sticks left', r, y, { size: 8.5, align: 'right' }) + 14;
+  }
+  if (r - x > 50) write(s.event, x + 14, y, { size: 8.5, max: r - x - 14 });
+
+  // The four seats.
+  const cols = [[left, 'Seat'], [left + 44, 'Player'], [left + 222, 'Final points'],
+    [left + 338, 'Chombo / penalty'], [left + 424, 'Signature']];
+  const head = top + 32;
+  const row = 19.2;
+  const body = head + 9;
+  cols.forEach(([cx, name]) => write(name, cx + 5, head + 6.7, { size: 6.5, weight: 600 }));
+  s.seats.forEach((seat, i) => {
+    const base = body + i * row + 13.5;
+    write(seat.wind, left + 5, base, { size: 9.5, weight: 600 });
+    write(seat.name, left + 49, base, { size: 10.5, max: 168 });
+  });
+  const foot = body + 4 * row;
+  ctx.lineWidth = 0.8;
+  ctx.strokeRect(left, head, right - left, foot - head);
+  for (let i = 0; i < 4; i += 1) line(left, body + i * row, right, body + i * row);
+  cols.slice(1).forEach(([cx]) => line(cx, head, cx, foot));
+  ctx.lineWidth = 1.6; // the one box that has to be filled in
+  ctx.strokeRect(cols[2][0], body, cols[3][0] - cols[2][0], foot - body);
+}
+
+/** A page of strips, on a canvas at `dpi`. */
+function drawPage(canvas, strips, dpi) {
+  const scale = dpi / 72;
+  canvas.width = Math.round(PAGE.width * scale);
+  canvas.height = Math.round(PAGE.height * scale);
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
+  ctx.fillStyle = '#fff';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.scale(scale, scale);
+  ctx.fillStyle = '#000';
+  ctx.strokeStyle = '#000';
+  strips.forEach((s, i) => drawStrip(ctx, s, i * STRIP));
+  // Where to cut. Every strip is the same height, so a stack cuts together.
+  ctx.strokeStyle = '#888';
+  ctx.lineWidth = 0.7;
+  ctx.setLineDash([5, 4]);
+  for (let i = 1; i < PER_PAGE; i += 1) {
+    ctx.beginPath();
+    ctx.moveTo(0, i * STRIP);
+    ctx.lineTo(PAGE.width, i * STRIP);
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  return ctx;
+}
+
+/** The canvas as an image a PDF can hold: grey and lossless, or a JPEG if it must be. */
+async function packed(canvas, ctx) {
+  const { width, height } = canvas;
+  if (typeof CompressionStream === 'function') {
+    const { data } = ctx.getImageData(0, 0, width, height);
+    const grey = new Uint8Array(width * height);
+    for (let i = 0; i < grey.length; i += 1) grey[i] = data[i * 4]; // it is all grey already
+    const stream = new Blob([grey]).stream().pipeThrough(new CompressionStream('deflate'));
+    const bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+    return { width, height, filter: 'FlateDecode', color: 'DeviceGray', bytes };
+  }
+  const blob = await new Promise((done) => { canvas.toBlob(done, 'image/jpeg', 0.92); });
+  return {
+    width, height, filter: 'DCTDecode', color: 'DeviceRGB',
+    bytes: new Uint8Array(await blob.arrayBuffer()),
+  };
+}
+
+/** The strips as a PDF, ready to save. */
+async function stripsPdf(strips, { dpi = 300 } = {}) {
+  // Asked for by the words themselves, so that the right parts of the font load.
+  const words = strips.flatMap((s) => [s.event, s.round, ...s.seats.map((x) => x.name)]).join('');
+  await Promise.all([400, 500, 600, 700].map((w) => document.fonts.load(`${w} 12px "IBM Plex Sans"`,
+    `${words}Table 0123456789`))).catch(() => { /* another font will do */ });
+  const canvas = document.createElement('canvas');
+  const images = [];
+  for (let i = 0; i < strips.length; i += PER_PAGE) {
+    const ctx = drawPage(canvas, strips.slice(i, i + PER_PAGE), dpi);
+    images.push(await packed(canvas, ctx));
+  }
+  return new Blob([pdfOf(images)], { type: 'application/pdf' });
+}
+
+const API = { PAGE, PER_PAGE, stripsFor, pdfOf, stripsPdf };
+
+if (typeof module !== 'undefined' && module.exports) module.exports = API;
+if (typeof window !== 'undefined') {
+  window.RT = window.RT || {};
+  window.RT.strips = API;
 }
 }());
 
@@ -6955,7 +7148,8 @@ Player 02, Club B</pre></li>
       <ol class="helplist">
         <li>Open the <b>Run the round</b> page.</li>
         <li>Press <b>Draw the seating</b>.</li>
-        <li>Print the seating list for the wall, and a report sheet for each table.</li>
+        <li>Print the seating list for the wall, and
+          the score strips, one for each table.</li>
       </ol>
       <p>The program tries not to seat the same people together twice, and shares out who
         starts as East.</p>
@@ -6969,7 +7163,7 @@ Player 02, Club B</pre></li>
     body: `
       <ol class="helplist">
         <li>On the <b>Run the round</b> page, find the table and type its four scores from the
-          report sheet.</li>
+          players' strip.</li>
         <li>Press <b>&#10003;</b> to save them, or <b>&#10005;</b> to clear them.</li>
       </ol>
       <p>The program adds up the table for you. Four players who start on 30,000 must finish
@@ -7328,7 +7522,7 @@ tournament score = hanchan scores - penalties</pre>
       <p>Use the last one for a late arrival, or a sit-in covering a no-show. If your rules
         penalise a missed hanchan, add it under ${see('penalties', 'Penalties')}.</p>
       <p>Players at a table that already has a score cannot be moved. Print the seating and
-        report sheets again after a change.</p>`,
+        score strips again after a change.</p>`,
   },
   {
     id: 'scores',
@@ -7503,7 +7697,7 @@ tournament score = hanchan scores - penalties</pre>
         page. It can be changed between finals.</p>
       ${table(['Choice', 'What happens'], [
     ['Plays on at side tables, scored', 'The default. Scores are entered as usual, and add to each player\'s Total +/&minus;.'],
-    ['Plays on at side tables, not scored', 'They are seated and printed, with no report sheets or scores.'],
+    ['Plays on at side tables, not scored', 'They are seated and printed, with no strips or scores.'],
     ['Is not seated', 'Only the finalists play.'],
   ])}
       <h3>What the scores count towards</h3>
@@ -7610,13 +7804,25 @@ tournament score = hanchan scores - penalties</pre>
     group: 'Backups and printing',
     title: 'Printing',
     body: `
-      <p>Print from the <b>Backups &amp; print</b> page. Seating and report sheets are on the
-        round page too, and standings on the Standings page. Each opens in a new window with a
+      <h3>Score strips</h3>
+      <p>The slips players write their scores on come as a PDF, six to a US letter page
+        (8.5 &times; 11 inches).</p>
+      <ol class="helplist">
+        <li>Press <b>Score strips (PDF)</b> on the round page. It is saved to your
+          downloads.</li>
+        <li>Open it and print at <b>actual size</b>, or 100%.</li>
+        <li>Cut straight across along the dashed lines. Every strip is the same height, so you can cut a
+          stack at once.</li>
+      </ol>
+      <p>Each strip has the table, the round and the four names. Any left over on the last page
+        are blank spares. <b>Blank strips (PDF)</b>, on the Backups &amp; print page, is one page
+        to photocopy.</p>
+      <h3>Everything else</h3>
+      <p>Print the rest from the <b>Backups &amp; print</b> page. Each opens in a new window with a
         <b>Print</b> button.</p>
       ${table(['Sheet', 'Contents'], [
-    ['Seating', 'A list by table and a list by player.'],
-    ['Table report sheets', 'One per table, with seat winds, riichi sticks, the required total and signature lines.'],
-    ['Standings', 'The current standings.'],
+    ['Seating', 'A list by table and a list by player. Also on the round page.'],
+    ['Standings', 'The current standings. Also on the Standings page.'],
     ['Sign-in sheet', 'The roster, to tick off at the door.'],
     ['Table numbers', 'Large numbers to stand on the tables.'],
   ])}
@@ -8053,8 +8259,8 @@ Player 02, Club B</pre>
         draw with no repeat opponents at all, in about a fifth of a second.</p>
       <p>You can re-draw as often as you like <b>until a score is entered</b>. After
         that the seats are fixed, because the results already refer to them.</p>
-      <p>This is the point where you would print the seating lists and a report sheet
-        for each table.</p>`,
+      <p>This is the point where you would print the seating lists and the
+        score strips, one for each table.</p>`,
     run: ({ store }) => { store.generateRound({ phase: 'qualifying', seed: 1001 }); },
   },
   {
@@ -8397,6 +8603,7 @@ const {
   parsePlayerCsv, downloadFile, slug, stamp, backupNotice, restoreConflict,
 } = window.RT.backup;
 const { Persistence } = window.RT.persist;
+const { PER_PAGE, stripsFor, stripsPdf } = window.RT.strips;
 const { printPage, openPrintWindow, carryFont } = window.RT.printing;
 const {
   clockReading, formatClock, clockNote, clockHtml, displayBody, displayShell, fitToScreen,
@@ -9512,7 +9719,7 @@ function renderRound() {
       <h2 style="margin:0">Tables</h2>
       <span class="spacer"></span>
       <button class="ghost" data-print="seating">Print seating</button>
-      <button class="ghost" data-print="scoresheets">Print report sheets</button>
+      <button class="ghost" data-strips="round">Score strips (PDF)</button>
       ${reported === 0 ? '<button class="ghost" id="reseatBtn">Redraw seating</button>' : ''}
     </div>
     <p class="small muted" style="margin-top:0">Type the four scores at each table and press
@@ -9557,6 +9764,7 @@ function renderRound() {
   ${renderRoundHistory(rounds)}`;
 
   attachEntryCards(rnd, typing);
+  attachStrips();
   $$('[data-print]').forEach((b) => b.addEventListener('click', () =>
     guard(() => openPrintWindow(
       printPage(state.store, b.dataset.print, { roundId: rnd.id }), state.store.doc.name))));
@@ -9584,7 +9792,7 @@ function renderRound() {
     mv.addEventListener('click', () => guard(() => {
       state.round = state.store.swapSeats(rnd.id, num($('#mvA').value), num($('#mvB').value));
       render();
-      toast('Seats changed. Reprint the seating and report sheets if they are already out.');
+      toast('Seats changed. Reprint the seating and score strips if they are already out.');
     }));
   }
 
@@ -10724,6 +10932,25 @@ function renderFinals() {
   }));
 }
 
+/** The buttons that save score strips: for the open round, or the last one. */
+function attachStrips() {
+  $$('[data-strips]').forEach((b) => b.addEventListener('click', () => guard(async () => {
+    const rounds = state.store.listRounds();
+    const chosen = b.dataset.strips === 'blank' ? null
+      : state.store.openRound() || rounds[rounds.length - 1];
+    const round = chosen && state.store.getRound(chosen.id);
+    const strips = stripsFor(state.store.doc, round);
+    b.disabled = true;
+    try {
+      downloadFile(`score-strips-${slug(state.store.doc.name)}-${
+        round ? slug(round.label) : 'blank'}.pdf`, await stripsPdf(strips));
+    } finally { b.disabled = false; }
+    const pages = strips.length / PER_PAGE;
+    toast(`Saved to your downloads: ${pages} page${pages === 1 ? '' : 's'}, ${PER_PAGE} strips to a page. `
+      + 'Print at actual size, and cut along the dashed lines.', 'ok', 9000);
+  })));
+}
+
 /* ------------------------------------------------------------- backups */
 
 function renderBackups() {
@@ -10801,10 +11028,16 @@ function renderBackups() {
     <h2>Print</h2>
     <div class="btnrow">
       <button class="ghost" data-print2="seating">Seating</button>
-      <button class="ghost" data-print2="scoresheets">Table report sheets</button>
       <button class="ghost" data-print2="standings">Standings</button>
       <button class="ghost" data-print2="signin">Sign-in sheet</button>
       <button class="ghost" data-print2="tablecards">Table numbers</button>
+    </div>
+    <h3>Score strips</h3>
+    <p class="small muted">A PDF for the players to write their scores on: six strips to a letter
+      page, to cut apart. With names, or blank to photocopy.</p>
+    <div class="btnrow">
+      <button class="ghost" data-strips="round"${state.store.listRounds().length ? '' : ' disabled'}>Strips for this round (PDF)</button>
+      <button class="ghost" data-strips="blank">Blank strips (PDF)</button>
     </div>
   </div>`;
 
@@ -10856,6 +11089,7 @@ function renderBackups() {
 
   $$('[data-csv]').forEach((b) => b.addEventListener('click', () =>
     guard(() => backups.downloadCsv(state.store, b.dataset.csv))));
+  attachStrips();
   $$('[data-print2]').forEach((b) => b.addEventListener('click', () =>
     guard(() => openPrintWindow(printPage(state.store, b.dataset.print2), t.name))));
 }

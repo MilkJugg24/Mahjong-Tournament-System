@@ -142,8 +142,8 @@ Player 02, Club B</pre>
         draw with no repeat opponents at all, in about a fifth of a second.</p>
       <p>You can re-draw as often as you like <b>until a score is entered</b>. After
         that the seats are fixed, because the results already refer to them.</p>
-      <p>This is the point where you would print the seating lists and a report sheet
-        for each table.</p>`,
+      <p>This is the point where you would print the seating lists and the
+        score strips, one for each table.</p>`,
     run: ({ store }) => { store.generateRound({ phase: 'qualifying', seed: 1001 }); },
   },
   {

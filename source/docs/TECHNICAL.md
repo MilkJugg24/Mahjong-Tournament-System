@@ -28,6 +28,7 @@ web/
 │   ├── backup.js     CSV generation, the backup folder, restore points
 │   ├── persist.js    the IndexedDB working copy
 │   ├── printing.js   printable pages
+│   ├── strips.js     the score strips, as a PDF
 │   ├── discord.js    posting pairings and standings to a Discord webhook
 │   ├── look.js       the drawings: mahjong tiles
 │   ├── display.js    the round clock, and the room display for a projector
@@ -245,7 +246,8 @@ suite is skipped and everything else runs, in under ten seconds.
 | `seating.test.js` | pairing quality, the provable minimum, wind balance, byes, locked seats, determinism |
 | `store.test.js` | tournament operations and every guard an organiser relies on |
 | `backup.test.js` | CSV generation, the frozen column headers, restore points, roster import |
-| `printing.test.js` | the five printable views, escaping |
+| `printing.test.js` | the four printable views, escaping |
+| `strips.test.js` | what goes on the score strips, and that the PDF is well formed |
 | `help.test.js` | help content, and that every `?` in the markup resolves to wording |
 | `docs.test.js` | that the docs' pointers into the code are still true, and the built page's index is accurate |
 | `tutorial.test.js` | the whole walkthrough driven headlessly, and Prev/Next round-tripping |

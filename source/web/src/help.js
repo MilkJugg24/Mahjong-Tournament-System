@@ -224,7 +224,8 @@ Player 02, Club B</pre></li>
       <ol class="helplist">
         <li>Open the <b>Run the round</b> page.</li>
         <li>Press <b>Draw the seating</b>.</li>
-        <li>Print the seating list for the wall, and a report sheet for each table.</li>
+        <li>Print the seating list for the wall, and
+          the score strips, one for each table.</li>
       </ol>
       <p>The program tries not to seat the same people together twice, and shares out who
         starts as East.</p>
@@ -238,7 +239,7 @@ Player 02, Club B</pre></li>
     body: `
       <ol class="helplist">
         <li>On the <b>Run the round</b> page, find the table and type its four scores from the
-          report sheet.</li>
+          players' strip.</li>
         <li>Press <b>&#10003;</b> to save them, or <b>&#10005;</b> to clear them.</li>
       </ol>
       <p>The program adds up the table for you. Four players who start on 30,000 must finish
@@ -597,7 +598,7 @@ tournament score = hanchan scores - penalties</pre>
       <p>Use the last one for a late arrival, or a sit-in covering a no-show. If your rules
         penalise a missed hanchan, add it under ${see('penalties', 'Penalties')}.</p>
       <p>Players at a table that already has a score cannot be moved. Print the seating and
-        report sheets again after a change.</p>`,
+        score strips again after a change.</p>`,
   },
   {
     id: 'scores',
@@ -772,7 +773,7 @@ tournament score = hanchan scores - penalties</pre>
         page. It can be changed between finals.</p>
       ${table(['Choice', 'What happens'], [
     ['Plays on at side tables, scored', 'The default. Scores are entered as usual, and add to each player\'s Total +/&minus;.'],
-    ['Plays on at side tables, not scored', 'They are seated and printed, with no report sheets or scores.'],
+    ['Plays on at side tables, not scored', 'They are seated and printed, with no strips or scores.'],
     ['Is not seated', 'Only the finalists play.'],
   ])}
       <h3>What the scores count towards</h3>
@@ -879,13 +880,25 @@ tournament score = hanchan scores - penalties</pre>
     group: 'Backups and printing',
     title: 'Printing',
     body: `
-      <p>Print from the <b>Backups &amp; print</b> page. Seating and report sheets are on the
-        round page too, and standings on the Standings page. Each opens in a new window with a
+      <h3>Score strips</h3>
+      <p>The slips players write their scores on come as a PDF, six to a US letter page
+        (8.5 &times; 11 inches).</p>
+      <ol class="helplist">
+        <li>Press <b>Score strips (PDF)</b> on the round page. It is saved to your
+          downloads.</li>
+        <li>Open it and print at <b>actual size</b>, or 100%.</li>
+        <li>Cut straight across along the dashed lines. Every strip is the same height, so you can cut a
+          stack at once.</li>
+      </ol>
+      <p>Each strip has the table, the round and the four names. Any left over on the last page
+        are blank spares. <b>Blank strips (PDF)</b>, on the Backups &amp; print page, is one page
+        to photocopy.</p>
+      <h3>Everything else</h3>
+      <p>Print the rest from the <b>Backups &amp; print</b> page. Each opens in a new window with a
         <b>Print</b> button.</p>
       ${table(['Sheet', 'Contents'], [
-    ['Seating', 'A list by table and a list by player.'],
-    ['Table report sheets', 'One per table, with seat winds, riichi sticks, the required total and signature lines.'],
-    ['Standings', 'The current standings.'],
+    ['Seating', 'A list by table and a list by player. Also on the round page.'],
+    ['Standings', 'The current standings. Also on the Standings page.'],
     ['Sign-in sheet', 'The roster, to tick off at the door.'],
     ['Table numbers', 'Large numbers to stand on the tables.'],
   ])}

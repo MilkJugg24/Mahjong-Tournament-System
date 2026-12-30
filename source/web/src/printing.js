@@ -1,8 +1,8 @@
 /* Printable pages.
  *
  * A port of mahjong/printing.py. In-person events run on paper: a seating list
- * for the door, a report sheet per table for the players to fill in and a
- * referee to sign, table numbers to stand on the tables, and a sign-in sheet.
+ * for the door, table numbers to stand on the tables, and a sign-in sheet. The
+ * slips the players write their scores on are a PDF: see strips.js.
  *
  * These are plain HTML pages styled for A4 and Letter, opened in a new window
  * so the browser's own print dialog does the rest.
@@ -14,7 +14,7 @@
 const _scoring = (typeof require === 'function') ? require('./scoring.js') : window.RT.scoring;
 const { SEAT_WINDS, SEAT_WIND_NAMES, ScoreRules } = _scoring;
 
-const PRINT_KINDS = ['seating', 'scoresheets', 'standings', 'signin', 'tablecards'];
+const PRINT_KINDS = ['seating', 'standings', 'signin', 'tablecards'];
 
 const CSS = `
 :root { color-scheme: light; }
@@ -38,11 +38,7 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
   page-break-after: always; break-after: page; }
 .tablenum .n { font-size: 150pt; font-weight: 800; line-height: .9; }
 .tablenum .label { font-size: 16pt; letter-spacing: .3em; text-transform: uppercase; color: #444; }
-.meta { display: flex; gap: 10mm; flex-wrap: wrap; font-size: 10pt; margin-bottom: 4mm; }
-.meta div { border-bottom: 1px solid #999; min-width: 42mm; padding-bottom: 1mm; }
 .rules { font-size: 9pt; color: #444; border-top: 1px solid #ccc; padding-top: 2mm; margin-top: 2mm; }
-.sign { margin-top: 4mm; display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; font-size: 9.5pt; }
-.sign div { border-top: 1px solid #333; padding-top: 1.5mm; }
 .toolbar { position: fixed; top: 8px; right: 8px; }
 .toolbar button {
   font: inherit; padding: 6px 14px; border: 1px solid #333; background: #fff;
@@ -84,18 +80,6 @@ function header(tournament, subtitle) {
   if (venue) bits.push(esc(venue));
   bits.push(`generated ${when}`);
   return `<h1>${esc(tournament.name)}</h1><p class="sub">${bits.join(' &middot; ')}</p>`;
-}
-
-function rulesLine(rules, tournament) {
-  const label = (tournament.config || {}).rulesetLabel || '';
-  const parts = [
-    `start ${commas(rules.startingPoints)}`,
-    `return ${commas(rules.goalPoints)}`,
-    `uma ${rules.uma.map((u) => signed(u.toString())).join(' / ')}`,
-  ];
-  if (!rules.oka.isZero) parts.push(`oka ${rules.oka.toString()}P`);
-  parts.push(`table must total ${commas(rules.tableTotal)}`);
-  return `<p class="rules">${esc(label)} &mdash; ${parts.join(' &middot; ')}</p>`;
 }
 
 /* --------------------------------------------------------------- seating */
@@ -151,38 +135,6 @@ function seatingPage(tournament, round) {
     + '</div><div class="sheet">'
     + header(tournament, `${esc(round.label)} &mdash; seating`)
     + byName + '</div>';
-}
-
-/* ---------------------------------------------------------- score sheets */
-
-function scoreSheet(tournament, rules, round, table) {
-  const rows = table.seats.map((seat) => '<tr>'
-    + `<td class="wind">${esc(SEAT_WINDS[seat.seatIndex] ?? '?')}</td>`
-    + `<td>${esc(seat.name || '')}</td>`
-    + '<td class="fill"></td><td class="fill"></td><td class="fill"></td>'
-    + '</tr>').join('');
-  const lobby = table.lobby ? `<div>Lobby: ${esc(table.lobby)}</div>` : '';
-
-  return '<div class="sheet">'
-    + header(tournament, `${esc(round.label)} &mdash; report sheet`)
-    + `<h2>Table ${table.tableNumber}${table.side ? ' &mdash; side table' : ''}</h2>`
-    + `<div class="meta"><div>Round: ${esc(round.label)}</div>`
-    + '<div>Start time:</div><div>End time:</div>' + lobby + '</div>'
-    + '<table><thead><tr><th>Seat</th><th>Player</th><th>Final points</th>'
-    + '<th>Place</th><th>Signature</th></tr></thead><tbody>'
-    + rows
-    + '</tbody><tfoot>'
-    + '<tr><td colspan="2"><strong>Riichi sticks left on the table</strong>'
-    + ' (&times; 1,000)</td><td class="fill"></td><td colspan="2"></td></tr>'
-    + `<tr><td colspan="2"><strong>Total (must be ${commas(rules.tableTotal)})`
-    + '</strong></td><td class="fill"></td><td colspan="2"></td></tr>'
-    + '<tr><td colspan="2">Chombo / penalties</td>'
-    + '<td class="fill" colspan="3"></td></tr>'
-    + '</tfoot></table>'
-    + '<div class="sign"><div>Players agree the scores above</div>'
-    + '<div>Referee signature</div></div>'
-    + rulesLine(rules, tournament)
-    + '</div>';
 }
 
 /* ------------------------------------------------------------- standings */
@@ -289,13 +241,7 @@ function printPage(store, kind, { roundId = null, scope = 'overall' } = {}) {
     : roundId;
   const round = store.getRound(chosenId);
 
-  if (kind === 'seating') {
-    return shell(`${tournament.name} seating`, seatingPage(tournament, round));
-  }
-  // Free-play tables have nothing to report, so they get no sheet.
-  return shell(`${tournament.name} report sheets`,
-    round.tables.filter((t) => !t.freePlay)
-      .map((t) => scoreSheet(tournament, rules, round, t)).join(''));
+  return shell(`${tournament.name} seating`, seatingPage(tournament, round));
 }
 
 /** Open a printable page in a new window. */

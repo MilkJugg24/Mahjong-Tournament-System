@@ -263,14 +263,29 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
 
     await t.test('print views render', async () => {
       const popup = page.waitForEvent('popup');
-      await page.click('[data-print="scoresheets"]');
+      await page.click('[data-print="seating"]');
       const sheet = await popup;
       await sheet.waitForLoadState('domcontentloaded');
-      const html = await sheet.content();
-      assert.match(html, /Riichi sticks left/);
-      assert.match(html, /120,000/);
-      assert.match(html, /\+15 \/ \+5 \/ -5 \/ -15/);
+      assert.match(await sheet.content(), /By player/);
       await sheet.close();
+    });
+
+    await t.test('the score strips are saved as a PDF, with something on every page', async () => {
+      const saved = async (press) => {
+        const [file] = await Promise.all([page.waitForEvent('download'), press()]);
+        return { name: file.suggestedFilename(), bytes: fs.readFileSync(await file.path()) };
+      };
+      const round = await saved(() => page.click('[data-strips="round"]'));
+      assert.match(round.name, /^score-strips-.*\.pdf$/);
+      assert.equal(round.bytes.subarray(0, 5).toString(), '%PDF-');
+      assert.match(round.bytes.toString('latin1'), /\/Count 1 /);
+      // A white page packs down to a few KB. This one has words and boxes on it.
+      assert.ok(round.bytes.length > 25000, `only ${round.bytes.length} bytes`);
+      await go(page, 'backups');
+      const blank = await saved(() => page.click('[data-strips="blank"]'));
+      assert.match(blank.name, /blank\.pdf$/);
+      assert.ok(blank.bytes.length > 15000 && blank.bytes.length < round.bytes.length);
+      await go(page, 'round');
     });
 
     await t.test('the work survives a reload', async () => {

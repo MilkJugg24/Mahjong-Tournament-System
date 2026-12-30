@@ -40,7 +40,7 @@ const DEFAULT_CONFIG = {
     rounds: 2,
     carry: 'reset',
     seeding: 'snake',
-    freePlayForRest: true,
+    // `rest` is left out: see restMode().
     applied: false,
     qualified: [],
     carryScores: {},
@@ -52,6 +52,15 @@ const DEFAULT_CONFIG = {
 
 /** A request that cannot be carried out, with a message meant for the user. */
 class StoreError extends Error {}
+
+/* What everyone who missed the cut does during the finals. */
+const REST_MODES = ['scored', 'free', 'none'];
+
+/** `cut.rest`, or what an event saved before there was a choice had chosen. */
+function restMode(cut) {
+  if (REST_MODES.includes((cut || {}).rest)) return cut.rest;
+  return (cut || {}).freePlayForRest === false ? 'none' : 'scored';
+}
 
 const now = () => new Date().toISOString().replace(/\.\d+Z$/, 'Z');
 
@@ -357,7 +366,9 @@ class TournamentStore {
       : 1;
     return new SeatingPlan({
       tables,
-      byes: round.byes.map((b) => b.playerId),
+      // Left over from the side tables counts as sitting out, so that the next
+      // draw picks somebody else.
+      byes: round.byes.map((b) => b.playerId).concat(round.freePlayOut || []),
       firstTableNumber: first,
     });
   }
@@ -590,31 +601,33 @@ class TournamentStore {
       });
     }
 
-    // Everyone who missed the cut plays at free-play tables alongside each
-    // final: seated, printed and posted like any other table, never scored.
-    // Only one round can be open at a time, so a separate free-play round
-    // could not run beside a final -- this is the only way the two coexist.
-    let free = null;
-    let freeOut = [];
-    if (phase === 'final' && playerIds === null
-        && (t.config.cut || {}).freePlayForRest !== false) {
+    // Everyone who missed the cut plays on beside each final, at side tables.
+    // Those are scored like any other, but count only towards the player's
+    // total for the event, never towards the final or anyone's place. They can
+    // be set to free play, which is not scored, or not seated at all. Only one
+    // round can be open at a time, so they have to be part of the final's.
+    const rest = restMode(t.config.cut);
+    let side = null;
+    let sideOut = [];
+    if (phase === 'final' && playerIds === null && rest !== 'none') {
       const through = new Set(ids);
-      const rest = this.withSitInsAsNeeded(
+      const others = this.withSitInsAsNeeded(
         this.playingPlayers().filter((p) => !through.has(p.id)));
-      if (rest.length >= ppt) {
-        free = generateSeating(rest.map((p) => p.id), history, {
+      if (others.length >= ppt) {
+        side = generateSeating(others.map((p) => p.id), history, {
           ...searchOptions,
-          clubs: new Map(rest.map((p) => [p.id, p.club || ''])),
+          clubs: new Map(others.map((p) => [p.id, p.club || ''])),
+          neverBye: others.filter((p) => p.role === 'sit_in').map((p) => p.id),
           seed: actualSeed + 1,
           firstTableNumber: plan.firstTableNumber + plan.tables.length,
         });
-        freeOut = free.byes;
+        sideOut = side.byes;
       } else {
-        freeOut = rest.map((p) => p.id);
+        sideOut = others.map((p) => p.id);
       }
     }
 
-    const tableDoc = (tableNumber, seats, freePlay) => ({
+    const tableDoc = (tableNumber, seats, kind = {}) => ({
       tableNumber,
       riichiLeft: 0,
       status: 'pending',
@@ -624,7 +637,7 @@ class TournamentStore {
       updatedAt: now(),
       seats: seats.map((playerId, seatIndex) => ({ seatIndex, playerId })),
       results: {},
-      ...(freePlay ? { freePlay: true } : {}),
+      ...kind,
     });
 
     const byeValues = this.byeScoresFor(plan.byes);
@@ -639,12 +652,13 @@ class TournamentStore {
       createdAt: now(),
       closedAt: null,
       tables: plan.numberedTables()
-        .map(({ tableNumber, seats }) => tableDoc(tableNumber, seats, false))
-        .concat(free
-          ? free.numberedTables().map(({ tableNumber, seats }) => tableDoc(tableNumber, seats, true))
+        .map(({ tableNumber, seats }) => tableDoc(tableNumber, seats))
+        .concat(side
+          ? side.numberedTables().map(({ tableNumber, seats }) => tableDoc(
+            tableNumber, seats, rest === 'free' ? { freePlay: true } : { side: true }))
           : []),
       byes: plan.byes.map((playerId) => ({ playerId, score: byeValues[playerId] })),
-      ...(phase === 'final' ? { freePlayOut: freeOut } : {}),
+      ...(phase === 'final' ? { freePlayOut: sideOut } : {}),
       // Playing a withdrawn finalist's seat, unranked in the final.
       ...(substitutes.length ? { substitutes: substitutes.map((p) => p.id) } : {}),
     };
@@ -655,7 +669,8 @@ class TournamentStore {
       roundId: round.id,
       number: round.number,
       phase,
-      tables: round.tables.filter((tb) => !tb.freePlay).length,
+      tables: round.tables.filter((tb) => !tb.freePlay && !tb.side).length,
+      sideTables: round.tables.filter((tb) => tb.side).length,
       freePlayTables: round.tables.filter((tb) => tb.freePlay).length,
       substitutes: substitutes.map((p) => p.id),
       byes: plan.byes,
@@ -703,6 +718,7 @@ class TournamentStore {
           overridden: Boolean(tb.overridden),
           amended: Boolean(tb.amended),
           freePlay: Boolean(tb.freePlay),
+          side: Boolean(tb.side),
           seats,
           outcome: this.tableOutcome(rules, tb, seats),
         };
@@ -729,6 +745,7 @@ class TournamentStore {
       tablesTotal: scored.length,
       tablesReported: scored.filter((x) => ['entered', 'verified'].includes(x.status)).length,
       freePlayTables: tables.length - scored.length,
+      sideTables: scored.filter((x) => x.side).length,
     };
   }
 
@@ -807,7 +824,7 @@ class TournamentStore {
    *                        no-show. Nobody else at the table moves.
    *
    * A player whose table already has a score cannot be moved, and in a final
-   * round a finalist cannot be put on a free-play table.
+   * round a finalist cannot be put on a side or free-play table.
    */
   swapSeats(roundId, playerA, playerB) {
     const t = this.require();
@@ -843,10 +860,10 @@ class TournamentStore {
     // Where each would end up, checked before anything changes.
     const finalists = new Set(((t.config.cut || {}).qualified || []).map(Number));
     const refuseFreeSeat = (pid, place) => {
-      if (place && place.table.freePlay && finalists.has(pid)) {
+      if (place && (place.table.freePlay || place.table.side) && finalists.has(pid)) {
         throw new StoreError(
           `${this.findPlayer(pid).name} is in the final and cannot be moved to a `
-          + 'free-play table.');
+          + `${place.table.side ? 'side' : 'free-play'} table.`);
       }
     };
 
@@ -1331,6 +1348,11 @@ class TournamentStore {
 
   /* ---------------------------------------------------------- standings */
 
+  /**
+   * What each player has scored. Every scope but one counts the event proper;
+   * 'total' is every scored hanchan a player sat down to, side tables and
+   * standing in for a finalist included, which is how they did on the day.
+   */
   records(scope = 'overall') {
     const t = this.require();
     const rules = this.rules;
@@ -1354,7 +1376,7 @@ class TournamentStore {
     for (const round of this.listRounds()) {
       if (!phases.includes(round.phase)) continue;
       for (const table of round.tables) {
-        if (table.freePlay) continue;
+        if (table.freePlay || (table.side && scope !== 'total')) continue;
         const entries = Object.entries(table.results || {});
         if (entries.length !== rules.playersPerTable) continue;
         const seatOf = new Map(table.seats.filter((s) => s.playerId !== null)
@@ -1444,15 +1466,22 @@ class TournamentStore {
       rows.forEach((s, i) => { if (!first.has(s.rank)) first.set(s.rank, i); });
       return rows.map((s) => ({ ...s, rank: offset + 1 + first.get(s.rank), stage }));
     };
+    // Beside each score, everything they played added up: see records().
+    const totals = new Map(buildStandings(rules, this.records('total'))
+      .map((x) => [x.playerId, x.tournamentScore]));
     return placed(finalists, 0, 'final')
-      .concat(placed(rest, finalists.length, 'qualifying'));
+      .concat(placed(rest, finalists.length, 'qualifying'))
+      .map((x) => ({ ...x, eventTotal: totals.get(x.playerId) }));
   }
 
   /* ---------------------------------------------------------------- cut */
 
-  applyCut({ size = null, carry = null, rounds = null, freePlayForRest = null } = {}) {
+  applyCut({ size = null, carry = null, rounds = null, rest = null } = {}) {
     const t = this.require();
     const cut = { ...(t.config.cut || {}) };
+    if (rest !== null && !REST_MODES.includes(rest)) {
+      throw new StoreError(`Unknown choice for the players who miss the cut: ${rest}`);
+    }
     const cutSize = Number(size === null ? cut.size ?? 4 : size);
     const cutCarry = carry || cut.carry || 'reset';
     const cutRounds = Number(rounds === null ? cut.rounds ?? 2 : rounds);
@@ -1505,9 +1534,7 @@ class TournamentStore {
       passedOver,
       carryScores: Object.fromEntries(
         table.slice(0, cutSize).map((s) => [s.playerId, s.tournamentScore.toString()])),
-      freePlayForRest: freePlayForRest === null
-        ? (cut.freePlayForRest ?? true)
-        : Boolean(freePlayForRest),
+      rest: rest || restMode(cut),
     });
     t.config = deepMerge(t.config, { cut });
     t.status = 'finals';
@@ -1579,7 +1606,7 @@ class TournamentStore {
 }
 
 const API = {
-  TournamentStore, StoreError, DEFAULT_CONFIG,
+  TournamentStore, StoreError, DEFAULT_CONFIG, restMode,
   SCORING_PHASES, ALL_PHASES, emptyTournament, deepMerge,
 };
 

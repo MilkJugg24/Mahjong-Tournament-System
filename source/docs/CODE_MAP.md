@@ -63,7 +63,8 @@ RT:FILE scoring.js
 | Why can a closed round not be edited? | `store.js` → `saveTable()`, which refuses |
 | How is a closed table corrected, then? | `store.js` → `amendTable()`, which needs a reason and logs the old scores |
 | How do seats change after the draw? | `store.js` → `swapSeats()`, including someone from outside the round |
-| Where do free-play tables beside a final come from? | `store.js` → `generateRound()`, the `freePlayForRest` block |
+| Where do side tables beside a final come from? | `store.js` → `generateRound()` and `restMode()` |
+| What goes into a player's Total +/−? | `store.js` → `records('total')` |
 | How does the cut work? | `store.js` → `applyCut()` |
 | Where is the audit trail written? | `backup.js` → `appendAudit()` |
 

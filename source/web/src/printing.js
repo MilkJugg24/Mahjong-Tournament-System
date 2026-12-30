@@ -100,12 +100,15 @@ function rulesLine(rules, tournament) {
 
 /* --------------------------------------------------------------- seating */
 
+const kindOf = (table) => (table.side ? ' (side table)' : (table.freePlay ? ' (free play)' : ''));
+
 function seatingPage(tournament, round) {
+  const out = round.byes.concat(round.freePlayOut || []);
   const rows = [];
   for (const table of round.tables) {
     for (const seat of table.seats) {
       rows.push('<tr>'
-        + `<td class="num">${table.tableNumber}${table.freePlay ? ' (free play)' : ''}</td>`
+        + `<td class="num">${table.tableNumber}${kindOf(table)}</td>`
         + `<td class="wind">${esc(SEAT_WINDS[seat.seatIndex] ?? '?')}</td>`
         + `<td>${esc(seat.name || '(empty seat)')}</td>`
         + `<td>${esc(seat.club)}</td>`
@@ -121,25 +124,25 @@ function seatingPage(tournament, round) {
   for (const table of round.tables) {
     for (const seat of table.seats) {
       if (seat.name) {
-        lookup.push([seat.name, table.tableNumber, seat.seatIndex, Boolean(table.freePlay)]);
+        lookup.push([seat.name, table.tableNumber, seat.seatIndex, kindOf(table)]);
       }
     }
   }
-  for (const bye of round.byes) lookup.push([bye.name, null, null, false]);
+  for (const bye of out) lookup.push([bye.name, null, null, '']);
   lookup.sort((a, b) => a[0].toLowerCase().localeCompare(b[0].toLowerCase()));
 
-  const alpha = lookup.map(([name, tableNumber, seatIndex, freePlay]) => {
+  const alpha = lookup.map(([name, tableNumber, seatIndex, kind]) => {
     const where = tableNumber === null
       ? 'Sitting out this hanchan'
-      : `Table ${tableNumber}${freePlay ? ' (free play)' : ''}, `
+      : `Table ${tableNumber}${kind}, `
         + `${SEAT_WIND_NAMES[SEAT_WINDS[seatIndex]]}`;
     return `<tr><td>${esc(name)}</td><td>${esc(where)}</td></tr>`;
   }).join('');
   const byName = '<h2>By player</h2><table><thead><tr><th>Player</th><th>Seat</th>'
     + `</tr></thead><tbody>${alpha}</tbody></table>`;
 
-  const byes = round.byes.length
-    ? `<p class="byes"><strong>Sitting out:</strong> ${round.byes.map((b) => esc(b.name)).join(', ')}</p>`
+  const byes = out.length
+    ? `<p class="byes"><strong>Sitting out:</strong> ${out.map((b) => esc(b.name)).join(', ')}</p>`
     : '';
 
   return '<div class="sheet">'
@@ -162,7 +165,7 @@ function scoreSheet(tournament, rules, round, table) {
 
   return '<div class="sheet">'
     + header(tournament, `${esc(round.label)} &mdash; report sheet`)
-    + `<h2>Table ${table.tableNumber}</h2>`
+    + `<h2>Table ${table.tableNumber}${table.side ? ' &mdash; side table' : ''}</h2>`
     + `<div class="meta"><div>Round: ${esc(round.label)}</div>`
     + '<div>Start time:</div><div>End time:</div>' + lobby + '</div>'
     + '<table><thead><tr><th>Seat</th><th>Player</th><th>Final points</th>'
@@ -186,9 +189,10 @@ function scoreSheet(tournament, rules, round, table) {
 
 function standingsPage(tournament, standings, players, scope, precision) {
   const clubs = new Map(players.map((p) => [p.id, p.club]));
+  const totals = standings.some((s) => s.eventTotal);
   const rows = standings.map((s, i) => (
     s.stage === 'qualifying' && i > 0 && standings[i - 1].stage === 'final'
-      ? '<tr><td colspan="9" style="border:0;padding-top:5mm;color:#555">'
+      ? `<tr><td colspan="${totals ? 10 : 9}" style="border:0;padding-top:5mm;color:#555">`
         + 'Did not make the cut &mdash; placed by qualifying score</td></tr>'
       : '')
     + '<tr>'
@@ -196,6 +200,7 @@ function standingsPage(tournament, standings, players, scope, precision) {
     + `<td>${esc(s.name)}</td>`
     + `<td>${esc(clubs.get(s.playerId) || '')}</td>`
     + `<td class="num">${esc(s.tournamentScore.toFixed(precision))}</td>`
+    + (totals ? `<td class="num">${esc(s.eventTotal.toFixed(precision))}</td>` : '')
     + `<td class="num">${s.hanchanPlayed}</td>`
     + `<td class="num">${s.firsts}</td>`
     + `<td class="num">${s.fourths}</td>`
@@ -211,12 +216,14 @@ function standingsPage(tournament, standings, players, scope, precision) {
     overall: 'Standings',
     qualifying: 'Qualifying standings',
     final: 'Final standings',
+    total: 'Total +/− for the event',
   };
 
   return '<div class="sheet">'
     + header(tournament, titles[scope] || 'Standings')
     + '<table><thead><tr><th class="num">#</th><th>Player</th><th>Club</th>'
-    + '<th class="num">Score</th><th class="num">Hanchan</th>'
+    + `<th class="num">Score</th>${totals ? '<th class="num">Total +/&minus;</th>' : ''}`
+    + '<th class="num">Hanchan</th>'
     + '<th class="num">1sts</th><th class="num">4ths</th>'
     + '<th class="num">Best</th><th class="num">Pen.</th>'
     + `</tr></thead><tbody>${rows}</tbody></table>${note}</div>`;

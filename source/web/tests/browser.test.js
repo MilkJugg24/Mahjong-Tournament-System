@@ -243,9 +243,23 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
       await page.selectOption('#rPhase', 'final');
       await page.click('#genBtn');
       await page.waitForSelector('.tcard', { timeout: 30000 });
-      // The final table, and the four who missed the cut at a free-play table.
-      assert.equal((await page.$$('button.tcard')).length, 1);
-      assert.equal((await page.$$('.tcard.free')).length, 1);
+      // The final table, and the four who missed the cut at a side table.
+      assert.equal((await page.$$('button.tcard')).length, 2);
+      assert.match(await page.textContent('#tableGrid'), /The final.*Side tables/s);
+    });
+
+    await t.test('a side table is scored, and shows in the total', async () => {
+      await enterTable(page, 2, [45000, 32000, 25000, 18000]);
+      await page.click('nav.tabs button[data-view="standings"]');
+      await page.click('[data-scope="total"]');
+      await page.waitForSelector('#standingsBody table.data tbody tr');
+      const played = await page.$$eval('#standingsBody table.data tbody tr',
+        (trs) => trs.map((tr) => tr.querySelectorAll('td')[4].textContent.trim()));
+      assert.equal(played.length, 8);
+      assert.ok(new Set(played).size === 2, `hanchan played: ${played.join(', ')}`);
+      await page.click('[data-scope="overall"]');
+      assert.match(await page.textContent('#standingsBody thead'), /Total/);
+      await page.click('nav.tabs button[data-view="round"]');
     });
 
     await t.test('print views render', async () => {

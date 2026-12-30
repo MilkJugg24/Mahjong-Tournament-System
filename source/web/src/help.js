@@ -113,6 +113,11 @@ const FIELD_HELP = {
     + 'with a manual decision, so the app stops and asks you rather than inventing a '
     + 'winner -- at a cut line, that matters.',
 
+  'cut-rest': 'What everyone else does while the finals are played. At scored side tables '
+    + 'they get a new draw every round, and their scores add to their Total +/− for the '
+    + 'event. That never changes who is in the finals, or anyone\'s place. A change after '
+    + 'the cut applies from the next final.',
+
   carry: 'What the finalists start the finals with. Reset puts everyone back to zero, '
     + 'so the final is decided on the final table alone. Full carries their qualifying '
     + 'score over, and half carries one half of it.',
@@ -281,8 +286,8 @@ Player 02, Club B</pre></li>
         <li>Enter the scores and close the round.</li>
       </ol>
       <p>The finalists normally start again from zero, so the final decides the winner.
-        Everyone else is seated at tables that are just for fun, so nobody is left standing
-        about.</p>
+        Everyone else keeps playing too, at side tables. Their scores add to their own total
+        for the event, but cannot change who wins.</p>
       <p>When the last final is closed, <b>Overall</b> on the Standings page is the final
         result.</p>`,
   },
@@ -455,7 +460,8 @@ tournament score = hanchan scores - penalties</pre>
     ['Any other penalty', 'On the <b>Cut &amp; finals</b> page, under Penalties.'],
   ])}
       <p>A penalty added on the Cut &amp; finals page counts towards either qualifying or the
-        finals, not both. It can be removed from the list there.</p>
+        finals, not both. It can be removed from the list there. One given at a side table
+        comes off that player's Total +/&minus; only.</p>
       <h3>WRC 2025 figures</h3>
       ${table(['Offence', 'Points'], [
     ['Chombo', '30'],
@@ -666,6 +672,7 @@ tournament score = hanchan scores - penalties</pre>
       ${table(['View', 'Shows'], [
     ['Seating', 'The clock, every table in seat order, and who is sitting out.'],
     ['Standings', 'The clock and the standings, with a line at the cut.'],
+    ['Total +/&minus;', 'Once the cut is made, how everyone has done over every hanchan they played.'],
     ['Clock only', 'The clock, as large as it will go.'],
   ])}
       <p>The text sizes itself to the screen, and the display follows your changes. Keep the
@@ -682,12 +689,14 @@ tournament score = hanchan scores - penalties</pre>
     ['Overall', 'The result. After the cut, finalists in finals order, then everyone else by qualifying score.'],
     ['Qualifying', 'The rounds before the cut only.'],
     ['Finals', 'The finals only.'],
+    ['Total +/&minus;', 'Every hanchan each player played, side tables included. Shown once the cut is made. It is not the result.'],
   ])}
       <p><b>Print</b> prints the view you are looking at. The CSV files and Discord use
         Overall.</p>
       <h3>Columns</h3>
       ${table(['Column', 'Meaning'], [
     ['Score', 'Tournament score, after penalties.'],
+    ['Total +/&minus;', 'After the cut, everything they played, added up. It does not change their place.'],
     ['HC', 'Hanchan played.'],
     ['1st to 4th', 'How many times they finished in each place.'],
     ['Best', 'Highest single hanchan score.'],
@@ -711,6 +720,7 @@ tournament score = hanchan scores - penalties</pre>
     ['Cut to top', 'How many players go through.'],
     ['Final hanchan', 'How many final rounds are played.'],
     ['Points going in', 'Reset to zero (the ARA format), carry the full qualifying score, or carry half.'],
+    ['Everyone who misses the cut', `Plays on at side tables, or is not seated. See ${see('free-play', 'Side tables')}.`],
     ['Seeding at the finals', 'On the Setup page. With more than one final table, spread the seeds, or put ranks 1 to 4 together.'],
   ])}
       <h3>Ties at the cut line</h3>
@@ -731,17 +741,28 @@ tournament score = hanchan scores - penalties</pre>
   {
     id: 'free-play',
     group: 'Standings and finals',
-    title: 'Free play',
+    title: 'Side tables',
     body: `
-      <p>Free-play tables are seated and printed like any other, but never scored.</p>
-      <ul class="helplist">
-        <li><b>Beside the finals</b>: everyone who missed the cut is seated when a final is
-          drawn. Closing the final does not wait for them. To turn this off, untick <b>Seat
-          everyone else at free-play tables during each final</b> on the Cut &amp; finals
-          page.</li>
-        <li><b>As a whole round</b>: set the phase to <b>Free play</b> when drawing.</li>
-      </ul>
-      <p>If the numbers do not divide by four, the round page lists who is left over.</p>`,
+      <p>Players who miss the cut can play on beside the finals. Each time a final is drawn,
+        they are drawn too, at tables numbered after the final ones. The draw avoids
+        opponents they have already met.</p>
+      <p>Choose what happens under <b>Everyone who misses the cut</b> on the Cut &amp; finals
+        page. It can be changed between finals.</p>
+      ${table(['Choice', 'What happens'], [
+    ['Plays on at side tables, scored', 'The default. Scores are entered as usual, and add to each player\'s Total +/&minus;.'],
+    ['Plays on at side tables, not scored', 'They are seated and printed, with no report sheets or scores.'],
+    ['Is not seated', 'Only the finalists play.'],
+  ])}
+      <h3>What the scores count towards</h3>
+      <p>Only the player's <b>Total +/&minus;</b>, which adds up every hanchan they played.
+        Places do not change: everyone who missed the cut stays ranked by their qualifying
+        score, below the finalists. See ${see('standings', 'Standings')}.</p>
+      <p>If the numbers do not divide by four, sit-ins fill the last table when there are
+        enough of them. Otherwise some players sit out, and it is somebody else's turn next
+        round.</p>
+      <h3>A whole round for fun</h3>
+      <p>Set the phase to <b>Free play</b> when drawing a round. Everyone is seated and nothing
+        is scored.</p>`,
   },
 
   /* -------------------------------------------- backups and printing */
@@ -823,7 +844,7 @@ tournament score = hanchan scores - penalties</pre>
     ['<code>rounds.csv</code>', 'Each round and its status.'],
     ['<code>seating.csv</code>', 'Who sat where.'],
     ['<code>results.csv</code>', 'Every score. <code>table_total_check</code> lets you check the totals elsewhere.'],
-    ['<code>standings.csv</code>', 'The overall standings. After the cut there are qualifying and finals files too.'],
+    ['<code>standings.csv</code>', 'The overall standings. After the cut there are qualifying, finals and total files too.'],
     ['<code>byes.csv</code>', 'Who sat out, and their score.'],
     ['<code>penalties.csv</code>', 'Penalties added on the Cut &amp; finals page.'],
     ['<code>ara_sheet.csv</code>', 'One row per player and one column per round, for the ARA spreadsheet.'],
@@ -952,6 +973,7 @@ tournament score = hanchan scores - penalties</pre>
     ['P', 'A tournament point, worth 1,000 points at the table.'],
     ['Riichi stick', 'A 1,000-point stick bet when declaring riichi.'],
     ['Seat wind', 'A player\'s position at the table: East, South, West or North.'],
+    ['Side table', 'A table beside the finals, for players who missed the cut.'],
     ['Sit-in, or sub', 'An unranked player who fills a seat.'],
     ['Uma', 'Points added or taken off for the place a player finishes in.'],
   ])}`,

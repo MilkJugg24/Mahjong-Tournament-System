@@ -155,7 +155,12 @@ function clockHtml(reading) {
     + (note ? `<div class="note">${esc(note)}</div>` : '');
 }
 
-const MODES = [['seating', 'Seating'], ['standings', 'Standings'], ['clock', 'Clock only']];
+const MODES = [['seating', 'Seating'], ['standings', 'Standings'], ['total', 'Total +/−'],
+  ['clock', 'Clock only']];
+
+/** The views there are: the total only says something new once there is a cut. */
+const modesFor = (tournament) => MODES.filter(([m]) => m !== 'total'
+  || Boolean(((tournament.config || {}).cut || {}).applied));
 
 /**
  * A small tab at the top centre of the display that drops down the three
@@ -163,10 +168,10 @@ const MODES = [['seating', 'Seating'], ['standings', 'Standings'], ['clock', 'Cl
  * from the round page. It is quiet until pointed at, so it does not distract
  * the room. ui.js hears the choice.
  */
-function modeMenu(mode) {
+function modeMenu(mode, tournament) {
   return '<details class="modepick"><summary aria-label="Choose what the display shows">'
     + '&#9662;</summary><div class="menu">'
-    + MODES.map(([m, label]) => `<button type="button" data-dmode="${m}"`
+    + modesFor(tournament).map(([m, label]) => `<button type="button" data-dmode="${m}"`
       + `${m === mode ? ' class="on" aria-current="true"' : ''}>${label}</button>`).join('')
     + '</div></details>';
 }
@@ -192,12 +197,13 @@ function seatingBody(round, sitInsOut) {
       return `<li${sub ? ' class="sub"' : ''}><span class="w">${look.windTile(seat.seatIndex)}</span>`
         + `<span class="nm">${esc(seat.name)}</span>${sub ? '<span class="tag">sub</span>' : ''}</li>`;
     }).join('');
-    return `<section class="tbl${table.freePlay ? ' free' : ''}">`
-      + `<h3>Table ${table.tableNumber}${table.freePlay ? ' <small>free play</small>' : ''}</h3>`
+    const kind = table.side ? 'side table' : (table.freePlay ? 'free play' : '');
+    return `<section class="tbl${kind ? ' free' : ''}">`
+      + `<h3>Table ${table.tableNumber}${kind ? ` <small>${kind}</small>` : ''}</h3>`
       + `<ol>${seats}</ol></section>`;
   }).join('');
 
-  const byes = (round.byes || []).map((b) => esc(b.name));
+  const byes = (round.byes || []).concat(round.freePlayOut || []).map((b) => esc(b.name));
   const idle = sitInsOut.map((p) => esc(p.name || p));
   const below = (byes.length ? `<p><span class="label">Sitting out</span> ${byes.join(', ')}</p>` : '')
     + (idle.length ? `<p class="subs"><span class="label">Subs not playing</span> ${idle.join(', ')}</p>` : '')
@@ -233,6 +239,7 @@ function standingsBody(standings, precision, { finished = false } = {}) {
  *
  *   mode       'seating'   the clock, and the round table by table
  *              'standings' the clock, and the event's standings
+ *              'total'     the clock, and every hanchan each player has played
  *              'clock'     the clock alone, as large as it will go
  *   sitInsOut  sit-ins playing no seat this round, listed under the tables
  */
@@ -243,21 +250,22 @@ function displayBody({
   const title = round ? round.label : 'Between rounds';
   const clock = round ? `<div id="clock" class="clock">${clockHtml(reading)}</div>` : '';
   if (mode === 'clock') {
-    return modeMenu(mode)
+    return modeMenu(mode, tournament)
       + `<main class="only-clock"><h1>${esc(tournament.name)} &middot; ${esc(title)}</h1>`
       + `${clock || '<p class="idle">No round is open.</p>'}</main>`;
   }
+  const ranking = mode === 'standings' || mode === 'total';
   let content;
   const finished = mode === 'standings' && standings.length > 0 && eventFinished(tournament);
-  if (mode === 'standings') {
+  if (ranking) {
     content = standings.length
       ? standingsBody(standings, precision, { finished })
       : '<p class="idle">Standings appear once a table has been scored.</p>';
   } else {
     content = round ? seatingBody(round, sitInsOut) : '<p class="idle">No round is open.</p>';
   }
-  const heading = mode === 'standings' ? 'Standings' : 'Seating';
-  return modeMenu(mode) + `<header><div><h1>${esc(tournament.name)}</h1>`
+  const heading = { standings: 'Standings', total: 'Total +/−' }[mode] || 'Seating';
+  return modeMenu(mode, tournament) + `<header><div><h1>${esc(tournament.name)}</h1>`
     + `<h2>${esc(title)} &middot; ${heading}</h2></div>${clock}</header>`
     + `<main class="${esc(mode)}">${content}</main>`;
 }
@@ -437,7 +445,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 }
 
 const API = {
-  CALLS, MODES, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
+  CALLS, MODES, modesFor, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
   displayShell, fitToScreen, eventFinished,
 };
 

@@ -12,11 +12,6 @@ It is highly recommended that this software only be used on a laptop or desktop 
 2. Press the download button at the top right.
 3. Open the .html file a browser of your choice. Only Microsoft Edge, Chrome, Firefox, and Safari are officially supported.
 
-New to it? Open the menu (☰) and choose **Tutorial**.
-
-[How to Set Up your Backup Folder](source/docs/ORGANIZER_GUIDE.md#choose-your-backup-folder-first).
-[Tournament Organizer's Manual](source/docs/ORGANIZER_GUIDE.md)
-
 ### AI Disclosure
 
 

@@ -3391,7 +3391,7 @@ function openAbout() {
       <div class="sheet-body">
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
-          default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
+          default, with EMA 2025, Saikouisen and MCR available on the rules page.</p>
         <p><a href="${REPO}" target="_blank" rel="noopener noreferrer">${esc(REPO)}</a></p>
         <p class="small muted">The source, the guides and every scoring figure with
           the document it came from are all there. MIT licensed.</p>

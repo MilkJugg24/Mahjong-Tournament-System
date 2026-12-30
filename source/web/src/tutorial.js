@@ -91,7 +91,7 @@ const STEPS = [
         of those numbers can be changed here, and you will not normally need to:
         the defaults are the ordinary ones.</p>
       <p>At the top is <b>Start from a published ruleset</b>. It fills this whole
-        page in from WRC 2025, EMA RCR, Saikouisen or MCR, tells you which document
+        page in from WRC 2025, EMA 2025, Saikouisen or MCR, tells you which document
         the numbers came from, and changes nothing until you press Save. The "?"
         bubbles explain individual fields.</p>`,
     run: ({ store }) => {

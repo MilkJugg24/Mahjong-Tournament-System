@@ -1478,8 +1478,8 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
 
 /* Two faults that only measuring a real page shows: the West tile once shared
  * a class name with the display's own rule and came out smaller than the
- * rest, and the score sheet let a row show beneath its Save button. */
-test('the tiles match in size, and nothing shows beneath Save', { skip: SKIP }, async () => {
+ * rest, and the score sheet let fields scroll behind its Save button. */
+test('the tiles match in size, and no field sits behind Save', { skip: SKIP }, async () => {
   build({ out: OUT });
   const browser = await launch();
   const { context, page } = await openApp(browser);
@@ -1495,11 +1495,34 @@ test('the tiles match in size, and nothing shows beneath Save', { skip: SKIP }, 
     const inputs = await page.$$('.entry-row input');
     for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
     await page.waitForTimeout(350);
-    const gap = await page.evaluate(() => {
-      const sheet = document.querySelector('.sheet').getBoundingClientRect();
-      return sheet.bottom - document.querySelector('.sheet-actions').getBoundingClientRect().bottom;
-    });
-    assert.ok(gap <= 2, `${gap}px of the sheet shows beneath the buttons`);
+    // With everything open, every field can be scrolled clear of the buttons,
+    // and at any point what scrolls stops where the buttons start.
+    for (const height of [900, 700, 560]) {
+      await page.setViewportSize({ width: 1280, height });
+      await page.click('#dialog summary');
+      await page.waitForFunction(() => {
+        const d = document.querySelector('#dialog details').getBoundingClientRect();
+        const bar = document.querySelector('.sheet-actions').getBoundingClientRect();
+        return d.height > 100 && d.top < bar.top - 60;
+      }, null, { timeout: 5000 });
+      const hidden = await page.evaluate(() => {
+        const bar = document.querySelector('.sheet-actions').getBoundingClientRect();
+        const body = document.querySelector('.sheet-body').getBoundingClientRect();
+        const sheet = document.querySelector('.sheet').getBoundingClientRect();
+        const out = [];
+        if (body.bottom > bar.top + 0.5) out.push('the scrolling part runs under the buttons');
+        if (bar.bottom > sheet.bottom + 0.5 || sheet.bottom > innerHeight + 0.5) out.push('the buttons are cut off');
+        for (const field of document.querySelectorAll('.sheet-body input')) {
+          field.scrollIntoView({ block: 'nearest' });
+          const r = field.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3);
+          if (top !== field) out.push(field.getAttribute('aria-label') || field.id);
+        }
+        return out;
+      });
+      assert.deepEqual(hidden, [], `at ${height}px high: ${hidden.join(', ')}`);
+      await page.click('#dialog summary');
+    }
   } finally {
     await context.close();
     await browser.close();

@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1095  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1323  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2090  Seating and pairing engine.
-    RT:FILE store.js     line   2730  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4327  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5107  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5351  Printable pages.
-    RT:FILE discord.js   line   5683  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5999  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6197  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6652  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7662  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7788  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8255  The browser interface.
+    RT:FILE rational.js  line   1098  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1326  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2093  Seating and pairing engine.
+    RT:FILE store.js     line   2733  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4330  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5110  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5354  Printable pages.
+    RT:FILE discord.js   line   5686  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6002  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6200  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6655  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7665  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7791  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8258  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -472,19 +472,22 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 }
 @media (min-width: 700px) { .sheet-backdrop { align-items: center; padding: 20px; } }
 .sheet {
-  background: var(--surface); width: 100%; max-width: 560px; max-height: 92vh; overflow-y: auto;
-  border-radius: 14px 14px 0 0; padding: 18px; border: 1px solid var(--border);
+  /* Three parts, one above the other: the title, a middle that scrolls, and the
+   * buttons. The buttons are below the scrolling part, not floating over it, so
+   * no field can end up behind them. */
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--surface); width: 100%; max-width: 560px; max-height: 92vh;
+  border-radius: 14px 14px 0 0; border: 1px solid var(--border);
 }
+.sheet-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 10px 18px 16px; }
+.sheet-body details { scroll-margin-bottom: 16px; }
 @media (min-width: 700px) { .sheet { border-radius: 14px; } }
 /* It takes the focus when it opens, for the keyboard, not to be outlined. */
 .sheet:focus { outline: none; }
-.sheet-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 14px; }
-.sheet-actions {
-  /* Down over the sheet's own bottom padding, or a strip of what is
-   * scrolling behind shows beneath the buttons. */
-  position: sticky; bottom: -18px; background: var(--surface); padding: 11px 0 18px;
-  margin: 4px 0 -18px; border-top: 1px solid var(--border); z-index: 2;
-}
+.sheet-head { flex: none; display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; padding: 16px 18px 12px; border-bottom: 1px solid var(--border); }
+.sheet-actions { flex: none; padding: 12px 18px 16px; border-top: 1px solid var(--border); }
+/* Too short to give the title and buttons room of their own: it all scrolls. */
+@media (max-height: 420px) { .sheet { display: block; overflow-y: auto; } .sheet-body { overflow: visible; } }
 .sheet-head h2 { margin: 0; }
 
 /* -------------------------------------------------- score entry layout */
@@ -9852,6 +9855,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         </div>
         <button class="ghost" id="closeSheet" aria-label="Close">&times;</button>
       </div>
+      <div class="sheet-body">
       ${rows}
       <div class="grid two" style="margin-top:12px">
         <label for="eRiichi" class="field"><span>Riichi sticks left on the table <button type="button" class="qmark" data-help="riichi-left" aria-label="What is this?">?</button></span>
@@ -9874,6 +9878,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         <p class="small muted">A chombo takes ${esc(state.store.doc.rules.chomboPenalty)}P off the
           tournament score and does not change the table total.</p>
       </details>
+      </div>
       <div class="btnrow sheet-actions">
         <button class="primary big" id="eSave">${amend ? 'Save correction' : 'Save scores'}</button>
         ${amend ? '' : `<button id="eVerify"${table.status === 'pending' ? ' disabled' : ''}>Mark verified</button>`}
@@ -9890,6 +9895,10 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   };
 
   $('#closeSheet').addEventListener('click', closeSheet);
+  // It opens below the fold on most screens, so bring it up.
+  $('#dialog details').addEventListener('toggle', (e) => {
+    if (e.target.open) e.target.scrollIntoView({ block: 'nearest' });
+  });
   $('#backdrop').addEventListener('click', (e) => { if (e.target.id === 'backdrop') closeSheet(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!$('#backdrop')) { document.removeEventListener('keydown', onKey); return; }
@@ -11305,6 +11314,7 @@ function openAbout() {
         <h2>Mahjong Tournament System</h2>
         <button class="ghost" id="closeAbout" aria-label="Close">&times;</button>
       </div>
+      <div class="sheet-body">
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
           default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
@@ -11316,6 +11326,7 @@ function openAbout() {
           Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
           riichi-mahjong-tiles, in the public domain. Set in IBM Plex Sans, under the
           SIL Open Font License.</p>
+      </div>
     </div>
   </div>`;
 

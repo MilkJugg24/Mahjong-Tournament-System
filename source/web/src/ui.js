@@ -1596,6 +1596,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         </div>
         <button class="ghost" id="closeSheet" aria-label="Close">&times;</button>
       </div>
+      <div class="sheet-body">
       ${rows}
       <div class="grid two" style="margin-top:12px">
         <label for="eRiichi" class="field"><span>Riichi sticks left on the table <button type="button" class="qmark" data-help="riichi-left" aria-label="What is this?">?</button></span>
@@ -1618,6 +1619,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
         <p class="small muted">A chombo takes ${esc(state.store.doc.rules.chomboPenalty)}P off the
           tournament score and does not change the table total.</p>
       </details>
+      </div>
       <div class="btnrow sheet-actions">
         <button class="primary big" id="eSave">${amend ? 'Save correction' : 'Save scores'}</button>
         ${amend ? '' : `<button id="eVerify"${table.status === 'pending' ? ' disabled' : ''}>Mark verified</button>`}
@@ -1634,6 +1636,10 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   };
 
   $('#closeSheet').addEventListener('click', closeSheet);
+  // It opens below the fold on most screens, so bring it up.
+  $('#dialog details').addEventListener('toggle', (e) => {
+    if (e.target.open) e.target.scrollIntoView({ block: 'nearest' });
+  });
   $('#backdrop').addEventListener('click', (e) => { if (e.target.id === 'backdrop') closeSheet(); });
   document.addEventListener('keydown', function onKey(e) {
     if (!$('#backdrop')) { document.removeEventListener('keydown', onKey); return; }
@@ -3049,6 +3055,7 @@ function openAbout() {
         <h2>Mahjong Tournament System</h2>
         <button class="ghost" id="closeAbout" aria-label="Close">&times;</button>
       </div>
+      <div class="sheet-body">
         <p class="small muted">Version ${esc(version)}</p>
         <p>Offline tournament software for mahjong. Scoring follows WRC 2025 by
           default, with EMA RCR, Saikouisen and MCR available on the rules page.</p>
@@ -3060,6 +3067,7 @@ function openAbout() {
           Association's Tournament-in-a-Box guide. Tile characters from FluffyStuff's
           riichi-mahjong-tiles, in the public domain. Set in IBM Plex Sans, under the
           SIL Open Font License.</p>
+      </div>
     </div>
   </div>`;
 

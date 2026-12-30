@@ -10,7 +10,7 @@ It is highly recommended that this software only be used on a laptop or desktop 
 
 1. Click [Mahjong-Tournament-System.html](Mahjong-Tournament-System.html).
 2. Press the download button at the top right.
-3. Open the .html file a browser of your choice. Only Microsoft Edge, Chrome, Firefox, and Safari are officially supported.
+3. Open the .html file in a browser of your choice. Only Microsoft Edge, Chrome, Firefox, and Safari are officially supported.
 
 ### AI Disclosure
 

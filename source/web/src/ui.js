@@ -3002,7 +3002,9 @@ async function init() {
   const check = await persistence.check();
   state.storageOk = check.ok;
   state.storageReason = check.reason || '';
-  if (check.ok) await persistence.requestPersistence();
+  // Not waited for: Firefox puts this to the person, and answers only when
+  // they do. Nothing below depends on the answer.
+  if (check.ok) persistence.requestPersistence().catch(() => {});
 
   // Reuse the backup folder chosen in a previous session. Only ask whether the
   // grant still holds: asking for it again needs a click, and a request made
@@ -3087,6 +3089,8 @@ async function init() {
       },
     });
     $('#newName').value = '';
+    // Left ticked, the next event would be a test too, and never backed up.
+    $('#newTestMode').checked = false;
     await loadTournaments();
     toast('Tournament created. Check the rules, then add your players.', 'ok', 6000);
     setView('setup');

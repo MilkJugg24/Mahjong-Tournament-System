@@ -170,6 +170,8 @@ const TOPICS = [
         <li><b>Choosing a backup folder needs Chrome or Edge.</b> In Safari and Firefox
           you save a backup file by hand after each round. See
           <button type="button" class="linkish" data-gohelp="backup-setup">setting up backups</button>.</li>
+        <li><b>If Firefox asks</b> whether this page may store data in persistent storage,
+          choose <b>Allow</b>. It stops Firefox clearing your event to free up space.</li>
         <li><b>Two events at once</b> are fine. They are listed on the Events page.</li>
         <li><b>Closed the page by mistake?</b> Open the file again in the same browser.
           Your event is still there.</li>

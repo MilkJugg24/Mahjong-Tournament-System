@@ -202,7 +202,8 @@ class Persistence {
   /**
    * Ask the browser to keep this data rather than evicting it under pressure.
    * Chrome usually grants it silently for a site the user interacts with;
-   * Safari ties it to the home-screen install. Worth asking either way.
+   * Safari ties it to the home-screen install; Firefox asks the person, so this
+   * may not settle for a long time, or ever. Never await it before starting.
    */
   async requestPersistence() {
     if (typeof navigator === 'undefined' || !navigator.storage) {

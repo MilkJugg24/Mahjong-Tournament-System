@@ -17,42 +17,49 @@ const path = require('node:path');
 
 const { build, OUTPUT_NAME } = require('../build.js');
 
-/* Which browser engine to drive.
+/* Which browser to drive. CI runs this file once for each one the README
+ * says is supported:
  *
- * There are three engines behind the browsers organisers actually use:
+ *   RT_BROWSER=chrome    Google Chrome itself, as installed on the machine
+ *   RT_BROWSER=edge      Microsoft Edge itself
+ *   RT_BROWSER=firefox   Playwright's build of Firefox
+ *   RT_BROWSER=safari    Playwright's build of WebKit, the engine in Safari
  *
- *   chromium  Chrome, Edge, Opera, Brave, and every other Chromium shell
- *   firefox   Firefox
- *   webkit    Safari
- *
- * RT_ENGINE picks one; CI runs the file once per engine. Chromium is the
- * default because it is the only one with the File System Access API, so it
- * is the only engine where the backup folder can be chosen at all.
- *
- * Note what this does NOT cover. Playwright's webkit is the same engine as
- * Safari but not Safari itself, and Opera and Brave have no Playwright
- * channel, so they are covered only at the engine level. Their own settings
- * -- Brave's shields in particular, which can refuse storage -- are not
- * exercised here. See docs/TECHNICAL.md.
+ * With none set it uses the Chromium that comes with Playwright. WebKit is not
+ * Safari itself, which runs only on a Mac: see docs/TECHNICAL.md.
  */
-const ENGINE = process.env.RT_ENGINE || 'chromium';
+const BROWSERS = {
+  chromium: { engine: 'chromium' },
+  chrome: { engine: 'chromium', channel: 'chrome' },
+  edge: { engine: 'chromium', channel: 'msedge' },
+  firefox: { engine: 'firefox' },
+  safari: { engine: 'webkit' },
+};
+const BROWSER = process.env.RT_BROWSER || 'chromium';
+if (!BROWSERS[BROWSER]) {
+  throw new Error(`RT_BROWSER="${BROWSER}" is not one of ${Object.keys(BROWSERS).join(', ')}`);
+}
+const { engine: ENGINE, channel } = BROWSERS[BROWSER];
 
 let playwright = null;
 try {
   playwright = require('playwright');
-} catch { /* not installed */ }
-
-const engine = playwright ? playwright[ENGINE] : null;
-if (playwright && !engine) {
-  throw new Error(`RT_ENGINE="${ENGINE}" is not a Playwright browser type`);
+} catch (e) {
+  // Asked for a browser by name, a skipped run would look like a pass.
+  if (process.env.RT_BROWSER) throw e;
 }
 
-/* Reads the folder the organiser picks for backups. Chromium only, so the
- * tests that need it skip elsewhere rather than failing. */
+const launch = () => playwright[ENGINE].launch(channel ? { channel } : {});
+
+/* Only Chrome and Edge can write to a backup folder. */
 const HAS_FS_ACCESS = ENGINE === 'chromium';
 
-// Named so a failure says which engine it was.
-const chromium = engine;
+/* A phone-sized window. Firefox has no isMobile, and Playwright refuses it. */
+const PHONE = {
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  ...(ENGINE === 'firefox' ? {} : { isMobile: true }),
+};
 
 const SKIP = playwright ? false : 'playwright is not installed';
 
@@ -139,7 +146,7 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
   build({ out: OUT });
   assert.ok(fs.existsSync(path.join(OUT, OUTPUT_NAME)));
 
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors, network } = await openApp(browser);
 
   try {
@@ -279,10 +286,8 @@ test('the built file runs a whole tournament from file://', { skip: SKIP }, asyn
 
 test('it works at phone width', { skip: SKIP }, async () => {
   build({ out: OUT });
-  const browser = await chromium.launch();
-  const context = await browser.newContext({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-  });
+  const browser = await launch();
+  const context = await browser.newContext(PHONE);
   const page = await context.newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(e.message));
@@ -309,7 +314,7 @@ test('it works at phone width', { skip: SKIP }, async () => {
 
 test('a tournament can be restored from a backup file', { skip: SKIP }, async () => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   // Event one: build a tournament and take its restore point.
   const first = await openApp(browser, { track: false });
   let json;
@@ -318,14 +323,11 @@ test('a tournament can be restored from a backup file', { skip: SKIP }, async ()
     await drawRound(first.page);
     await enterTable(first.page, 1, [45000, 32000, 25000, 18000]);
 
-    json = await first.page.evaluate(async () => {
-      const persistence = new window.RT.persist.Persistence();
-      const list = await persistence.listTournaments();
-      const doc = await persistence.loadTournament(list[0].id);
-      const store = new window.RT.store.TournamentStore();
-      store.load(doc);
-      return JSON.stringify(window.RT.backup.restorePoint(store));
-    });
+    // The file an organiser would have: saved with the button, then read back.
+    await go(first.page, 'backups');
+    const [file] = await Promise.all([
+      first.page.waitForEvent('download'), first.page.click('#dlRestore2')]);
+    json = fs.readFileSync(await file.path(), 'utf8');
     assert.match(json, /riichi-tournament-restore/);
     assert.deepEqual(first.errors, [], first.errors.join(' | '));
   } finally {
@@ -361,11 +363,50 @@ test('a tournament can be restored from a backup file', { skip: SKIP }, async ()
   }
 });
 
+/* Firefox asks the person whether a page may keep its data, and gives the page
+ * no answer until they reply. The program once waited for that, and sat there
+ * with no event list and no working buttons. */
+test('it starts while the browser is still asking about storage', { skip: SKIP }, async () => {
+  build({ out: OUT });
+  const browser = await launch();
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(() => {
+      navigator.storage.persist = () => new Promise(() => {});
+      navigator.storage.persisted = () => Promise.resolve(false);
+    });
+    await page.goto(PAGE(), { waitUntil: 'load' });
+    await page.waitForSelector('#tournamentList > *', { timeout: 5000 });
+    await page.fill('#newName', 'Unanswered Cup');
+    await page.click('#createBtn');
+    await page.waitForSelector('#view-setup.active', { timeout: 5000 });
+  } finally {
+    await browser.close();
+  }
+});
+
+test('backups offer what this browser can do', { skip: SKIP }, async () => {
+  build({ out: OUT });
+  const browser = await launch();
+  const { context, page, errors } = await openApp(browser);
+  try {
+    await createTournament(page, 'Backup Cup');
+    await go(page, 'backups');
+    // A folder in Chrome and Edge; a file saved by hand in Firefox and Safari.
+    assert.equal(await page.locator('#pickFolder').count(), HAS_FS_ACCESS ? 1 : 0);
+    assert.equal(await page.locator('#dlRestore').count(), HAS_FS_ACCESS ? 0 : 1);
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 /* ---------------------------------------------- tutorial, help, bubbles */
 
 test('the tutorial runs a whole demo event in the browser', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors, network } = await openApp(browser);
   try {
     await page.click('#tourBtn');
@@ -446,7 +487,7 @@ test('the tutorial runs a whole demo event in the browser', { skip: SKIP }, asyn
 
 test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors, network } = await openApp(browser);
   try {
     await page.click('#helpBtn');
@@ -522,7 +563,7 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
 
 test('a ruleset is chosen on the rules page, not when creating', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors, network } = await openApp(browser);
   try {
     await t.test('the creation card no longer picks a ruleset', async () => {
@@ -577,7 +618,7 @@ test('a ruleset is chosen on the rules page, not when creating', { skip: SKIP },
 
 test('an MCR event runs on table points', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors, network } = await openApp(browser);
   try {
     await page.fill('#newName', 'MCR Open');
@@ -667,7 +708,7 @@ test('an MCR event runs on table points', { skip: SKIP }, async (t) => {
 
 test('the About panel names the version, links home and closes', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors, network } = await openApp(browser);
   try {
     await t.test('the program is branded consistently', async () => {
@@ -710,7 +751,7 @@ test('the About panel names the version, links home and closes', { skip: SKIP },
 test('Discord posting is set up, used, and rehearsable on a test event',
   { skip: SKIP }, async (t) => {
     build({ out: OUT });
-    const browser = await chromium.launch();
+    const browser = await launch();
     const { context, page, errors } = await openApp(browser, { track: false });
     const posts = [];
     try {
@@ -811,7 +852,7 @@ test('Discord posting is set up, used, and rehearsable on a test event',
  */
 test('test mode generates a field and says so on every page', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors } = await openApp(browser);
 
   try {
@@ -896,8 +937,14 @@ test('test mode generates a field and says so on every page', { skip: SKIP }, as
     await t.test('the flag is stored, not just held in memory', async () => {
       // A reload lands on the events list -- there is no session restore -- so
       // what matters is that reopening the event brings the banner back.
+      // The box must not stay ticked, or the next event, a real one, would be
+      // a test as well and never be backed up. Firefox also restores ticked
+      // boxes on a reload, so it is checked on both sides of one.
+      assert.equal(await page.isChecked('#newTestMode'), false, 'still ticked after creating');
+      await page.$eval('#newTestMode', (box) => { box.checked = true; });
       await page.reload({ waitUntil: 'load' });
       await page.waitForSelector('#tournamentList [data-open]');
+      assert.equal(await page.isChecked('#newTestMode'), false, 'still ticked after a reload');
       assert.equal(await page.isVisible('#testBanner.on'), false,
         'the banner showed with no event open');
       await page.click('#tournamentList [data-open]');
@@ -937,7 +984,7 @@ test('test mode generates a field and says so on every page', { skip: SKIP }, as
  */
 test('the tutorial callout keeps out of its own way', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const context = await browser.newContext({
     viewport: { width: 1536, height: 864 },
     deviceScaleFactor: 1.25,
@@ -1066,7 +1113,7 @@ test('the tutorial callout keeps out of its own way', { skip: SKIP }, async (t) 
  */
 test('a step shows its work: typing, filling and pressing', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
 
   const open = async (reduce) => {
     const context = await browser.newContext({
@@ -1143,7 +1190,7 @@ test('a step shows its work: typing, filling and pressing', { skip: SKIP }, asyn
 /* The look, in a real page: a table's tile turning over as its scores go in. */
 test('the drawings follow the scores', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors } = await openApp(browser);
 
   try {
@@ -1191,7 +1238,7 @@ test('the drawings follow the scores', { skip: SKIP }, async (t) => {
  */
 test('one pane holds all the navigation, grouped by when you need it', { skip: SKIP }, async (t) => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page, errors } = await openApp(browser);
   const now = () => page.$$eval('.navgroup.now', (g) => g.map((x) => x.dataset.phase));
 
@@ -1264,9 +1311,7 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
 
   // A phone: the pane starts closed, opens over the page, and gets out of
   // the way once something is picked.
-  const phone = await browser.newContext({
-    viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true,
-  });
+  const phone = await browser.newContext(PHONE);
   const p = await phone.newPage();
   try {
     await p.goto(PAGE(), { waitUntil: 'load' });
@@ -1293,7 +1338,7 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
  * rest, and the score sheet let a row show beneath its Save button. */
 test('the tiles match in size, and nothing shows beneath Save', { skip: SKIP }, async () => {
   build({ out: OUT });
-  const browser = await chromium.launch();
+  const browser = await launch();
   const { context, page } = await openApp(browser);
   try {
     await createTournament(page, 'Size Cup');

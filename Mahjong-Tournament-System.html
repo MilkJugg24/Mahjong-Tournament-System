@@ -20,14 +20,14 @@
     RT:FILE store.js     line   2642  Tournament operations -- the layer the interface sits on.
     RT:FILE backup.js    line   4239  Backups: the CSV files, the folder on disk, and restore points.
     RT:FILE persist.js   line   5007  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5250  Printable pages.
-    RT:FILE discord.js   line   5570  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   5886  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6084  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6539  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7133  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7259  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   7726  The browser interface.
+    RT:FILE printing.js  line   5251  Printable pages.
+    RT:FILE discord.js   line   5571  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   5887  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6085  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6540  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7136  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7262  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   7729  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -913,7 +913,7 @@ table.data tr.below-cut td { color: var(--muted); }
         <input type="number" id="newFinalRounds" value="2" min="0" max="10">
       </label>
       <label class="field check" style="grid-column:1/-1">
-        <span><input type="checkbox" id="newTestMode"> Test mode
+        <span><input type="checkbox" id="newTestMode" autocomplete="off"> Test mode
           <button type="button" class="qmark" data-help="test-mode"
             aria-label="What is this?">?</button></span>
         <span class="hint">Practice with made-up players. Nothing is written to
@@ -5210,7 +5210,8 @@ class Persistence {
   /**
    * Ask the browser to keep this data rather than evicting it under pressure.
    * Chrome usually grants it silently for a site the user interacts with;
-   * Safari ties it to the home-screen install. Worth asking either way.
+   * Safari ties it to the home-screen install; Firefox asks the person, so this
+   * may not settle for a long time, or ever. Never await it before starting.
    */
   async requestPersistence() {
     if (typeof navigator === 'undefined' || !navigator.storage) {
@@ -6710,6 +6711,8 @@ const TOPICS = [
         <li><b>Choosing a backup folder needs Chrome or Edge.</b> In Safari and Firefox
           you save a backup file by hand after each round. See
           <button type="button" class="linkish" data-gohelp="backup-setup">setting up backups</button>.</li>
+        <li><b>If Firefox asks</b> whether this page may store data in persistent storage,
+          choose <b>Allow</b>. It stops Firefox clearing your event to free up space.</li>
         <li><b>Two events at once</b> are fine. They are listed on the Events page.</li>
         <li><b>Closed the page by mistake?</b> Open the file again in the same browser.
           Your event is still there.</li>
@@ -10729,7 +10732,9 @@ async function init() {
   const check = await persistence.check();
   state.storageOk = check.ok;
   state.storageReason = check.reason || '';
-  if (check.ok) await persistence.requestPersistence();
+  // Not waited for: Firefox puts this to the person, and answers only when
+  // they do. Nothing below depends on the answer.
+  if (check.ok) persistence.requestPersistence().catch(() => {});
 
   // Reuse the backup folder chosen in a previous session. Only ask whether the
   // grant still holds: asking for it again needs a click, and a request made
@@ -10814,6 +10819,8 @@ async function init() {
       },
     });
     $('#newName').value = '';
+    // Left ticked, the next event would be a test too, and never backed up.
+    $('#newTestMode').checked = false;
     await loadTournaments();
     toast('Tournament created. Check the rules, then add your players.', 'ok', 6000);
     setView('setup');

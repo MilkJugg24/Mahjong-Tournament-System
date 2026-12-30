@@ -252,15 +252,20 @@ round, the print views — while asserting **zero network requests**. It also
 checks the data survives a reload, and that an event restores into a fresh
 browser profile from a backup file.
 
-CI runs the unit tests on Node 20 and 24 on Linux plus Node 22 on Windows, and the
-browser run, on every pull request.
+CI runs the unit tests on Node 20 and 24 on Linux plus Node 22 on Windows on every
+pull request, and the browser run once each in Chrome, Edge, Firefox and WebKit.
+Pick one yourself with `RT_BROWSER=firefox node source/web/run-tests.js browser`;
+the names are `chrome`, `edge`, `firefox` and `safari`.
+
+`safari` means WebKit, the engine inside Safari, in Playwright's Linux build.
+Safari itself runs only on a Mac, so its own settings and its download and print
+windows are not covered. Check those by hand on a Mac.
 
 There is no macOS leg. It is POSIX, so it ran the same code paths as Linux and
 never failed on its own, and it could not be relied on to start: GitHub cancels
 such a job with "not acquired by Runner of type hosted even after multiple
 attempts", noting that its arm64 pool — what `macos-latest` now resolves to — is
-capacity-constrained. Safari is covered as WebKit in the browser run instead,
-which is the part a Mac organiser actually depends on.
+capacity-constrained.
 
 ---
 

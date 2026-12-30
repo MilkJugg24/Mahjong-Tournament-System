@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1122  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1350  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2117  Seating and pairing engine.
-    RT:FILE store.js     line   2757  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4381  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5171  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5415  Printable pages.
-    RT:FILE discord.js   line   5754  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6075  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6273  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6709  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7759  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7885  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8354  The browser interface.
+    RT:FILE rational.js  line   1130  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1358  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2125  Seating and pairing engine.
+    RT:FILE store.js     line   2765  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4389  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5179  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5423  Printable pages.
+    RT:FILE discord.js   line   5762  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6083  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6281  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6717  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7767  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7893  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8362  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -460,16 +460,24 @@ button.tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
   font-size: 1rem; font-variant-numeric: tabular-nums;
 }
 .tcard.typing .nm { flex: 1 1 0; }
-.tfoot { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 38px; }
+/* Saved or being typed, a card has rows of one height, and its foot at the bottom
+ * even when a card beside it is taller. */
+div.tcard:not(.free) { display: flex; flex-direction: column; }
+div.tcard:not(.free) li { min-height: 44px; padding: 2px 0; }
+.ttotal {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  min-height: 38px; margin-top: 4px; padding-top: 4px; border-top: 1px solid var(--border);
+}
+.ttotal .lbl { font-size: .9rem; color: var(--muted); }
+.ttotal:has(.bad) .lbl { display: none; }
+.tfoot { display: flex; align-items: center; gap: 7px; margin-top: auto; padding-top: 4px; min-height: 42px; }
 .tfoot .spacer { flex: 1 1 auto; }
-.tfoot button { padding: 6px 12px; }
-.tcard.typing li { padding: 2px 0; }
-.tfoot .linkish, .textra .linkish { padding: 0; font-size: .86rem; text-align: left; }
-.textra { margin-top: 5px; }
+.tfoot button { padding: 6px 12px; min-height: 38px; }
+.tfoot .adv-open { font-size: .86rem; padding: 4px 10px; min-height: 32px; }
 .tsum { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .tsum.good { color: var(--jade); font-weight: 600; }
 .tsum.bad { color: var(--danger); font-weight: 600; }
-.tsum button { padding: 5px 10px; font-size: .88rem; }
+.tsum button { padding: 4px 10px; min-height: 0; font-size: .88rem; }
 .tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
 .tick:disabled { background: transparent; border-color: var(--border-strong); color: var(--muted); }
 
@@ -6960,8 +6968,8 @@ Player 02, Club B</pre></li>
         right.</p>
       <p>Once three scores are in, the program offers the fourth. Press Enter to move from box
         to box: after the last one it saves, and goes to the next table.</p>
-      <p>For a chombo, a penalty or leftover riichi sticks, use the link at the bottom of the
-        table.</p>`,
+      <p>For a chombo, a penalty or leftover riichi sticks, press <b>Advanced View</b> on
+        the table.</p>`,
   },
   {
     id: 'start-close',
@@ -7168,7 +7176,7 @@ tournament score = hanchan scores - penalties</pre>
       <p>Penalties come off a player's tournament score. They never change what a table adds
         up to.</p>
       ${table(['Type', 'Where to enter it'], [
-    ['Chombo', 'On the round page, use the <b>Chombo, penalties, riichi sticks</b> link on the table. Enter how many.'],
+    ['Chombo', 'On the round page, press <b>Advanced View</b> on the table. Enter how many under <b>Chombo and penalties</b>.'],
     ['Penalty during a hanchan', 'In the same place, with a note of the reason.'],
     ['Any other penalty', 'On the <b>Cut &amp; finals</b> page, under Penalties.'],
   ])}
@@ -7327,8 +7335,8 @@ tournament score = hanchan scores - penalties</pre>
   ])}
       <p>Scores you have not saved stay on the page while you save other tables, but are lost if
         you close the browser.</p>
-      <h3>Chombo, penalties, riichi sticks</h3>
-      <p>The link on each table opens a sheet for everything that is not a score:</p>
+      <h3>Advanced View</h3>
+      <p><b>Advanced View</b>, on each table, opens a sheet for everything that is not a score:</p>
       ${table(['Field', 'Description'], [
     ['Riichi sticks left on the table', 'Sticks nobody collected. They count towards the total.'],
     ['Chombo and penalties', `See ${see('penalties', 'Penalties and chombo')}.`],
@@ -7339,7 +7347,7 @@ tournament score = hanchan scores - penalties</pre>
       <h3>Total check</h3>
       <p>The scores and any riichi sticks must add up to the starting points times four, which
         is 120,000 under WRC. A table that does not cannot be saved with &#10003;. If the
-        signed sheet really is out, open the sheet and use <b>Record as signed</b>. It asks you
+        signed sheet really is out, open <b>Advanced View</b> and use <b>Record as signed</b>. It asks you
         to confirm, and marks the table.</p>
       <h3>Table status</h3>
       ${table(['Status', 'Meaning'], [
@@ -9966,17 +9974,28 @@ function tally(table, values) {
   };
 }
 
-const extrasLabel = 'Chombo, penalties, riichi sticks';
+const sticksNote = (table) => (num(table.riichiLeft)
+  ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '');
+
+/* Every card ends the same way, so that a table does not change height as it is
+ * saved: its total, then Advanced View on the left and its own buttons on the
+ * right. */
+function cardFoot(n, sum, buttons) {
+  return `<div class="ttotal"><span class="lbl">Total</span><span class="tsum">${sum}</span></div>
+    <div class="tfoot"><button type="button" class="ghost adv-open" data-more="${n}"
+      aria-label="Advanced View, table ${n}"
+      title="Chombo, penalties, riichi sticks and verifying">Advanced View</button>
+      <span class="spacer"></span>${buttons}</div>`;
+}
 
 function entryCard(rnd, table) {
   if (table.freePlay) return tableCard(table);
   const n = table.tableNumber;
   const draft = drafts.get(draftKey(rnd, n));
-  const extras = `<button type="button" class="linkish" data-more="${n}"
-    aria-label="${extrasLabel} at table ${n}">${extrasLabel}</button>`;
   if (table.status !== 'pending' && !draft) {
-    return tableCard(table, `<div class="tfoot">${extras}<span class="spacer"></span>
-      <button type="button" class="ghost" data-tedit="${n}" aria-label="Edit table ${n}">Edit</button></div>`);
+    const sum = table.seats.reduce((a, s) => a + num(s.rawScore), 0) + 1000 * num(table.riichiLeft);
+    return tableCard(table, cardFoot(n, `${fmtPoints(sum)}${sticksNote(table)}`,
+      `<button type="button" class="ghost" data-tedit="${n}" aria-label="Edit table ${n}">Edit</button>`));
   }
   const values = draft || {};
   const seats = table.seats.map((s) => `<li>
@@ -9989,13 +10008,11 @@ function entryCard(rnd, table) {
   return `<div class="tcard typing ${table.status}" data-table="${n}" role="group" aria-label="Table ${n}">
     <div class="thead"><span class="tnum">Table ${n}</span>${tableChip(table)}</div>
     <ul>${seats}</ul>
-    <div class="tfoot"><span class="tsum"></span><span class="spacer"></span>
-      <button type="button" class="tick" data-tsave="${n}" aria-label="Save table ${n}" title="Save">&#10003;</button>
+    ${cardFoot(n, '', `<button type="button" class="tick" data-tsave="${n}" aria-label="Save table ${n}" title="Save">&#10003;</button>
       <button type="button" class="ghost cross" data-tcancel="${n}" aria-label="${
         table.status === 'pending' ? 'Clear' : 'Cancel the changes to'} table ${n}" title="${
-        table.status === 'pending' ? 'Clear' : 'Cancel'}">&#10005;</button></div>
+        table.status === 'pending' ? 'Clear' : 'Cancel'}">&#10005;</button>`)}
     ${table.lobby ? `<p class="small muted" style="margin:6px 0 0">Lobby ${esc(table.lobby)}</p>` : ''}
-    <div class="textra">${extras}</div>
   </div>`;
 }
 
@@ -10015,8 +10032,7 @@ function attachEntryCards(rnd, typing) {
   const refresh = (card) => {
     const table = tableOf(card.dataset.table);
     const t = tally(table, read(card));
-    const sticks = num(table.riichiLeft)
-      ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '';
+    const sticks = sticksNote(table);
     const out = $('.tsum', card);
     const good = t.full && !t.bad && t.off === 0;
     out.className = `tsum${good ? ' good' : (t.bad || (t.full && t.off) ? ' bad' : '')}`;
@@ -10051,7 +10067,7 @@ function attachEntryCards(rnd, typing) {
       toast(t.bad ? 'A score has to be a number.'
         : !t.full ? 'Every player at the table needs a score.'
           : `Table ${table.tableNumber} is ${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}. `
-            + `If riichi sticks were left, or the sheet really says that, use "${extrasLabel}".`, 'warn', 7000);
+            + `If riichi sticks were left, or the sheet really says that, use Advanced View.`, 'warn', 7000);
       return;
     }
     const values = read(card);

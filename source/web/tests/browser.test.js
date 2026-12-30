@@ -429,6 +429,25 @@ test('a round is typed in on the page, table after table', { skip: SKIP }, async
       assert.equal(await canSave(1), true);
     });
 
+    await t.test('a table is the same size saved as it was being typed', async () => {
+      // On a narrow window each table has a row to itself, so nothing stretches it.
+      await page.setViewportSize({ width: 560, height: 900 });
+      const shape = () => page.$eval('.tcard[data-table="1"]', (c) => {
+        const top = c.getBoundingClientRect().top;
+        const last = c.querySelector('.tfoot').getBoundingClientRect();
+        return [c.offsetHeight, Math.round(last.top - top), c.offsetHeight - Math.round(last.bottom - top)];
+      });
+      const typing = await shape();
+      await page.click('[data-tsave="1"]');
+      await page.waitForSelector('[data-tedit="1"]');
+      const saved = await shape();
+      typing.forEach((v, i) => assert.ok(Math.abs(v - saved[i]) <= 1, `${typing} became ${saved}`));
+      assert.ok(saved[2] < 24, `${saved[2]}px of empty space at the bottom`);
+      assert.equal(await page.textContent('.tcard[data-table="1"] .tsum'), '120,000');
+      await page.click('[data-tedit="1"]');
+      await page.setViewportSize({ width: 1280, height: 900 });
+    });
+
     await t.test('saving one table leaves what is typed at another', async () => {
       await box(2, 0).fill('38000');
       await box(2, 1).fill('33100');

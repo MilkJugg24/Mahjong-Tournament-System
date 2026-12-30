@@ -1,19 +1,26 @@
 # Mahjong Tournament System
 
-Offline tournament software for riichi mahjong. It is one file that runs in your
-browser, with nothing to install.
+An all-in-one browser-based tournament software specifically designed for Riichi Mahjong. The tournament software was primarily built based on the WRC 2025 Rules, but also works with EMA, and Saikouisen.
+
+## Requirements
+
+It is highly recommended that this software only be used on a laptop or desktop operating system such as Windows, macOS, or Linux.
 
 ## Download
 
 1. Click [Mahjong-Tournament-System.html](Mahjong-Tournament-System.html).
-2. Press the download button (⤓) at the top right of the file.
-3. Double-click the downloaded file. It opens in your browser.
+2. Press the download button at the top right.
+3. Open the .html file a browser of your choice. Only Microsoft Edge, Chrome, Firefox, and Safari are officially supported.
 
 New to it? Open the menu (☰) and choose **Tutorial**.
 
-Before your event, read [how to set up your backup folder](source/docs/ORGANIZER_GUIDE.md#choose-your-backup-folder-first).
-The rest of the [organiser's guide](source/docs/ORGANIZER_GUIDE.md) covers running
-the day.
+[How to Set Up your Backup Folder](source/docs/ORGANIZER_GUIDE.md#choose-your-backup-folder-first).
+[Tournament Organizer's Manual](source/docs/ORGANIZER_GUIDE.md)
+
+### AI Disclosure
+
+
+This software was developed with the assistance of AI tools, and can contain bugs. While the software is thoroughly tested for score calculations and retention of data, it is highly recommended to spot-check the final scores of rounds, and create a backup once a round has been closed.
 
 ---
 

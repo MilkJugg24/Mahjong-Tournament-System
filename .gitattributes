@@ -11,3 +11,5 @@
 
 # And the built page is never touched at all.
 Mahjong-Tournament-System.html -text
+
+*.woff2 binary

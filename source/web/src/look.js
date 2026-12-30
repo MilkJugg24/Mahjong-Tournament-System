@@ -163,7 +163,7 @@ const LOOK_CSS = `
   background: var(--tile-face); border-radius: .24em;
   box-shadow: 0 .17em 0 -.01em var(--jade-deep); }
 .wt svg { width: 1.14em; height: 1.61em; fill: var(--tile-ink); }
-.wl { flex: none; width: 1em; margin-left: .4em; text-align: center; font-weight: 600; font-size: .85em;
+.wl { flex: none; width: 1em; margin-left: .4em; text-align: center; font-weight: 600; font-size: .9em;
   color: var(--muted); }
 
 .st { width: .96em; height: 1.2em; flex: none; vertical-align: -.22em; }

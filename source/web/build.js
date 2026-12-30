@@ -45,6 +45,10 @@ const version = () => {
   return '0.0.0';
 };
 
+/** The font files, written into the stylesheet that names them. */
+const inlineFonts = (css) => css.replace(/url\((fonts\/[\w.-]+\.woff2)\)/g, (_, file) =>
+  `url(data:font/woff2;base64,${fs.readFileSync(path.join(SRC, file)).toString('base64')})`);
+
 /** A closing tag inside a string literal would end the inlined block early. */
 const safeForInline = (js) => js.replace(/<\/script/gi, '<\\/script');
 
@@ -142,6 +146,7 @@ function numberContents(doc) {
 function build({ out = DEFAULT_OUT } = {}) {
   const html = fs.readFileSync(path.join(SRC, 'index.html'), 'utf8');
   const css = fs.readFileSync(path.join(SRC, 'style.css'), 'utf8');
+  const fonts = inlineFonts(fs.readFileSync(path.join(SRC, 'fonts.css'), 'utf8'));
 
   const scriptBlock = SCRIPTS.map((name) => {
     const code = fs.readFileSync(path.join(SRC, name), 'utf8');
@@ -154,7 +159,7 @@ function build({ out = DEFAULT_OUT } = {}) {
   // `const $ = ...` and produced a page that would not load. A function
   // replacement is inserted verbatim.
   let result = html
-    .replace(/<!--RT:STYLE-->[\s\S]*?<!--\/RT:STYLE-->/, () => `<style>\n${css}\n</style>`)
+    .replace(/<!--RT:STYLE-->[\s\S]*?<!--\/RT:STYLE-->/, () => `<style id="fontCss">\n${fonts}</style>\n<style>\n${css}\n</style>`)
     .replace(/<!--RT:SCRIPTS-->[\s\S]*?<!--\/RT:SCRIPTS-->/, () => scriptBlock);
 
   const purposes = {};

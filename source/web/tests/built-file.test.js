@@ -71,3 +71,9 @@ test('the committed page has nothing left to fetch', () => {
   // the committed bytes are what someone downloads.
   assert.deepEqual(checkSelfContained(COMMITTED), []);
 });
+
+test('the font is inside the page, with its licence named', () => {
+  const page = fs.readFileSync(COMMITTED, 'utf8');
+  assert.equal((page.match(/url\(data:font\/woff2;base64,/g) || []).length, 12);
+  assert.match(page, /SIL Open Font License/);
+});

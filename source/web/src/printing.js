@@ -20,7 +20,7 @@ const CSS = `
 :root { color-scheme: light; }
 * { box-sizing: border-box; }
 body {
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-family: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   margin: 0; padding: 18mm 14mm; color: #111; background: #fff; font-size: 11pt;
 }
 h1 { font-size: 20pt; margin: 0 0 2mm; }
@@ -292,6 +292,17 @@ function printPage(store, kind, { roundId = null, scope = 'overall' } = {}) {
 }
 
 /** Open a printable page in a new window. */
+/** The font is part of this page, so a window opened from it needs a copy. */
+function carryFont(win) {
+  const from = document.getElementById('fontCss');
+  if (!from) return Promise.resolve();
+  const style = win.document.createElement('style');
+  style.textContent = from.textContent;
+  win.document.head.appendChild(style);
+  return Promise.all([400, 700].map((w) => win.document.fonts.load(`${w} 16px "IBM Plex Sans"`)))
+    .catch(() => { /* the system font will do */ });
+}
+
 function openPrintWindow(html, title = 'Print') {
   const win = window.open('', '_blank');
   if (!win) {
@@ -301,10 +312,11 @@ function openPrintWindow(html, title = 'Print') {
   win.document.write(html);
   win.document.close();
   win.document.title = title;
+  carryFont(win);
   return win;
 }
 
-const API = { PRINT_KINDS, printPage, openPrintWindow, esc, signed };
+const API = { PRINT_KINDS, printPage, openPrintWindow, carryFont, esc, signed };
 
 if (typeof module !== 'undefined' && module.exports) module.exports = API;
 if (typeof window !== 'undefined') {

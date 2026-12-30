@@ -988,6 +988,8 @@ tournament score = hanchan scores - penalties</pre>
         <li><b>The characters on the tiles</b>: FluffyStuff's
           ${out('https://github.com/FluffyStuff/riichi-mahjong-tiles', 'riichi-mahjong-tiles')},
           in the public domain.</li>
+        <li><b>The font</b>: ${out('https://github.com/IBM/plex', 'IBM Plex Sans')}, copyright 2017 IBM
+          Corp., under the ${out('https://openfontlicense.org', 'SIL Open Font License 1.1')}.</li>
       </ul>`,
   },
 ];

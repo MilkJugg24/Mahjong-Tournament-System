@@ -385,6 +385,98 @@ test('it starts while the browser is still asking about storage', { skip: SKIP }
   }
 });
 
+test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await launch();
+  const { context, page, errors } = await openApp(browser);
+  const at = () => page.evaluate(() => {
+    const e = document.activeElement;
+    return { dialog: Boolean(e.closest('#dialog')), ask: Boolean(e.closest('#ask')), table: e.dataset.table, id: e.id };
+  });
+  try {
+    await createTournament(page, 'Keyboard Cup');
+    await drawRound(page);
+
+    await t.test('Tab never reaches the page behind the score sheet', async () => {
+      await page.focus('.tcard[data-table="1"]');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.entry-row input');
+      for (let i = 0; i < 30; i += 1) {
+        await page.keyboard.press('Tab');
+        const behind = await page.evaluate(() => Boolean(document.activeElement.closest('main, header.top, #sidenav')));
+        assert.equal(behind, false, `Tab ${i + 1} left the sheet`);
+      }
+    });
+
+    await t.test('closing it goes back to the table it was opened from', async () => {
+      await page.focus('.entry-row input');
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement.dataset.table === '1', null, { timeout: 5000 });
+    });
+
+    await t.test('so does saving, though the tables are drawn again', async () => {
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('.entry-row input');
+      const inputs = await page.$$('.entry-row input');
+      for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
+      await page.focus('#eSave');
+      await page.keyboard.press('Enter');
+      await page.waitForFunction(() => document.activeElement.dataset.table === '1', null, { timeout: 5000 });
+      assert.match(await page.textContent('#toasts[role="status"]'), /Table 1 saved/);
+    });
+
+    await t.test('a question over the sheet returns to the sheet', async () => {
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#eVerify');
+      await page.focus('#eVerify');
+      await page.keyboard.press('Enter');
+      await page.waitForSelector('#askInput');
+      assert.ok((await at()).ask);
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement.id === 'eVerify', null, { timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+    });
+
+    await t.test('About takes the focus too, and the page works afterwards', async () => {
+      await page.click('#aboutBtn');
+      await page.waitForFunction(() => Boolean(document.activeElement.closest('#dialog')), null, { timeout: 5000 });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement.id === 'aboutBtn', null, { timeout: 5000 });
+      await go(page, 'players');
+    });
+
+    await t.test('every field has a name', async () => {
+      const unnamed = () => page.$$eval('input, select, textarea', (els) => els
+        .filter((e) => !e.getAttribute('aria-label') && !(e.labels && e.labels.length))
+        .map((e) => e.outerHTML.slice(0, 90)));
+      assert.deepEqual(await unnamed(), []);
+      await go(page, 'round');
+      await page.click('.tcard[data-table="1"]');
+      await page.waitForSelector('.entry-row input');
+      assert.deepEqual(await unnamed(), []);
+      await page.keyboard.press('Escape');
+      await page.waitForSelector('#backdrop', { state: 'detached' });
+    });
+
+    await t.test('the font is in the page and in the windows it opens', async () => {
+      const has = (p) => p.waitForFunction(() => [...document.fonts]
+        .some((f) => /IBM Plex Sans/.test(f.family) && f.status === 'loaded'), null, { timeout: 5000 });
+      await has(page);
+      const [shown] = await Promise.all([context.waitForEvent('page'), page.click('#dispOpen')]);
+      await has(shown);
+      await shown.close();
+      const [sheet] = await Promise.all([context.waitForEvent('page'), page.click('[data-print="seating"]')]);
+      await has(sheet);
+      await sheet.close();
+    });
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test('backups offer what this browser can do', { skip: SKIP }, async () => {
   build({ out: OUT });
   const browser = await launch();
@@ -1386,8 +1478,8 @@ test('one pane holds all the navigation, grouped by when you need it', { skip: S
 
 /* Two faults that only measuring a real page shows: the West tile once shared
  * a class name with the display's own rule and came out smaller than the
- * rest, and the score sheet let a row show beneath its Save button. */
-test('the tiles match in size, and nothing shows beneath Save', { skip: SKIP }, async () => {
+ * rest, and the score sheet let fields scroll behind its Save button. */
+test('the tiles match in size, and no field sits behind Save', { skip: SKIP }, async () => {
   build({ out: OUT });
   const browser = await launch();
   const { context, page } = await openApp(browser);
@@ -1403,11 +1495,34 @@ test('the tiles match in size, and nothing shows beneath Save', { skip: SKIP }, 
     const inputs = await page.$$('.entry-row input');
     for (const [i, v] of [45000, 32000, 25000, 18000].entries()) await inputs[i].fill(String(v));
     await page.waitForTimeout(350);
-    const gap = await page.evaluate(() => {
-      const sheet = document.querySelector('.sheet').getBoundingClientRect();
-      return sheet.bottom - document.querySelector('.sheet-actions').getBoundingClientRect().bottom;
-    });
-    assert.ok(gap <= 2, `${gap}px of the sheet shows beneath the buttons`);
+    // With everything open, every field can be scrolled clear of the buttons,
+    // and at any point what scrolls stops where the buttons start.
+    for (const height of [900, 700, 560]) {
+      await page.setViewportSize({ width: 1280, height });
+      await page.click('#dialog summary');
+      await page.waitForFunction(() => {
+        const d = document.querySelector('#dialog details').getBoundingClientRect();
+        const bar = document.querySelector('.sheet-actions').getBoundingClientRect();
+        return d.height > 100 && d.top < bar.top - 60;
+      }, null, { timeout: 5000 });
+      const hidden = await page.evaluate(() => {
+        const bar = document.querySelector('.sheet-actions').getBoundingClientRect();
+        const body = document.querySelector('.sheet-body').getBoundingClientRect();
+        const sheet = document.querySelector('.sheet').getBoundingClientRect();
+        const out = [];
+        if (body.bottom > bar.top + 0.5) out.push('the scrolling part runs under the buttons');
+        if (bar.bottom > sheet.bottom + 0.5 || sheet.bottom > innerHeight + 0.5) out.push('the buttons are cut off');
+        for (const field of document.querySelectorAll('.sheet-body input')) {
+          field.scrollIntoView({ block: 'nearest' });
+          const r = field.getBoundingClientRect();
+          const top = document.elementFromPoint(r.left + r.width / 2, r.bottom - 3);
+          if (top !== field) out.push(field.getAttribute('aria-label') || field.id);
+        }
+        return out;
+      });
+      assert.deepEqual(hidden, [], `at ${height}px high: ${hidden.join(', ')}`);
+      await page.click('#dialog summary');
+    }
   } finally {
     await context.close();
     await browser.close();

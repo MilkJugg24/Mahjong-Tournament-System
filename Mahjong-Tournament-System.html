@@ -14,20 +14,20 @@
     below, each behind a banner you can search for. The guide to the code
     is docs/CODE_MAP.md in the repository.
 
-    RT:FILE rational.js  line   1102  Exact rational arithmetic.  <-- the arithmetic
-    RT:FILE scoring.js   line   1330  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
-    RT:FILE seating.js   line   2097  Seating and pairing engine.
-    RT:FILE store.js     line   2737  Tournament operations -- the layer the interface sits on.
-    RT:FILE backup.js    line   4361  Backups: the CSV files, the folder on disk, and restore points.
-    RT:FILE persist.js   line   5151  The working copy: IndexedDB.
-    RT:FILE printing.js  line   5395  Printable pages.
-    RT:FILE discord.js   line   5734  Posting pairings and standings to a Discord channel.
-    RT:FILE look.js      line   6055  The drawings: mahjong tiles.
-    RT:FILE display.js   line   6253  The room display: the round clock, and the seating or standings...
-    RT:FILE help.js      line   6716  Help content: the help page, and the text behind every "?" bubble.
-    RT:FILE testdata.js  line   7748  Made-up rosters and made-up scores, for trying the program out.
-    RT:FILE tutorial.js  line   7874  The guided tutorial: a demo tournament that plays itself while ...
-    RT:FILE ui.js        line   8344  The browser interface.
+    RT:FILE rational.js  line   1122  Exact rational arithmetic.  <-- the arithmetic
+    RT:FILE scoring.js   line   1350  Scoring engine -- World Riichi Championship 2025.  <-- the arithmetic
+    RT:FILE seating.js   line   2117  Seating and pairing engine.
+    RT:FILE store.js     line   2757  Tournament operations -- the layer the interface sits on.
+    RT:FILE backup.js    line   4381  Backups: the CSV files, the folder on disk, and restore points.
+    RT:FILE persist.js   line   5171  The working copy: IndexedDB.
+    RT:FILE printing.js  line   5415  Printable pages.
+    RT:FILE discord.js   line   5754  Posting pairings and standings to a Discord channel.
+    RT:FILE look.js      line   6075  The drawings: mahjong tiles.
+    RT:FILE display.js   line   6273  The room display: the round clock, and the seating or standings...
+    RT:FILE help.js      line   6709  Help content: the help page, and the text behind every "?" bubble.
+    RT:FILE testdata.js  line   7759  Made-up rosters and made-up scores, for trying the program out.
+    RT:FILE tutorial.js  line   7885  The guided tutorial: a demo tournament that plays itself while ...
+    RT:FILE ui.js        line   8354  The browser interface.
 
     To check how a score was worked out, read scoring.js: the formula is
     written out at the top of it, and rational.js is the exact arithmetic
@@ -428,7 +428,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 /* --------------------------------------------------------- table cards */
 
-.tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .tcard {
   background: var(--surface); border: 1px solid var(--border);
   /* Standing like a tile, on a foot whose colour says how the table stands. */
@@ -436,7 +436,8 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
   border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left;
   display: block; width: 100%; font: inherit; color: var(--text);
 }
-.tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+div.tcard { cursor: default; }
+button.tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .tablesof { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1rem; }
 .tablesof:first-child { margin-top: 0; }
 .tablesof .hint, .sheet-head h2 .hint { font-weight: 400; font-size: .86rem; color: var(--muted); }
@@ -452,6 +453,25 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcard li .sc { font-variant-numeric: tabular-nums; color: var(--muted); }
 .tcard li .hs { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.4em; text-align: right; }
+
+/* Scores typed on the card. */
+.tcard .ent {
+  flex: none; width: 6.4em; padding: 5px 9px; text-align: right;
+  font-size: 1rem; font-variant-numeric: tabular-nums;
+}
+.tcard.typing .nm { flex: 1 1 0; }
+.tfoot { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 38px; }
+.tfoot .spacer { flex: 1 1 auto; }
+.tfoot button { padding: 6px 12px; }
+.tcard.typing li { padding: 2px 0; }
+.tfoot .linkish, .textra .linkish { padding: 0; font-size: .86rem; text-align: left; }
+.textra { margin-top: 5px; }
+.tsum { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tsum.good { color: var(--jade); font-weight: 600; }
+.tsum.bad { color: var(--danger); font-weight: 600; }
+.tsum button { padding: 5px 10px; font-size: .88rem; }
+.tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+.tick:disabled { background: transparent; border-color: var(--border-strong); color: var(--muted); }
 
 /* ------------------------------------------------------------- questions */
 
@@ -6273,10 +6293,8 @@ if (typeof window !== 'undefined') {
 (function () {
 'use strict';
 
-/* The ARA calls the time remaining at these minutes into a 90-minute hanchan. */
-const CALLS = [30, 45, 60, 75];
-
-/* When the clock turns amber: the last call before time, 15 minutes out. */
+/* When the clock turns amber: 15 minutes out. It says so by its colour alone. The
+ * program never makes a sound; calling the time is for the organiser. */
 const WARN_MS = 15 * 60 * 1000;
 
 /* The drawings -- the wind tiles -- and their CSS, shared
@@ -6313,7 +6331,6 @@ function clockReading(clock, nowMs, { defaultMinutes = 90 } = {}) {
   const since = c.startedAt ? Math.max(0, nowMs - Date.parse(c.startedAt)) : 0;
   const elapsedMs = Math.max(0, Number(c.elapsedMs) || 0) + since;
   const remainingMs = durationMs - elapsedMs;
-  const passed = CALLS.filter((m) => elapsedMs >= m * 60000);
   return {
     running: Boolean(c.startedAt),
     started: Boolean(c.startedAt) || elapsedMs > 0,
@@ -6322,7 +6339,6 @@ function clockReading(clock, nowMs, { defaultMinutes = 90 } = {}) {
     remainingMs,
     over: durationMs > 0 && remainingMs <= 0,
     warn: remainingMs > 0 && remainingMs <= WARN_MS,
-    lastCall: passed.length ? passed[passed.length - 1] : null,
   };
 }
 
@@ -6363,28 +6379,7 @@ function pieHtml(reading) {
     + `<circle class="left" cx="16" cy="16" r="${r}" stroke-width="15"`
     + ` stroke-dasharray="${left} ${c.toFixed(3)}" stroke-dashoffset="-${gone}"`
     + ' transform="rotate(-90 16 16)"/>'
-    + callMarks(reading)
     + '</svg>';
-}
-
-/**
- * A short gold mark on the pie's rim at each of the ARA's calls -- 30, 45, 60
- * and 75 minutes into a 90-minute hanchan -- so the room can see the next one
- * coming. A call already made is dimmed. Marks past the end of a shorter
- * clock are left off.
- */
-function callMarks(reading) {
-  if (!(reading.durationMs > 0)) return '';
-  return CALLS.filter((m) => m * 60000 < reading.durationMs).map((m) => {
-    const turn = (m * 60000) / reading.durationMs;
-    const a = turn * 2 * Math.PI - Math.PI / 2;
-    const at = (radius) => [16 + radius * Math.cos(a), 16 + radius * Math.sin(a)]
-      .map((v) => v.toFixed(2));
-    const [x1, y1] = at(12.2);
-    const [x2, y2] = at(15.6);
-    const past = reading.elapsedMs >= m * 60000 ? ' past' : '';
-    return `<line class="call${past}" x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}"/>`;
-  }).join('');
 }
 
 /**
@@ -6585,8 +6580,6 @@ h2 { margin: .15em 0 0; font-size: 1.05em; font-weight: 500; color: var(--muted)
 .pie .left { fill: none; stroke: currentColor; }
 /* A large disc is a lot of light, so it is jade, not the text's off-white. */
 .clockline:not(.warn):not(.over) .pie .left { stroke: var(--jade-deep); }
-.pie .call { stroke: var(--gold); stroke-width: 1.6; stroke-linecap: round; }
-.pie .call.past { stroke-opacity: .35; }
 
 .modepick { position: fixed; top: 0; left: 50%; transform: translateX(-50%); z-index: 5;
   text-align: center; font-size: .75em; }
@@ -6699,7 +6692,7 @@ function fitToScreen(win, { min = 11 } = {}) {
 }
 
 const API = {
-  CALLS, MODES, modesFor, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
+  MODES, modesFor, clockReading, formatClock, clockNote, clockHtml, pieHtml, displayBody,
   displayShell, fitToScreen, eventFinished,
 };
 
@@ -6954,9 +6947,9 @@ Player 02, Club B</pre></li>
     title: '4. Enter the scores',
     body: `
       <ol class="helplist">
-        <li>When a table finishes, tap it on the <b>Run the round</b> page.</li>
-        <li>Type the four scores from the report sheet.</li>
-        <li>Look over the places and points shown, then press <b>Save scores</b>.</li>
+        <li>On the <b>Run the round</b> page, find the table and type its four scores from the
+          report sheet.</li>
+        <li>Press <b>&#10003;</b> to save them, or <b>&#10005;</b> to clear them.</li>
       </ol>
       <p>The program adds up the table for you. Four players who start on 30,000 must finish
         on <b>120,000</b> between them. If a score was misread, the total is wrong and the
@@ -6965,7 +6958,10 @@ Player 02, Club B</pre></li>
 45,200 + 31,400 + 24,600 + 18,800 = 120,000</pre>
       <p>The first line is 1,000 too many, because 18,800 was read as 19,800. The second is
         right.</p>
-      <p>Once three scores are in, the program offers the fourth.</p>`,
+      <p>Once three scores are in, the program offers the fourth. Press Enter to move from box
+        to box: after the last one it saves, and goes to the next table.</p>
+      <p>For a chombo, a penalty or leftover riichi sticks, use the link at the bottom of the
+        table.</p>`,
   },
   {
     id: 'start-close',
@@ -7172,7 +7168,7 @@ tournament score = hanchan scores - penalties</pre>
       <p>Penalties come off a player's tournament score. They never change what a table adds
         up to.</p>
       ${table(['Type', 'Where to enter it'], [
-    ['Chombo', 'On the score sheet for the table, under <b>Chombo and penalties</b>. Enter how many.'],
+    ['Chombo', 'On the round page, use the <b>Chombo, penalties, riichi sticks</b> link on the table. Enter how many.'],
     ['Penalty during a hanchan', 'In the same place, with a note of the reason.'],
     ['Any other penalty', 'On the <b>Cut &amp; finals</b> page, under Penalties.'],
   ])}
@@ -7318,19 +7314,33 @@ tournament score = hanchan scores - penalties</pre>
     group: 'Rounds',
     title: 'Score entry',
     body: `
-      <p>Tap a table on the round page to open its score sheet.</p>
-      ${table(['Field', 'Description'], [
-    ['Scores', 'Each player\'s final points. After three, the fourth is offered.'],
-    ['Riichi sticks left on the table', 'Sticks nobody collected. They count towards the total.'],
-    ['Entered by', 'Kept in the log.'],
-    ['Chombo and penalties', `See ${see('penalties', 'Penalties and chombo')}.`],
+      <p>Scores are typed on the <b>Run the round</b> page, with every table in view. Commas are
+        optional.</p>
+      ${table(['Control', 'What it does'], [
+    ['&#10003;', 'Saves the table. Available once the four scores add up.'],
+    ['&#10005;', 'Clears what you typed, or cancels a change to a saved table.'],
+    ['Fill', 'Appears after three scores, and fills in the fourth.'],
+    ['Edit', 'Opens a saved table for changes.'],
+    ['Enter', 'Moves to the next box. After the last box it saves and goes to the next table.'],
+    ['Up and down arrows', 'Move between the boxes of a table.'],
+    ['Paste', 'Four cells copied from a spreadsheet fill the four boxes.'],
   ])}
-      <p>Places, uma and hanchan scores are shown before you save.</p>
+      <p>Scores you have not saved stay on the page while you save other tables, but are lost if
+        you close the browser.</p>
+      <h3>Chombo, penalties, riichi sticks</h3>
+      <p>The link on each table opens a sheet for everything that is not a score:</p>
+      ${table(['Field', 'Description'], [
+    ['Riichi sticks left on the table', 'Sticks nobody collected. They count towards the total.'],
+    ['Chombo and penalties', `See ${see('penalties', 'Penalties and chombo')}.`],
+    ['Entered by', 'Kept in the log.'],
+    ['Mark verified', 'Optional. Records that a referee checked the table.'],
+  ])}
+      <p>The sheet also shows places, uma and hanchan scores before you save.</p>
       <h3>Total check</h3>
       <p>The scores and any riichi sticks must add up to the starting points times four, which
-        is 120,000 under WRC. A table that does not cannot be saved. If the signed sheet
-        really is out, <b>Record as signed</b> saves it after asking you to confirm, and marks
-        the table.</p>
+        is 120,000 under WRC. A table that does not cannot be saved with &#10003;. If the
+        signed sheet really is out, open the sheet and use <b>Record as signed</b>. It asks you
+        to confirm, and marks the table.</p>
       <h3>Table status</h3>
       ${table(['Status', 'Meaning'], [
     ['To play', 'No scores yet.'],
@@ -7348,7 +7358,7 @@ tournament score = hanchan scores - penalties</pre>
         you to confirm.</p>
       <h3>Changing a score</h3>
       ${table(['When', 'What to do'], [
-    ['The round is open', 'Tap the table and enter it again.'],
+    ['The round is open', 'Press <b>Edit</b> on the table and type it again.'],
     ['The round is closed', 'Press <b>Correct</b> beside it under <b>Rounds so far</b>, tap the table and give a reason. No seats change, even in later rounds.'],
     ['The cut has been made', 'Qualifying scores are locked, because a change could alter who qualified. Undo the cut first.'],
   ])}
@@ -7371,8 +7381,9 @@ tournament score = hanchan scores - penalties</pre>
         <li>At zero, the hand in play finishes and no new one starts.</li>
         <li>Closing the round stops it.</li>
       </ul>
-      <p>The marks around the disc on the room display are at 30, 45, 60 and 75 minutes, when
-        the ARA calls out the time.</p>`,
+      <p>On the room display, the disc beside the time empties as the round runs down. The
+        program makes no sound, so call the time out yourself. The ARA does so at 30, 45, 60
+        and 75 minutes.</p>`,
   },
   {
     id: 'display',
@@ -7701,7 +7712,7 @@ tournament score = hanchan scores - penalties</pre>
     title: 'Troubleshooting',
     body: `
       ${table(['Problem', 'Solution'], [
-    ['A score was entered wrong', `Tap the table, or press <b>Correct</b> if the round is closed. See ${see('closing', 'Closing and correcting')}.`],
+    ['A score was entered wrong', `Press <b>Edit</b> on the table, or <b>Correct</b> if the round is closed. See ${see('closing', 'Closing and correcting')}.`],
     ['A table will not save', 'The scores do not add up. The message says how far out they are. Check the sheet, and any riichi sticks left on the table.'],
     ['Someone has to leave', 'Set them to <b>Withdrawn</b> on the Players page. Their results are kept.'],
     ['Someone has not turned up', `Give their seat to a sit-in or late arrival with ${see('change-seats', 'Change seats')}.`],
@@ -8042,14 +8053,13 @@ Player 02, Club B</pre>
   },
   {
     id: 'goodscore',
-    title: 'Correcting it, and what you see before saving',
+    title: 'Correcting it, and what it is worth',
     view: 'round',
     target: '.tcard[data-table="1"]',
     body: `
-      <p>The last score was 18,800, not 19,800. Now the table balances, and before
-        committing anything you see exactly what it will do to the standings --
-        placements, the uma for each place, and the hanchan score each player
-        takes away:</p>
+      <p>The last score was 18,800, not 19,800. Now the table balances and can be
+        saved with &#10003;. This is what it does to the standings -- placements, the
+        uma for each place, and the hanchan score each player takes away:</p>
       <div id="tutorialPreview" class="tutorial-preview"></div>
       <p>With these settings the four hanchan scores add up to zero. That is the
         WRC 2025 formula: points minus the goal, divided by 1,000, plus the uma.</p>
@@ -8067,7 +8077,7 @@ Player 02, Club B</pre>
       <p>Table 1 is saved, and the other two tables have been filled in as if their
         players had just handed in their sheets. Each table shows a tick once its
         result is in.</p>
-      <p>A saved table can still be corrected while the round is open -- tap it and
+      <p>A saved table can still be corrected while the round is open -- press Edit and
         retype. Every version is kept in <code>results_log.csv</code>, so a
         correction never hides what was there before.</p>`,
     run: ({ store }) => {
@@ -9435,6 +9445,7 @@ function renderRound() {
 
   const rnd = state.store.getRound(open.id);
   state.round = rnd;
+  const typing = whereTyping();
   const reported = rnd.tablesReported;
   const total = rnd.tablesTotal;
   const metrics = (rnd.seating || {}).metrics || {};
@@ -9476,11 +9487,12 @@ function renderRound() {
       <button class="ghost" data-print="scoresheets">Print report sheets</button>
       ${reported === 0 ? '<button class="ghost" id="reseatBtn">Redraw seating</button>' : ''}
     </div>
-    <p class="small muted" style="margin-top:0">Tap a table to enter its scores.</p>
+    <p class="small muted" style="margin-top:0">Type the four scores at each table and press
+      &#10003; to save. Enter moves to the next box, and saves after the last.</p>
     <div class="tables" id="tableGrid">${rnd.sideTables ? '<h3 class="tablesof">The final</h3>' : ''}${
       rnd.tables.map((tb, i) => (tb.side && !rnd.tables[i - 1].side
         ? `<h3 class="tablesof">Side tables <span class="hint">for everyone who missed the cut:
-          scored, but counted only in their Total +/&minus;</span></h3>` : '') + tableCard(tb)).join('')}</div>
+          scored, but counted only in their Total +/&minus;</span></h3>` : '') + entryCard(rnd, tb)).join('')}</div>
   </div>
 
   ${byes}
@@ -9516,8 +9528,7 @@ function renderRound() {
 
   ${renderRoundHistory(rounds)}`;
 
-  $$('#tableGrid button.tcard').forEach((card) =>
-    card.addEventListener('click', () => openEntry(num(card.dataset.table))));
+  attachEntryCards(rnd, typing);
   $$('[data-print]').forEach((b) => b.addEventListener('click', () =>
     guard(() => openPrintWindow(
       printPage(state.store, b.dataset.print, { roundId: rnd.id }), state.store.doc.name))));
@@ -9526,6 +9537,7 @@ function renderRound() {
   if (tdScores) {
     tdScores.addEventListener('click', () => guard(() => {
       const filled = fillOpenRound(state.store);
+      dropDrafts(rnd);
       state.round = state.store.getRound(rnd.id);
       render();
       toast(filled
@@ -9553,6 +9565,7 @@ function renderRound() {
     reseat.addEventListener('click', () => confirmThen(
       { text: "Draw this round's seating again?", confirm: 'Redraw' }, () => guard(() => {
         state.round = state.store.reseatRound(rnd.id);
+        dropDrafts(rnd);
         render();
         toast('Seating redrawn.');
       })));
@@ -9560,16 +9573,21 @@ function renderRound() {
 
   $('#closeBtn').addEventListener('click', () => {
     const missing = total - reported;
+    const unsaved = rnd.tables.filter((tb) => drafts.has(draftKey(rnd, tb.tableNumber)))
+      .map((tb) => tb.tableNumber);
     confirmThen(
-      missing
+      missing || unsaved.length
         ? {
-          text: `${missing} table${missing === 1 ? ' has' : 's have'} no result. Close the round anyway?`,
+          text: (missing ? `${missing} table${missing === 1 ? ' has' : 's have'} no result. ` : '')
+            + (unsaved.length ? `Scores typed at table ${unsaved.join(', ')} are not saved. ` : '')
+            + 'Close the round anyway?',
           confirm: 'Close anyway',
           danger: true,
         }
         : { text: 'Close this round? Its scores are locked once it closes.', confirm: 'Close round' },
       () => guard(() => {
         state.store.closeRound(rnd.id, { force: missing > 0 });
+        dropDrafts(rnd);
         state.round = null;
         loadStandings();
         render();
@@ -9809,7 +9827,16 @@ function moveCard(rnd) {
   </details>`;
 }
 
-function tableCard(table) {
+/* Face down while it is to be played, face up once its scores are in, and
+ * ticked once they are checked. The word stays beside each. */
+function tableChip(table) {
+  if (table.status === 'verified') return `<span class="tstat verified">${stateTile('done')}verified</span>`;
+  if (table.status === 'entered') return `<span class="tstat entered">${stateTile('up')}entered</span>`;
+  return `<span class="tstat">${stateTile('down')}to play</span>`;
+}
+
+/** A table to look at. A button that opens its sheet, unless given a foot of its own. */
+function tableCard(table, foot = '') {
   if (table.freePlay) {
     // Seated and printed like any table, but there is nothing to enter.
     return `<div class="tcard free" data-table="${table.tableNumber}">
@@ -9819,13 +9846,6 @@ function tableCard(table) {
         + `<span class="nm">${esc(s.name || '')}</span></li>`).join('')}</ul>
     </div>`;
   }
-  // Face down while it is to be played, face up once its scores are in, and
-  // ticked once they are checked. The word stays beside each.
-  const chip = table.status === 'verified'
-    ? `<span class="tstat verified">${stateTile('done')}verified</span>`
-    : table.status === 'entered'
-      ? `<span class="tstat entered">${stateTile('up')}entered</span>`
-      : `<span class="tstat">${stateTile('down')}to play</span>`;
   const byPlayer = new Map((table.outcome ? table.outcome.seats : []).map((s) => [s.playerId, s]));
 
   const seats = table.seats.map((s) => {
@@ -9847,13 +9867,15 @@ function tableCard(table) {
     ? '<p class="small muted" style="margin:6px 0 0">Corrected after the round closed.</p>'
     : '';
 
-  return `<button class="tcard ${table.status}" data-table="${table.tableNumber}">
-    <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>${chip}</div>
+  const tag = foot ? 'div' : 'button';
+  return `<${tag} class="tcard ${table.status}" data-table="${table.tableNumber}">
+    <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>${tableChip(table)}</div>
     <ul>${seats}</ul>
     ${table.lobby ? `<p class="small muted" style="margin:6px 0 0">Lobby ${esc(table.lobby)}</p>` : ''}
     ${issues}
     ${amended}
-  </button>`;
+    ${foot}
+  </${tag}>`;
 }
 
 function renderRoundHistory(rounds) {
@@ -9904,6 +9926,217 @@ function attachRoundHistory() {
     }))));
 }
 
+/* ------------------------------------------------- scores on the table cards
+ *
+ * Scores are typed straight into the round page, every table in view, the way
+ * they would be in a spreadsheet. The sheet further down is for what a card has
+ * no room for: chombo, penalties, riichi sticks, and a table that has to be
+ * recorded although it does not add up.
+ *
+ * What has been typed but not saved is a draft. It is kept here rather than in
+ * the page, because saving one table draws the whole page again. */
+
+const drafts = new Map(); // table -> { player id: what is in the box }
+const draftKey = (rnd, tableNumber) => `${state.store.doc.id}/${rnd.id}/${tableNumber}`;
+
+function dropDrafts(rnd) {
+  for (const tb of rnd.tables) drafts.delete(draftKey(rnd, tb.tableNumber));
+}
+
+/** A typed score as a number, null for an empty box, NaN for anything else. */
+function readScore(text) {
+  const t = String(text ?? '').replace(/[,\s]/g, '').replace(/^[\u2212\u2013]/, '-');
+  if (t === '') return null;
+  return /^[-+]?\d+$/.test(t) ? Number(t) : NaN;
+}
+
+/** How a table stands with these scores in its boxes. */
+function tally(table, values) {
+  const target = state.store.rules.tableTotal;
+  const scores = table.seats.filter((s) => s.playerId).map((s) => readScore(values[s.playerId]));
+  const typed = scores.filter((v) => v !== null);
+  const sum = typed.reduce((a, v) => a + v, 0) + 1000 * num(table.riichiLeft);
+  return {
+    target,
+    sum,
+    bad: typed.some(Number.isNaN),
+    typed: typed.length,
+    full: typed.length === scores.length,
+    off: sum - target,
+  };
+}
+
+const extrasLabel = 'Chombo, penalties, riichi sticks';
+
+function entryCard(rnd, table) {
+  if (table.freePlay) return tableCard(table);
+  const n = table.tableNumber;
+  const draft = drafts.get(draftKey(rnd, n));
+  const extras = `<button type="button" class="linkish" data-more="${n}"
+    aria-label="${extrasLabel} at table ${n}">${extrasLabel}</button>`;
+  if (table.status !== 'pending' && !draft) {
+    return tableCard(table, `<div class="tfoot">${extras}<span class="spacer"></span>
+      <button type="button" class="ghost" data-tedit="${n}" aria-label="Edit table ${n}">Edit</button></div>`);
+  }
+  const values = draft || {};
+  const seats = table.seats.map((s) => `<li>
+      <span class="w">${windTile(s.seatIndex) || '?'}</span>
+      <span class="nm">${esc(s.name || '—')}</span>
+      ${s.playerId ? `<input type="text" inputmode="numeric" autocomplete="off" class="ent"
+        data-ent="${s.playerId}" value="${esc(values[s.playerId] ?? '')}"
+        aria-label="Points for ${esc(s.name)}, table ${n}">` : ''}
+    </li>`).join('');
+  return `<div class="tcard typing ${table.status}" data-table="${n}" role="group" aria-label="Table ${n}">
+    <div class="thead"><span class="tnum">Table ${n}</span>${tableChip(table)}</div>
+    <ul>${seats}</ul>
+    <div class="tfoot"><span class="tsum"></span><span class="spacer"></span>
+      <button type="button" class="tick" data-tsave="${n}" aria-label="Save table ${n}" title="Save">&#10003;</button>
+      <button type="button" class="ghost cross" data-tcancel="${n}" aria-label="${
+        table.status === 'pending' ? 'Clear' : 'Cancel the changes to'} table ${n}" title="${
+        table.status === 'pending' ? 'Clear' : 'Cancel'}">&#10005;</button></div>
+    ${table.lobby ? `<p class="small muted" style="margin:6px 0 0">Lobby ${esc(table.lobby)}</p>` : ''}
+    <div class="textra">${extras}</div>
+  </div>`;
+}
+
+/** The box being typed in, so that a redraw does not lose the place. */
+function whereTyping() {
+  const el = document.activeElement;
+  if (!el || !el.matches || !el.matches('#tableGrid .ent')) return null;
+  return { player: el.dataset.ent, from: el.selectionStart, to: el.selectionEnd };
+}
+
+function attachEntryCards(rnd, typing) {
+  const grid = $('#tableGrid');
+  const tableOf = (n) => rnd.tables.find((tb) => tb.tableNumber === num(n));
+  const boxes = (card) => $$('.ent', card);
+  const read = (card) => Object.fromEntries(boxes(card).map((b) => [b.dataset.ent, b.value]));
+
+  const refresh = (card) => {
+    const table = tableOf(card.dataset.table);
+    const t = tally(table, read(card));
+    const sticks = num(table.riichiLeft)
+      ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '';
+    const out = $('.tsum', card);
+    const good = t.full && !t.bad && t.off === 0;
+    out.className = `tsum${good ? ' good' : (t.bad || (t.full && t.off) ? ' bad' : '')}`;
+    if (t.bad) out.textContent = 'Numbers only';
+    else if (good) out.textContent = `${fmtPoints(t.sum)}${sticks}`;
+    else if (t.full) {
+      out.textContent = `${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}`;
+      // Short by a few whole thousands is what sticks left on the table look like.
+      if (t.off < 0 && t.off >= -8000 && t.off % 1000 === 0) out.textContent += '. Riichi sticks left?';
+    } else if (t.typed === boxes(card).length - 1) {
+      out.innerHTML = `<button type="button" class="ghost" data-tfill>Fill ${fmtPoints(-t.off)}</button>`;
+    } else out.textContent = `${fmtPoints(t.sum)} / ${fmtPoints(t.target)}`;
+    $('.tick', card).disabled = !good;
+    $('.cross', card).disabled = table.status === 'pending' && !t.typed;
+    return { ...t, good };
+  };
+
+  const keep = (card) => {
+    const values = read(card);
+    const table = tableOf(card.dataset.table);
+    const key = draftKey(rnd, table.tableNumber);
+    // An empty card is not a draft, but a saved table being edited is, even empty.
+    if (table.status === 'pending' && !Object.values(values).some((v) => v.trim())) drafts.delete(key);
+    else drafts.set(key, values);
+    return refresh(card);
+  };
+
+  const saveCard = (card) => {
+    const table = tableOf(card.dataset.table);
+    const t = refresh(card);
+    if (!t.good) {
+      toast(t.bad ? 'A score has to be a number.'
+        : !t.full ? 'Every player at the table needs a score.'
+          : `Table ${table.tableNumber} is ${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}. `
+            + `If riichi sticks were left, or the sheet really says that, use "${extrasLabel}".`, 'warn', 7000);
+      return;
+    }
+    const values = read(card);
+    guard(() => {
+      state.round = state.store.saveTable(rnd.id, table.tableNumber,
+        table.seats.filter((s) => s.playerId).map((s) => ({
+          playerId: s.playerId,
+          rawScore: readScore(values[s.playerId]),
+          chombo: s.chombo,
+          penaltyPoints: s.penaltyPoints,
+          penaltyNote: s.penaltyNote,
+        })), { riichiLeft: table.riichiLeft, enteredBy: table.enteredBy });
+      drafts.delete(draftKey(rnd, table.tableNumber));
+      loadStandings();
+      render();
+      toast(`Table ${table.tableNumber} saved.`);
+      // On to the next table that is waiting, round to the start again.
+      const cards = $$('#tableGrid .tcard.typing');
+      const next = cards.find((c) => num(c.dataset.table) > table.tableNumber) || cards[0];
+      const box = next && (boxes(next).find((b) => !b.value) || boxes(next)[0]);
+      const to = box || $(`#tableGrid [data-tedit="${table.tableNumber}"]`);
+      if (to) to.focus();
+    });
+  };
+
+  $$('.tcard.typing', grid).forEach((card) => {
+    refresh(card);
+    boxes(card).forEach((box, i, all) => {
+      box.addEventListener('input', () => keep(card));
+      box.addEventListener('focus', () => box.select());
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const to = all[i + (e.key === 'ArrowDown' ? 1 : -1)];
+          if (to) { e.preventDefault(); to.focus(); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (all[i + 1]) all[i + 1].focus();
+          else if (all.some((b) => !b.value.trim())) all.find((b) => !b.value.trim()).focus();
+          else saveCard(card);
+        }
+      });
+      // A column or row of scores copied from a spreadsheet fills the boxes.
+      box.addEventListener('paste', (e) => {
+        const cells = (e.clipboardData.getData('text') || '').trim().split(/[\t\r\n]+/);
+        if (cells.length < 2) return;
+        e.preventDefault();
+        cells.slice(0, all.length - i).forEach((c, k) => { all[i + k].value = c.trim(); });
+        keep(card);
+        all[Math.min(all.length, i + cells.length) - 1].focus();
+      });
+    });
+  });
+
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const card = b.closest('.tcard');
+    if (b.dataset.more) openEntry(num(b.dataset.more));
+    else if (b.dataset.tsave) saveCard(card);
+    else if ('tfill' in b.dataset) {
+      const empty = boxes(card).find((x) => !x.value.trim());
+      empty.value = String(-tally(tableOf(card.dataset.table), read(card)).off);
+      keep(card);
+      empty.focus();
+    } else if (b.dataset.tcancel || b.dataset.tedit) {
+      const n = num(b.dataset.tcancel || b.dataset.tedit);
+      const key = draftKey(rnd, n);
+      if (b.dataset.tcancel) drafts.delete(key);
+      else {
+        drafts.set(key, Object.fromEntries(tableOf(n).seats
+          .filter((s) => s.playerId).map((s) => [s.playerId, String(s.rawScore ?? '')])));
+      }
+      render();
+      const to = $(`#tableGrid .tcard[data-table="${n}"] .ent`) || $(`#tableGrid [data-tedit="${n}"]`);
+      if (to) to.focus();
+    }
+  });
+
+  const back = typing && $(`#tableGrid .ent[data-ent="${typing.player}"]`);
+  if (back) {
+    back.focus({ preventScroll: true });
+    back.setSelectionRange(typing.from, typing.to);
+  }
+}
+
 /* --------------------------------------------------- score entry sheet */
 
 let entryTimer = null;
@@ -9919,6 +10152,12 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   const online = state.store.doc.mode === 'online';
 
   const seated = table.seats.filter((s) => s.playerId);
+  // Start from what is typed on the card, if anything is.
+  const draft = amend ? null : drafts.get(draftKey(rnd, tableNumber));
+  const shown = (s) => {
+    const typed = draft ? readScore(draft[s.playerId]) : s.rawScore;
+    return typed === null || typed === undefined || Number.isNaN(typed) ? '' : typed;
+  };
   const rows = seated.map((s) => `
     <div class="entry-row">
       <div class="wind">${windTile(s.seatIndex)}</div>
@@ -9928,7 +10167,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       </div>
       <input type="number" inputmode="numeric" step="${num(rules.scoreStep) || 100}"
              data-pid="${s.playerId}" aria-label="Points for ${esc(s.name)}"
-             value="${s.rawScore === null ? '' : s.rawScore}" placeholder="points">
+             value="${shown(s)}" placeholder="points">
     </div>`).join('');
 
   const penaltyRows = seated.map((s) => `<tr>
@@ -10106,6 +10345,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       enteredBy: $('#eBy').value,
       allowIssues,
     });
+    drafts.delete(draftKey(rnd, tableNumber));
     loadStandings();
     closeSheet();
     render();
@@ -10145,6 +10385,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       if (who === null) return;
       guard(() => {
         state.round = state.store.verifyTable(rnd.id, tableNumber, who);
+        drafts.delete(draftKey(rnd, tableNumber));
         closeSheet();
         render();
         toast(`Table ${tableNumber} verified.`);
@@ -10158,6 +10399,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       { text: `Clear the result for table ${tableNumber}?`, confirm: 'Clear', danger: true },
       () => guard(() => {
         state.round = state.store.clearTable(rnd.id, tableNumber);
+        drafts.delete(draftKey(rnd, tableNumber));
         loadStandings();
         closeSheet();
         render();

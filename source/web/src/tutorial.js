@@ -167,14 +167,13 @@ Player 02, Club B</pre>
   },
   {
     id: 'goodscore',
-    title: 'Correcting it, and what you see before saving',
+    title: 'Correcting it, and what it is worth',
     view: 'round',
     target: '.tcard[data-table="1"]',
     body: `
-      <p>The last score was 18,800, not 19,800. Now the table balances, and before
-        committing anything you see exactly what it will do to the standings --
-        placements, the uma for each place, and the hanchan score each player
-        takes away:</p>
+      <p>The last score was 18,800, not 19,800. Now the table balances and can be
+        saved with &#10003;. This is what it does to the standings -- placements, the
+        uma for each place, and the hanchan score each player takes away:</p>
       <div id="tutorialPreview" class="tutorial-preview"></div>
       <p>With these settings the four hanchan scores add up to zero. That is the
         WRC 2025 formula: points minus the goal, divided by 1,000, plus the uma.</p>
@@ -192,7 +191,7 @@ Player 02, Club B</pre>
       <p>Table 1 is saved, and the other two tables have been filled in as if their
         players had just handed in their sheets. Each table shows a tick once its
         result is in.</p>
-      <p>A saved table can still be corrected while the round is open -- tap it and
+      <p>A saved table can still be corrected while the round is open -- press Edit and
         retype. Every version is kept in <code>results_log.csv</code>, so a
         correction never hides what was there before.</p>`,
     run: ({ store }) => {

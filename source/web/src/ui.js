@@ -1090,6 +1090,7 @@ function renderRound() {
 
   const rnd = state.store.getRound(open.id);
   state.round = rnd;
+  const typing = whereTyping();
   const reported = rnd.tablesReported;
   const total = rnd.tablesTotal;
   const metrics = (rnd.seating || {}).metrics || {};
@@ -1131,11 +1132,12 @@ function renderRound() {
       <button class="ghost" data-print="scoresheets">Print report sheets</button>
       ${reported === 0 ? '<button class="ghost" id="reseatBtn">Redraw seating</button>' : ''}
     </div>
-    <p class="small muted" style="margin-top:0">Tap a table to enter its scores.</p>
+    <p class="small muted" style="margin-top:0">Type the four scores at each table and press
+      &#10003; to save. Enter moves to the next box, and saves after the last.</p>
     <div class="tables" id="tableGrid">${rnd.sideTables ? '<h3 class="tablesof">The final</h3>' : ''}${
       rnd.tables.map((tb, i) => (tb.side && !rnd.tables[i - 1].side
         ? `<h3 class="tablesof">Side tables <span class="hint">for everyone who missed the cut:
-          scored, but counted only in their Total +/&minus;</span></h3>` : '') + tableCard(tb)).join('')}</div>
+          scored, but counted only in their Total +/&minus;</span></h3>` : '') + entryCard(rnd, tb)).join('')}</div>
   </div>
 
   ${byes}
@@ -1171,8 +1173,7 @@ function renderRound() {
 
   ${renderRoundHistory(rounds)}`;
 
-  $$('#tableGrid button.tcard').forEach((card) =>
-    card.addEventListener('click', () => openEntry(num(card.dataset.table))));
+  attachEntryCards(rnd, typing);
   $$('[data-print]').forEach((b) => b.addEventListener('click', () =>
     guard(() => openPrintWindow(
       printPage(state.store, b.dataset.print, { roundId: rnd.id }), state.store.doc.name))));
@@ -1181,6 +1182,7 @@ function renderRound() {
   if (tdScores) {
     tdScores.addEventListener('click', () => guard(() => {
       const filled = fillOpenRound(state.store);
+      dropDrafts(rnd);
       state.round = state.store.getRound(rnd.id);
       render();
       toast(filled
@@ -1208,6 +1210,7 @@ function renderRound() {
     reseat.addEventListener('click', () => confirmThen(
       { text: "Draw this round's seating again?", confirm: 'Redraw' }, () => guard(() => {
         state.round = state.store.reseatRound(rnd.id);
+        dropDrafts(rnd);
         render();
         toast('Seating redrawn.');
       })));
@@ -1215,16 +1218,21 @@ function renderRound() {
 
   $('#closeBtn').addEventListener('click', () => {
     const missing = total - reported;
+    const unsaved = rnd.tables.filter((tb) => drafts.has(draftKey(rnd, tb.tableNumber)))
+      .map((tb) => tb.tableNumber);
     confirmThen(
-      missing
+      missing || unsaved.length
         ? {
-          text: `${missing} table${missing === 1 ? ' has' : 's have'} no result. Close the round anyway?`,
+          text: (missing ? `${missing} table${missing === 1 ? ' has' : 's have'} no result. ` : '')
+            + (unsaved.length ? `Scores typed at table ${unsaved.join(', ')} are not saved. ` : '')
+            + 'Close the round anyway?',
           confirm: 'Close anyway',
           danger: true,
         }
         : { text: 'Close this round? Its scores are locked once it closes.', confirm: 'Close round' },
       () => guard(() => {
         state.store.closeRound(rnd.id, { force: missing > 0 });
+        dropDrafts(rnd);
         state.round = null;
         loadStandings();
         render();
@@ -1464,7 +1472,16 @@ function moveCard(rnd) {
   </details>`;
 }
 
-function tableCard(table) {
+/* Face down while it is to be played, face up once its scores are in, and
+ * ticked once they are checked. The word stays beside each. */
+function tableChip(table) {
+  if (table.status === 'verified') return `<span class="tstat verified">${stateTile('done')}verified</span>`;
+  if (table.status === 'entered') return `<span class="tstat entered">${stateTile('up')}entered</span>`;
+  return `<span class="tstat">${stateTile('down')}to play</span>`;
+}
+
+/** A table to look at. A button that opens its sheet, unless given a foot of its own. */
+function tableCard(table, foot = '') {
   if (table.freePlay) {
     // Seated and printed like any table, but there is nothing to enter.
     return `<div class="tcard free" data-table="${table.tableNumber}">
@@ -1474,13 +1491,6 @@ function tableCard(table) {
         + `<span class="nm">${esc(s.name || '')}</span></li>`).join('')}</ul>
     </div>`;
   }
-  // Face down while it is to be played, face up once its scores are in, and
-  // ticked once they are checked. The word stays beside each.
-  const chip = table.status === 'verified'
-    ? `<span class="tstat verified">${stateTile('done')}verified</span>`
-    : table.status === 'entered'
-      ? `<span class="tstat entered">${stateTile('up')}entered</span>`
-      : `<span class="tstat">${stateTile('down')}to play</span>`;
   const byPlayer = new Map((table.outcome ? table.outcome.seats : []).map((s) => [s.playerId, s]));
 
   const seats = table.seats.map((s) => {
@@ -1502,13 +1512,15 @@ function tableCard(table) {
     ? '<p class="small muted" style="margin:6px 0 0">Corrected after the round closed.</p>'
     : '';
 
-  return `<button class="tcard ${table.status}" data-table="${table.tableNumber}">
-    <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>${chip}</div>
+  const tag = foot ? 'div' : 'button';
+  return `<${tag} class="tcard ${table.status}" data-table="${table.tableNumber}">
+    <div class="thead"><span class="tnum">Table ${table.tableNumber}</span>${tableChip(table)}</div>
     <ul>${seats}</ul>
     ${table.lobby ? `<p class="small muted" style="margin:6px 0 0">Lobby ${esc(table.lobby)}</p>` : ''}
     ${issues}
     ${amended}
-  </button>`;
+    ${foot}
+  </${tag}>`;
 }
 
 function renderRoundHistory(rounds) {
@@ -1559,6 +1571,217 @@ function attachRoundHistory() {
     }))));
 }
 
+/* ------------------------------------------------- scores on the table cards
+ *
+ * Scores are typed straight into the round page, every table in view, the way
+ * they would be in a spreadsheet. The sheet further down is for what a card has
+ * no room for: chombo, penalties, riichi sticks, and a table that has to be
+ * recorded although it does not add up.
+ *
+ * What has been typed but not saved is a draft. It is kept here rather than in
+ * the page, because saving one table draws the whole page again. */
+
+const drafts = new Map(); // table -> { player id: what is in the box }
+const draftKey = (rnd, tableNumber) => `${state.store.doc.id}/${rnd.id}/${tableNumber}`;
+
+function dropDrafts(rnd) {
+  for (const tb of rnd.tables) drafts.delete(draftKey(rnd, tb.tableNumber));
+}
+
+/** A typed score as a number, null for an empty box, NaN for anything else. */
+function readScore(text) {
+  const t = String(text ?? '').replace(/[,\s]/g, '').replace(/^[\u2212\u2013]/, '-');
+  if (t === '') return null;
+  return /^[-+]?\d+$/.test(t) ? Number(t) : NaN;
+}
+
+/** How a table stands with these scores in its boxes. */
+function tally(table, values) {
+  const target = state.store.rules.tableTotal;
+  const scores = table.seats.filter((s) => s.playerId).map((s) => readScore(values[s.playerId]));
+  const typed = scores.filter((v) => v !== null);
+  const sum = typed.reduce((a, v) => a + v, 0) + 1000 * num(table.riichiLeft);
+  return {
+    target,
+    sum,
+    bad: typed.some(Number.isNaN),
+    typed: typed.length,
+    full: typed.length === scores.length,
+    off: sum - target,
+  };
+}
+
+const extrasLabel = 'Chombo, penalties, riichi sticks';
+
+function entryCard(rnd, table) {
+  if (table.freePlay) return tableCard(table);
+  const n = table.tableNumber;
+  const draft = drafts.get(draftKey(rnd, n));
+  const extras = `<button type="button" class="linkish" data-more="${n}"
+    aria-label="${extrasLabel} at table ${n}">${extrasLabel}</button>`;
+  if (table.status !== 'pending' && !draft) {
+    return tableCard(table, `<div class="tfoot">${extras}<span class="spacer"></span>
+      <button type="button" class="ghost" data-tedit="${n}" aria-label="Edit table ${n}">Edit</button></div>`);
+  }
+  const values = draft || {};
+  const seats = table.seats.map((s) => `<li>
+      <span class="w">${windTile(s.seatIndex) || '?'}</span>
+      <span class="nm">${esc(s.name || '—')}</span>
+      ${s.playerId ? `<input type="text" inputmode="numeric" autocomplete="off" class="ent"
+        data-ent="${s.playerId}" value="${esc(values[s.playerId] ?? '')}"
+        aria-label="Points for ${esc(s.name)}, table ${n}">` : ''}
+    </li>`).join('');
+  return `<div class="tcard typing ${table.status}" data-table="${n}" role="group" aria-label="Table ${n}">
+    <div class="thead"><span class="tnum">Table ${n}</span>${tableChip(table)}</div>
+    <ul>${seats}</ul>
+    <div class="tfoot"><span class="tsum"></span><span class="spacer"></span>
+      <button type="button" class="tick" data-tsave="${n}" aria-label="Save table ${n}" title="Save">&#10003;</button>
+      <button type="button" class="ghost cross" data-tcancel="${n}" aria-label="${
+        table.status === 'pending' ? 'Clear' : 'Cancel the changes to'} table ${n}" title="${
+        table.status === 'pending' ? 'Clear' : 'Cancel'}">&#10005;</button></div>
+    ${table.lobby ? `<p class="small muted" style="margin:6px 0 0">Lobby ${esc(table.lobby)}</p>` : ''}
+    <div class="textra">${extras}</div>
+  </div>`;
+}
+
+/** The box being typed in, so that a redraw does not lose the place. */
+function whereTyping() {
+  const el = document.activeElement;
+  if (!el || !el.matches || !el.matches('#tableGrid .ent')) return null;
+  return { player: el.dataset.ent, from: el.selectionStart, to: el.selectionEnd };
+}
+
+function attachEntryCards(rnd, typing) {
+  const grid = $('#tableGrid');
+  const tableOf = (n) => rnd.tables.find((tb) => tb.tableNumber === num(n));
+  const boxes = (card) => $$('.ent', card);
+  const read = (card) => Object.fromEntries(boxes(card).map((b) => [b.dataset.ent, b.value]));
+
+  const refresh = (card) => {
+    const table = tableOf(card.dataset.table);
+    const t = tally(table, read(card));
+    const sticks = num(table.riichiLeft)
+      ? ` incl. ${table.riichiLeft} stick${num(table.riichiLeft) === 1 ? '' : 's'}` : '';
+    const out = $('.tsum', card);
+    const good = t.full && !t.bad && t.off === 0;
+    out.className = `tsum${good ? ' good' : (t.bad || (t.full && t.off) ? ' bad' : '')}`;
+    if (t.bad) out.textContent = 'Numbers only';
+    else if (good) out.textContent = `${fmtPoints(t.sum)}${sticks}`;
+    else if (t.full) {
+      out.textContent = `${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}`;
+      // Short by a few whole thousands is what sticks left on the table look like.
+      if (t.off < 0 && t.off >= -8000 && t.off % 1000 === 0) out.textContent += '. Riichi sticks left?';
+    } else if (t.typed === boxes(card).length - 1) {
+      out.innerHTML = `<button type="button" class="ghost" data-tfill>Fill ${fmtPoints(-t.off)}</button>`;
+    } else out.textContent = `${fmtPoints(t.sum)} / ${fmtPoints(t.target)}`;
+    $('.tick', card).disabled = !good;
+    $('.cross', card).disabled = table.status === 'pending' && !t.typed;
+    return { ...t, good };
+  };
+
+  const keep = (card) => {
+    const values = read(card);
+    const table = tableOf(card.dataset.table);
+    const key = draftKey(rnd, table.tableNumber);
+    // An empty card is not a draft, but a saved table being edited is, even empty.
+    if (table.status === 'pending' && !Object.values(values).some((v) => v.trim())) drafts.delete(key);
+    else drafts.set(key, values);
+    return refresh(card);
+  };
+
+  const saveCard = (card) => {
+    const table = tableOf(card.dataset.table);
+    const t = refresh(card);
+    if (!t.good) {
+      toast(t.bad ? 'A score has to be a number.'
+        : !t.full ? 'Every player at the table needs a score.'
+          : `Table ${table.tableNumber} is ${fmtPoints(Math.abs(t.off))} too ${t.off > 0 ? 'many' : 'few'}. `
+            + `If riichi sticks were left, or the sheet really says that, use "${extrasLabel}".`, 'warn', 7000);
+      return;
+    }
+    const values = read(card);
+    guard(() => {
+      state.round = state.store.saveTable(rnd.id, table.tableNumber,
+        table.seats.filter((s) => s.playerId).map((s) => ({
+          playerId: s.playerId,
+          rawScore: readScore(values[s.playerId]),
+          chombo: s.chombo,
+          penaltyPoints: s.penaltyPoints,
+          penaltyNote: s.penaltyNote,
+        })), { riichiLeft: table.riichiLeft, enteredBy: table.enteredBy });
+      drafts.delete(draftKey(rnd, table.tableNumber));
+      loadStandings();
+      render();
+      toast(`Table ${table.tableNumber} saved.`);
+      // On to the next table that is waiting, round to the start again.
+      const cards = $$('#tableGrid .tcard.typing');
+      const next = cards.find((c) => num(c.dataset.table) > table.tableNumber) || cards[0];
+      const box = next && (boxes(next).find((b) => !b.value) || boxes(next)[0]);
+      const to = box || $(`#tableGrid [data-tedit="${table.tableNumber}"]`);
+      if (to) to.focus();
+    });
+  };
+
+  $$('.tcard.typing', grid).forEach((card) => {
+    refresh(card);
+    boxes(card).forEach((box, i, all) => {
+      box.addEventListener('input', () => keep(card));
+      box.addEventListener('focus', () => box.select());
+      box.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const to = all[i + (e.key === 'ArrowDown' ? 1 : -1)];
+          if (to) { e.preventDefault(); to.focus(); }
+        } else if (e.key === 'Enter') {
+          e.preventDefault();
+          if (all[i + 1]) all[i + 1].focus();
+          else if (all.some((b) => !b.value.trim())) all.find((b) => !b.value.trim()).focus();
+          else saveCard(card);
+        }
+      });
+      // A column or row of scores copied from a spreadsheet fills the boxes.
+      box.addEventListener('paste', (e) => {
+        const cells = (e.clipboardData.getData('text') || '').trim().split(/[\t\r\n]+/);
+        if (cells.length < 2) return;
+        e.preventDefault();
+        cells.slice(0, all.length - i).forEach((c, k) => { all[i + k].value = c.trim(); });
+        keep(card);
+        all[Math.min(all.length, i + cells.length) - 1].focus();
+      });
+    });
+  });
+
+  grid.addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    const card = b.closest('.tcard');
+    if (b.dataset.more) openEntry(num(b.dataset.more));
+    else if (b.dataset.tsave) saveCard(card);
+    else if ('tfill' in b.dataset) {
+      const empty = boxes(card).find((x) => !x.value.trim());
+      empty.value = String(-tally(tableOf(card.dataset.table), read(card)).off);
+      keep(card);
+      empty.focus();
+    } else if (b.dataset.tcancel || b.dataset.tedit) {
+      const n = num(b.dataset.tcancel || b.dataset.tedit);
+      const key = draftKey(rnd, n);
+      if (b.dataset.tcancel) drafts.delete(key);
+      else {
+        drafts.set(key, Object.fromEntries(tableOf(n).seats
+          .filter((s) => s.playerId).map((s) => [s.playerId, String(s.rawScore ?? '')])));
+      }
+      render();
+      const to = $(`#tableGrid .tcard[data-table="${n}"] .ent`) || $(`#tableGrid [data-tedit="${n}"]`);
+      if (to) to.focus();
+    }
+  });
+
+  const back = typing && $(`#tableGrid .ent[data-ent="${typing.player}"]`);
+  if (back) {
+    back.focus({ preventScroll: true });
+    back.setSelectionRange(typing.from, typing.to);
+  }
+}
+
 /* --------------------------------------------------- score entry sheet */
 
 let entryTimer = null;
@@ -1574,6 +1797,12 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
   const online = state.store.doc.mode === 'online';
 
   const seated = table.seats.filter((s) => s.playerId);
+  // Start from what is typed on the card, if anything is.
+  const draft = amend ? null : drafts.get(draftKey(rnd, tableNumber));
+  const shown = (s) => {
+    const typed = draft ? readScore(draft[s.playerId]) : s.rawScore;
+    return typed === null || typed === undefined || Number.isNaN(typed) ? '' : typed;
+  };
   const rows = seated.map((s) => `
     <div class="entry-row">
       <div class="wind">${windTile(s.seatIndex)}</div>
@@ -1583,7 +1812,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       </div>
       <input type="number" inputmode="numeric" step="${num(rules.scoreStep) || 100}"
              data-pid="${s.playerId}" aria-label="Points for ${esc(s.name)}"
-             value="${s.rawScore === null ? '' : s.rawScore}" placeholder="points">
+             value="${shown(s)}" placeholder="points">
     </div>`).join('');
 
   const penaltyRows = seated.map((s) => `<tr>
@@ -1761,6 +1990,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       enteredBy: $('#eBy').value,
       allowIssues,
     });
+    drafts.delete(draftKey(rnd, tableNumber));
     loadStandings();
     closeSheet();
     render();
@@ -1800,6 +2030,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       if (who === null) return;
       guard(() => {
         state.round = state.store.verifyTable(rnd.id, tableNumber, who);
+        drafts.delete(draftKey(rnd, tableNumber));
         closeSheet();
         render();
         toast(`Table ${tableNumber} verified.`);
@@ -1813,6 +2044,7 @@ function openEntry(tableNumber, { round = state.round, amend = false } = {}) {
       { text: `Clear the result for table ${tableNumber}?`, confirm: 'Clear', danger: true },
       () => guard(() => {
         state.round = state.store.clearTable(rnd.id, tableNumber);
+        drafts.delete(draftKey(rnd, tableNumber));
         loadStandings();
         closeSheet();
         render();

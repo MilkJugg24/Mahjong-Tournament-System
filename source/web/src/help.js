@@ -237,9 +237,9 @@ Player 02, Club B</pre></li>
     title: '4. Enter the scores',
     body: `
       <ol class="helplist">
-        <li>When a table finishes, tap it on the <b>Run the round</b> page.</li>
-        <li>Type the four scores from the report sheet.</li>
-        <li>Look over the places and points shown, then press <b>Save scores</b>.</li>
+        <li>On the <b>Run the round</b> page, find the table and type its four scores from the
+          report sheet.</li>
+        <li>Press <b>&#10003;</b> to save them, or <b>&#10005;</b> to clear them.</li>
       </ol>
       <p>The program adds up the table for you. Four players who start on 30,000 must finish
         on <b>120,000</b> between them. If a score was misread, the total is wrong and the
@@ -248,7 +248,10 @@ Player 02, Club B</pre></li>
 45,200 + 31,400 + 24,600 + 18,800 = 120,000</pre>
       <p>The first line is 1,000 too many, because 18,800 was read as 19,800. The second is
         right.</p>
-      <p>Once three scores are in, the program offers the fourth.</p>`,
+      <p>Once three scores are in, the program offers the fourth. Press Enter to move from box
+        to box: after the last one it saves, and goes to the next table.</p>
+      <p>For a chombo, a penalty or leftover riichi sticks, use the link at the bottom of the
+        table.</p>`,
   },
   {
     id: 'start-close',
@@ -455,7 +458,7 @@ tournament score = hanchan scores - penalties</pre>
       <p>Penalties come off a player's tournament score. They never change what a table adds
         up to.</p>
       ${table(['Type', 'Where to enter it'], [
-    ['Chombo', 'On the score sheet for the table, under <b>Chombo and penalties</b>. Enter how many.'],
+    ['Chombo', 'On the round page, use the <b>Chombo, penalties, riichi sticks</b> link on the table. Enter how many.'],
     ['Penalty during a hanchan', 'In the same place, with a note of the reason.'],
     ['Any other penalty', 'On the <b>Cut &amp; finals</b> page, under Penalties.'],
   ])}
@@ -601,19 +604,33 @@ tournament score = hanchan scores - penalties</pre>
     group: 'Rounds',
     title: 'Score entry',
     body: `
-      <p>Tap a table on the round page to open its score sheet.</p>
-      ${table(['Field', 'Description'], [
-    ['Scores', 'Each player\'s final points. After three, the fourth is offered.'],
-    ['Riichi sticks left on the table', 'Sticks nobody collected. They count towards the total.'],
-    ['Entered by', 'Kept in the log.'],
-    ['Chombo and penalties', `See ${see('penalties', 'Penalties and chombo')}.`],
+      <p>Scores are typed on the <b>Run the round</b> page, with every table in view. Commas are
+        optional.</p>
+      ${table(['Control', 'What it does'], [
+    ['&#10003;', 'Saves the table. Available once the four scores add up.'],
+    ['&#10005;', 'Clears what you typed, or cancels a change to a saved table.'],
+    ['Fill', 'Appears after three scores, and fills in the fourth.'],
+    ['Edit', 'Opens a saved table for changes.'],
+    ['Enter', 'Moves to the next box. After the last box it saves and goes to the next table.'],
+    ['Up and down arrows', 'Move between the boxes of a table.'],
+    ['Paste', 'Four cells copied from a spreadsheet fill the four boxes.'],
   ])}
-      <p>Places, uma and hanchan scores are shown before you save.</p>
+      <p>Scores you have not saved stay on the page while you save other tables, but are lost if
+        you close the browser.</p>
+      <h3>Chombo, penalties, riichi sticks</h3>
+      <p>The link on each table opens a sheet for everything that is not a score:</p>
+      ${table(['Field', 'Description'], [
+    ['Riichi sticks left on the table', 'Sticks nobody collected. They count towards the total.'],
+    ['Chombo and penalties', `See ${see('penalties', 'Penalties and chombo')}.`],
+    ['Entered by', 'Kept in the log.'],
+    ['Mark verified', 'Optional. Records that a referee checked the table.'],
+  ])}
+      <p>The sheet also shows places, uma and hanchan scores before you save.</p>
       <h3>Total check</h3>
       <p>The scores and any riichi sticks must add up to the starting points times four, which
-        is 120,000 under WRC. A table that does not cannot be saved. If the signed sheet
-        really is out, <b>Record as signed</b> saves it after asking you to confirm, and marks
-        the table.</p>
+        is 120,000 under WRC. A table that does not cannot be saved with &#10003;. If the
+        signed sheet really is out, open the sheet and use <b>Record as signed</b>. It asks you
+        to confirm, and marks the table.</p>
       <h3>Table status</h3>
       ${table(['Status', 'Meaning'], [
     ['To play', 'No scores yet.'],
@@ -631,7 +648,7 @@ tournament score = hanchan scores - penalties</pre>
         you to confirm.</p>
       <h3>Changing a score</h3>
       ${table(['When', 'What to do'], [
-    ['The round is open', 'Tap the table and enter it again.'],
+    ['The round is open', 'Press <b>Edit</b> on the table and type it again.'],
     ['The round is closed', 'Press <b>Correct</b> beside it under <b>Rounds so far</b>, tap the table and give a reason. No seats change, even in later rounds.'],
     ['The cut has been made', 'Qualifying scores are locked, because a change could alter who qualified. Undo the cut first.'],
   ])}
@@ -654,8 +671,9 @@ tournament score = hanchan scores - penalties</pre>
         <li>At zero, the hand in play finishes and no new one starts.</li>
         <li>Closing the round stops it.</li>
       </ul>
-      <p>The marks around the disc on the room display are at 30, 45, 60 and 75 minutes, when
-        the ARA calls out the time.</p>`,
+      <p>On the room display, the disc beside the time empties as the round runs down. The
+        program makes no sound, so call the time out yourself. The ARA does so at 30, 45, 60
+        and 75 minutes.</p>`,
   },
   {
     id: 'display',
@@ -984,7 +1002,7 @@ tournament score = hanchan scores - penalties</pre>
     title: 'Troubleshooting',
     body: `
       ${table(['Problem', 'Solution'], [
-    ['A score was entered wrong', `Tap the table, or press <b>Correct</b> if the round is closed. See ${see('closing', 'Closing and correcting')}.`],
+    ['A score was entered wrong', `Press <b>Edit</b> on the table, or <b>Correct</b> if the round is closed. See ${see('closing', 'Closing and correcting')}.`],
     ['A table will not save', 'The scores do not add up. The message says how far out they are. Check the sheet, and any riichi sticks left on the table.'],
     ['Someone has to leave', 'Set them to <b>Withdrawn</b> on the Players page. Their results are kept.'],
     ['Someone has not turned up', `Give their seat to a sit-in or late arrival with ${see('change-seats', 'Change seats')}.`],

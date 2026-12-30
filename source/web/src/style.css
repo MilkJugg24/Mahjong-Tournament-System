@@ -315,7 +315,7 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 
 /* --------------------------------------------------------- table cards */
 
-.tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); }
+.tables { display: grid; gap: 12px; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); }
 .tcard {
   background: var(--surface); border: 1px solid var(--border);
   /* Standing like a tile, on a foot whose colour says how the table stands. */
@@ -323,7 +323,8 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
   border-radius: var(--radius); padding: 12px 14px; cursor: pointer; text-align: left;
   display: block; width: 100%; font: inherit; color: var(--text);
 }
-.tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+div.tcard { cursor: default; }
+button.tcard:hover { border-color: var(--accent); box-shadow: var(--shadow); }
 .tablesof { grid-column: 1 / -1; margin: 6px 0 0; font-size: 1rem; }
 .tablesof:first-child { margin-top: 0; }
 .tablesof .hint, .sheet-head h2 .hint { font-weight: 400; font-size: .86rem; color: var(--muted); }
@@ -339,6 +340,25 @@ table.data.roster tr.absent td:not(:first-child) { opacity: .55; }
 .tcard li .nm { flex: 1 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tcard li .sc { font-variant-numeric: tabular-nums; color: var(--muted); }
 .tcard li .hs { font-variant-numeric: tabular-nums; font-weight: 600; min-width: 3.4em; text-align: right; }
+
+/* Scores typed on the card. */
+.tcard .ent {
+  flex: none; width: 6.4em; padding: 5px 9px; text-align: right;
+  font-size: 1rem; font-variant-numeric: tabular-nums;
+}
+.tcard.typing .nm { flex: 1 1 0; }
+.tfoot { display: flex; align-items: center; gap: 7px; margin-top: 8px; min-height: 38px; }
+.tfoot .spacer { flex: 1 1 auto; }
+.tfoot button { padding: 6px 12px; }
+.tcard.typing li { padding: 2px 0; }
+.tfoot .linkish, .textra .linkish { padding: 0; font-size: .86rem; text-align: left; }
+.textra { margin-top: 5px; }
+.tsum { font-size: .9rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.tsum.good { color: var(--jade); font-weight: 600; }
+.tsum.bad { color: var(--danger); font-weight: 600; }
+.tsum button { padding: 5px 10px; font-size: .88rem; }
+.tick { background: var(--accent); border-color: var(--accent); color: var(--accent-text); font-weight: 700; }
+.tick:disabled { background: transparent; border-color: var(--border-strong); color: var(--muted); }
 
 /* ------------------------------------------------------------- questions */
 

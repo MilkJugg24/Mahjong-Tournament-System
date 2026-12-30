@@ -29,11 +29,35 @@ test('every help topic is complete and uniquely identified', () => {
   }
 });
 
+test('the topics are grouped, and each group is in one piece', () => {
+  // A heading is drawn whenever the group changes, so a topic out of place
+  // would show the same heading twice.
+  const headings = TOPICS.map((x) => x.group).filter((g, i, all) => g !== all[i - 1]);
+  assert.ok(headings.every(Boolean), 'a topic has no group');
+  assert.equal(new Set(headings).size, headings.length, `repeated: ${headings.join(', ')}`);
+});
+
+test('every link to a help topic leads to one', () => {
+  const ids = new Set(TOPICS.map((x) => x.id));
+  const text = [read('index.html'), read('ui.js'), ...TOPICS.map((x) => x.body)].join('\n');
+  const links = [...text.matchAll(/data-gohelp="([^"]+)"/g)].map((m) => m[1]);
+  assert.ok(links.length >= 4, `only ${links.length} links`);
+  assert.deepEqual(links.filter((id) => !ids.has(id)), []);
+});
+
+test('help covers running an event and its backups, since nothing else does', () => {
+  const ids = TOPICS.map((x) => x.id);
+  for (const id of ['planning', 'sign-in', 'seating', 'scores', 'closing', 'cut',
+    'backup-setup', 'restore', 'trouble']) {
+    assert.ok(ids.includes(id), `no help topic "${id}"`);
+  }
+});
+
 test('help topics do not leave an unclosed tag', () => {
   // Crude, but it catches the mistake that actually happens when editing prose
   // with markup in it: a <p> or <li> left open, which swallows the rest.
   for (const topic of TOPICS) {
-    for (const tag of ['p', 'li', 'ul', 'ol', 'b', 'code', 'pre']) {
+    for (const tag of ['p', 'li', 'ul', 'ol', 'b', 'i', 'code', 'pre', 'h3', 'table', 'tr', 'td', 'a', 'button']) {
       const open = (topic.body.match(new RegExp(`<${tag}(\\s[^>]*)?>`, 'g')) || []).length;
       const close = (topic.body.match(new RegExp(`</${tag}>`, 'g')) || []).length;
       assert.equal(open, close,

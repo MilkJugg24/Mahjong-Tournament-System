@@ -366,7 +366,8 @@ function renderHome() {
   <div class="card">
     <h2>Load a backup</h2>
     <p class="small muted">Open a <span class="mono">tournament.json</span> restore point from a
-      backup folder. This is how you move an event to another laptop, or recover one.</p>
+      backup folder. This is how you move an event to another laptop, or recover one.
+      <button type="button" class="linkish" data-gohelp="restore">Step by step</button></p>
     <div class="btnrow">
       <input type="file" id="restoreFile" accept=".json,application/json" style="max-width:22em">
     </div>
@@ -2259,9 +2260,13 @@ async function loadTournaments() {
 /* ---------------------------------------------------------------- help */
 
 function renderHelp() {
-  const nav = TOPICS.map((t) => `<button class="helpnav-item${
-    t.id === state.helpTopic ? ' on' : ''}" data-topic="${esc(t.id)}">${esc(t.title)}</button>`)
-    .join('');
+  // The list is long enough to scroll on its own, so keep its place.
+  const oldNav = $('#helpBody .helpnav');
+  const scrolled = oldNav ? oldNav.scrollTop : 0;
+  const nav = TOPICS.map((t, i) => (i === 0 || TOPICS[i - 1].group !== t.group
+    ? `<p class="navgroup">${esc(t.group)}</p>` : '')
+    + `<button class="helpnav-item${t.id === state.helpTopic ? ' on' : ''}" data-topic="${
+      esc(t.id)}">${esc(t.title)}</button>`).join('');
   const topic = TOPICS.find((t) => t.id === state.helpTopic) || TOPICS[0];
 
   $('#helpBody').innerHTML = `
@@ -2273,10 +2278,23 @@ function renderHelp() {
       </article>
     </div>`;
 
-  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => {
-    state.helpTopic = b.dataset.topic;
-    renderHelp();
-  }));
+  const list = $('#helpBody .helpnav');
+  list.scrollTop = scrolled;
+  // A link can open a topic whose place in the list is out of sight.
+  const at = $('#helpBody .helpnav-item.on').getBoundingClientRect();
+  const box = list.getBoundingClientRect();
+  if (at.bottom > box.bottom) list.scrollTop += at.bottom - box.bottom;
+  else if (at.top < box.top) list.scrollTop -= box.top - at.top;
+  $$('#helpBody .helpnav-item').forEach((b) => b.addEventListener('click', () => openHelp(b.dataset.topic)));
+}
+
+/** Open the help page at one topic, from its list or from anywhere else. */
+function openHelp(id) {
+  state.helpTopic = id;
+  setView('help');
+  // On a phone the list sits above the topic, so go past it.
+  const topic = $('#helpBody .helptopic');
+  if (window.matchMedia('(max-width: 760px)').matches) topic.scrollIntoView();
 }
 
 /* The "?" bubbles. One delegated listener, so markup rendered later still
@@ -3011,6 +3029,10 @@ async function init() {
   }));
 
   initFieldHelp();
+  document.addEventListener('click', (e) => {
+    const link = e.target.closest('[data-gohelp]');
+    if (link) openHelp(link.dataset.gohelp);
+  });
 
   // The round clock, here and on the room display, moves once a second.
   setInterval(tickClocks, 1000);

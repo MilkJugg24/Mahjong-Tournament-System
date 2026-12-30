@@ -3,8 +3,8 @@
 A guide to the code, arranged by the question you turned up with rather than by
 the order the files happen to be in.
 
-For how it is built and why, see [TECHNICAL.md](TECHNICAL.md). For running an
-event, see the [organiser's guide](ORGANIZER_GUIDE.md).
+For how it is built and why, see [TECHNICAL.md](TECHNICAL.md). Running an
+event is explained in the program itself, under Help, which is `web/src/help.js`.
 
 ---
 

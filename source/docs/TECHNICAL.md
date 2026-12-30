@@ -4,7 +4,7 @@ How the system is built, and why.
 
 - Looking for a particular piece of code? **[CODE_MAP.md](CODE_MAP.md)** is a
   map by question — "where is uma split on a tie?" and so on.
-- Running an event: the [organiser's guide](ORGANIZER_GUIDE.md).
+- Running an event: **Help**, in the program. Its text is `web/src/help.js`.
 - Scoring settings and the rule behind each: [RULES.md](RULES.md).
 
 ---

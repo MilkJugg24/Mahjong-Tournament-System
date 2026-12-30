@@ -456,7 +456,7 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
     await t.test('every topic is listed and opens', async () => {
       assert.ok(topics.length >= 5, `only ${topics.length} help topics`);
       for (let i = 0; i < topics.length; i += 1) {
-        await page.click(`.helpnav-item:nth-child(${i + 1})`);
+        await page.locator('.helpnav-item').nth(i).click();
         await page.waitForFunction(
           (title) => {
             const h = document.querySelector('.helptopic h2');
@@ -467,6 +467,16 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
         const body = await page.textContent('.helptopic');
         assert.ok(body.trim().length > 150, `topic "${topics[i]}" rendered almost nothing`);
       }
+    });
+
+    await t.test('a page can send you straight to the topic about it', async () => {
+      await page.click('nav.tabs button[data-view="home"]');
+      await page.click('#tournamentList [data-gohelp="restore"]');
+      await page.waitForSelector('#view-help.active');
+      assert.match(await page.textContent('.helptopic h2'), /Restoring/);
+      await page.locator('.helpnav-item[data-topic="trouble"]').click();
+      await page.click('.helptopic [data-gohelp="restore"]');
+      assert.match(await page.textContent('.helptopic h2'), /Restoring/);
     });
 
     // Back out of help, then try the bubbles.

@@ -2261,6 +2261,9 @@ function renderHelp() {
   const topic = TOPICS.find((t) => t.id === state.helpTopic) || TOPICS[0];
   const groups = [...new Set(TOPICS.map((t) => t.group))];
   const current = (is) => (is ? ' on" aria-current="true' : '');
+  const at = TOPICS.indexOf(topic);
+  const turn = (to, side, label) => (to ? `<button type="button" class="helpturn ${side}"
+    data-gohelp="${esc(to.id)}"><span>${label}</span>${esc(to.title)}</button>` : '');
 
   $('#helpBody').innerHTML = `
     <div class="helpwrap">
@@ -2274,6 +2277,8 @@ function renderHelp() {
       <article class="helptopic card">
         <h2>${esc(topic.title)}</h2>
         ${topic.body}
+        <nav class="helpturns" aria-label="More pages">${turn(TOPICS[at - 1], 'back', 'Previous')}${
+          turn(TOPICS[at + 1], 'next', 'Next')}</nav>
       </article>
     </div>`;
 

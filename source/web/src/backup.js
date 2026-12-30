@@ -629,6 +629,13 @@ function parsePlayerCsv(text) {
   let field = '';
   let quoted = false;
   const src = trimmed.replace(/\r\n?/g, '\n');
+  // Cells copied from a spreadsheet arrive with tabs between them, and may
+  // hold commas of their own, so a line with a tab in it is split on tabs.
+  const separatorFrom = (at) => {
+    const end = src.indexOf('\n', at);
+    return src.slice(at, end < 0 ? src.length : end).includes('\t') ? '\t' : ',';
+  };
+  let separator = separatorFrom(0);
   for (let i = 0; i < src.length; i++) {
     const ch = src[i];
     if (quoted) {
@@ -636,15 +643,15 @@ function parsePlayerCsv(text) {
         if (src[i + 1] === '"') { field += '"'; i++; } else quoted = false;
       } else field += ch;
     } else if (ch === '"') quoted = true;
-    else if (ch === ',') { row.push(field); field = ''; }
-    else if (ch === '\n') { row.push(field); rows.push(row); row = []; field = ''; }
+    else if (ch === separator) { row.push(field); field = ''; }
+    else if (ch === '\n') {
+      row.push(field); rows.push(row); row = []; field = '';
+      separator = separatorFrom(i + 1);
+    }
     else field += ch;
   }
   row.push(field);
   rows.push(row);
-
-  const used = rows.filter((r) => r.some((c) => String(c || '').trim()));
-  if (!used.length) return [];
 
   const aliases = {
     name: 'name', player: 'name', player_name: 'name', 'full name': 'name',
@@ -653,8 +660,13 @@ function parsePlayerCsv(text) {
     external_id: 'externalId', id: 'externalId', account: 'externalId',
     role: 'role', notes: 'notes', note: 'notes',
   };
-  const header = used[0].map((c) => String(c || '').trim().toLowerCase());
-  const mapped = header.map((h) => aliases[h]);
+  const columns = (r) => r.map((c) => aliases[String(c || '').trim().toLowerCase()]);
+  // A line starting with # is a note, unless it is the header of a numbered list.
+  const used = rows.filter((r) => r.some((c) => String(c || '').trim())
+    && (!String(r[0]).trim().startsWith('#') || columns(r).includes('name')));
+  if (!used.length) return [];
+
+  const mapped = columns(used[0]);
   const hasHeader = mapped.includes('name');
 
   const out = [];

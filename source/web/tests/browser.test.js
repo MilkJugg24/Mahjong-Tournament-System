@@ -519,11 +519,20 @@ test('the help page and the "?" bubbles work', { skip: SKIP }, async (t) => {
       await page.click('#tournamentList [data-gohelp="restore"]');
       await page.waitForSelector('#view-help.active');
       assert.match(await page.textContent('.helptopic h2'), /Restoring/);
-      assert.equal(await page.textContent('.helpgroup.on'), 'Backups');
-      await page.click('.helpgroup[data-group="More"]');
+      assert.equal(await page.textContent('.helpgroup.on'), 'Backups and printing');
+      await page.click('.helpgroup[data-group="Reference"]');
       await page.click('.helpnav-item[data-topic="trouble"]');
       await page.click('.helptopic [data-gohelp="restore"]');
       assert.match(await page.textContent('.helptopic h2'), /Restoring/);
+    });
+
+    await t.test('Next and Previous turn the pages in order', async () => {
+      await page.click('.helpgroup[data-group="Getting started"]');
+      assert.equal(await page.locator('.helpturn.back').count(), 0, 'nothing comes before the first');
+      await page.click('.helpturn.next');
+      assert.equal(await page.textContent('.helptopic h2'), TOPICS[1].title);
+      await page.click('.helpturn.back');
+      assert.equal(await page.textContent('.helptopic h2'), TOPICS[0].title);
     });
 
     // Back out of help, then try the bubbles.

@@ -158,6 +158,18 @@ test('headerless roster', () => {
   assert.equal(rows[1].club, 'Club B');
 });
 
+test('cells copied from a spreadsheet are split on their tabs', () => {
+  const rows = parsePlayerCsv('Name\tClub\nPlayer 01\tClub A, Region\nPlayer 02\tClub B');
+  assert.deepEqual(rows.map((r) => [r.name, r.club]),
+    [['Player 01', 'Club A, Region'], ['Player 02', 'Club B']]);
+});
+
+test('a line starting with # is a note, but a numbered header is still a header', () => {
+  assert.deepEqual(parsePlayerCsv('# late entries\nPlayer 01, Club A').map((r) => r.name), ['Player 01']);
+  const rows = parsePlayerCsv('#\tName\tClub\n1\tPlayer 01\tClub A');
+  assert.deepEqual(rows.map((r) => [r.name, r.club]), [['Player 01', 'Club A']]);
+});
+
 test('a header in any order', () => {
   const rows = parsePlayerCsv('Club,Player\nClub A,Player 01');
   assert.equal(rows[0].name, 'Player 01');

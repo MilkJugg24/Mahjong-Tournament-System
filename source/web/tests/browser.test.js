@@ -363,6 +363,28 @@ test('a tournament can be restored from a backup file', { skip: SKIP }, async ()
   }
 });
 
+/* Firefox asks the person whether a page may keep its data, and gives the page
+ * no answer until they reply. The program once waited for that, and sat there
+ * with no event list and no working buttons. */
+test('it starts while the browser is still asking about storage', { skip: SKIP }, async () => {
+  build({ out: OUT });
+  const browser = await launch();
+  const page = await browser.newPage();
+  try {
+    await page.addInitScript(() => {
+      navigator.storage.persist = () => new Promise(() => {});
+      navigator.storage.persisted = () => Promise.resolve(false);
+    });
+    await page.goto(PAGE(), { waitUntil: 'load' });
+    await page.waitForSelector('#tournamentList > *', { timeout: 5000 });
+    await page.fill('#newName', 'Unanswered Cup');
+    await page.click('#createBtn');
+    await page.waitForSelector('#view-setup.active', { timeout: 5000 });
+  } finally {
+    await browser.close();
+  }
+});
+
 test('backups offer what this browser can do', { skip: SKIP }, async () => {
   build({ out: OUT });
   const browser = await launch();

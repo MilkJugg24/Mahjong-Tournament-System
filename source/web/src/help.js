@@ -670,6 +670,9 @@ tournament score = hanchan scores - penalties</pre>
         <li>It turns amber with 15 minutes left.</li>
         <li>At zero, the hand in play finishes and no new one starts.</li>
         <li>Closing the round stops it.</li>
+        <li>It keeps time while the program is closed. The moment you pressed Start is saved, and
+          the time left is worked out from the computer's own clock. To stop it, press
+          <b>Pause</b>.</li>
       </ul>
       <p>On the room display, the disc beside the time empties as the round runs down. The
         program makes no sound, so call the time out yourself. The ARA does so at 30, 45, 60

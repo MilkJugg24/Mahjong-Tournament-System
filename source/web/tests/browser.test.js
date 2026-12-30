@@ -531,6 +531,73 @@ test('a round is typed in on the page, table after table', { skip: SKIP }, async
   }
 });
 
+test('the clock is right to the second, and across closing the program', { skip: SKIP }, async (t) => {
+  build({ out: OUT });
+  const browser = await launch();
+  const { context, page, errors } = await openApp(browser);
+  /* Watch every frame for a while. The longest the figure was wrong for, in ms,
+   * against the time worked out afresh from when Start was pressed. */
+  const worst = (p, sel, startedAt) => p.evaluate(([css, from]) => new Promise((done) => {
+    const until = Date.now() + 3200;
+    let since = null;
+    let most = 0;
+    const look = () => {
+      const left = 90 * 60 - (Date.now() - from) / 1000;
+      const [m, s] = document.querySelector(css).textContent.split(':').map(Number);
+      if (m * 60 + s === Math.ceil(left)) since = null;
+      else {
+        since = since || Date.now();
+        most = Math.max(most, Date.now() - since);
+      }
+      if (Date.now() < until) requestAnimationFrame(look); else done(most);
+    };
+    look();
+  }), [sel, startedAt]);
+  try {
+    await createTournament(page, 'Clock Cup');
+    await drawRound(page);
+    await page.waitForTimeout(430); // out of step with when the page opened
+    await page.evaluate(() => {
+      const b = document.querySelector('#rcToggle');
+      b.addEventListener('click', () => { window.pressed = Date.now(); }, true);
+      b.click();
+    });
+    const startedAt = await page.evaluate(() => window.pressed);
+
+    await t.test('the figure changes on the second', async () => {
+      const late = await worst(page, '#rcClock', startedAt);
+      assert.ok(late < 350, `it was ${late}ms behind`);
+    });
+
+    await t.test('so does the one on the room display, on a timer of its own', async () => {
+      const [shown] = await Promise.all([context.waitForEvent('page'), page.click('#dispOpen')]);
+      await shown.waitForSelector('#clock .time');
+      // The main page's timers stop dead, as good as they do once it is hidden.
+      await page.evaluate(() => {
+        for (let i = window.setTimeout(() => {}, 0); i > 0; i -= 1) window.clearTimeout(i);
+        window.setTimeout = () => 0;
+      });
+      const late = await worst(shown, '#clock .time', startedAt);
+      assert.ok(late < 350, `it was ${late}ms behind`);
+      await shown.close();
+    });
+
+    await t.test('and it is right after the program has been closed', async () => {
+      await page.goto('about:blank');
+      await page.waitForTimeout(2300);
+      await page.goto(PAGE());
+      await page.click('[data-open]');
+      await go(page, 'round');
+      const late = await worst(page, '#rcClock', startedAt);
+      assert.ok(late < 350, `it was ${late}ms behind`);
+    });
+    assert.deepEqual(errors, [], errors.join(' | '));
+  } finally {
+    await context.close();
+    await browser.close();
+  }
+});
+
 test('a dialog keeps the keyboard, and gives it back', { skip: SKIP }, async (t) => {
   build({ out: OUT });
   const browser = await launch();

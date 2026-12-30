@@ -62,6 +62,10 @@ function runTx(db, storeName, mode, work) {
     let result;
     try {
       result = work(store);
+      // Commit now. Left alone, a transaction commits only once the page has
+      // heard back about the write, and closing the window straight after a
+      // click could get in first and lose it.
+      if (mode === 'readwrite' && tx.commit) tx.commit();
     } catch (err) {
       reject(err);
       return;
